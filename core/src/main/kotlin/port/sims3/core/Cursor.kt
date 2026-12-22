@@ -31,7 +31,7 @@ class Cursor(private val graphics: Graphics) {
         gliding = o != null
         if (o != null) { aim(o); timeOver = 0 } else { goalX = x; goalY = y }
     }
-    private fun aim(o: SceneObject) { goalX = o.pointX(graphics); goalY = o.pointY(graphics) }
+    private fun aim(o: SceneObject) { goalX = o.pointX(); goalY = o.pointY() }
 
     /** With [sticky] the cursor rests a little on every object it comes to. */
     fun steer(keys: Keys, sticky: Boolean) {
@@ -75,7 +75,7 @@ class Cursor(private val graphics: Graphics) {
         var found: SceneObject? = null
         for (o in scene.arranged()) {
             if (o === target || !o.has(mask)) continue
-            val ox = o.pointX(graphics); val oy = o.pointY(graphics)
+            val ox = o.pointX(); val oy = o.pointY()
             if (abs(x - ox) > VIEW_WIDTH || abs(y - oy) > VIEW_HEIGHT || x == ox && y == oy) continue
             if (direction != null && abs(Fixed.turn(Fixed.turn(direction) - Fixed.angle(ox - x, oy - y))) >= CONE) continue
             val dx = (x - ox shr 8).toLong(); val dy = (y - oy shr 8).toLong()
@@ -89,7 +89,7 @@ class Cursor(private val graphics: Graphics) {
         var best = Int.MAX_VALUE; var found: SceneObject? = null
         for (o in scene.arranged()) {
             if (o === target || !o.has(mask)) continue
-            val d = Fixed.length(x - o.pointX(graphics) shr 8, y - o.pointY(graphics) shr 8)
+            val d = Fixed.length(x - o.pointX() shr 8, y - o.pointY() shr 8)
             if (d < best) { found = o; best = d }
         }
         if (found != null) { attach(found); rest = REST }

@@ -85,6 +85,9 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
         return IntArray(2)
     }
 
+    /** How many POINTs a frame has. */
+    fun points(animation: Int, frame: Int): Int { val a = this[animation]; return (a.start(frame) until a.end(frame) step Animation.STRIDE).count { a.commands[it].toInt() == Animation.POINT } }
+
     /** use replaces the sheets, e.g. by recoloured ones; an absent sheet is not drawn. */
     fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
         val a = this[animation]
@@ -117,8 +120,8 @@ class AnimationPlayer(private val graphics: Graphics) {
     var animation = -1; private set
     var frame = 0; private set
     var playing = false; private set
-    private var time = 0
-    private var looped = false
+    var time = 0; private set
+    var looped = false; private set
 
     /** The same animation goes on from its current frame unless restart is set. */
     fun play(id: Int, loop: Boolean, restart: Boolean = false) {
@@ -128,6 +131,8 @@ class AnimationPlayer(private val graphics: Graphics) {
         playing = true
     }
     fun stop() { playing = false }
+    /** Goes to the last frame at once. */
+    fun finish() { frame = maxOf(0, graphics[animation].frames - 1); if (!looped) stop() }
     /** At most one frame per call, however long it took. Returns true when the frame changed or the animation ended. */
     fun advance(ms: Int): Boolean {
         if (!playing) return false

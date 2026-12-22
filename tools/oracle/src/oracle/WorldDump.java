@@ -105,5 +105,6 @@ class WorldDump {
                 }
             }
         }
+        ThingDump.write(s, out, screen, all);
     }
 }

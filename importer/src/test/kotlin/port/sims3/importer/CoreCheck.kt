@@ -162,6 +162,46 @@ fun main(args: Array<String>) {
 
     val archive = Archive { File(args[0], it).readBytes() }
     val world = readWorld(archive)
+    compare(dir, "things") { expected ->
+        val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
+        texts.language = 1; val ui = Ui(g, fonts, texts)
+        lateinit var scene: Scene; var o: SceneObject? = null; val random = Random(0)
+        expected.map { line ->
+            val p = line.split(' ')
+            if (p[0] == "house") {
+                scene = SceneBuilder(g, world.types, world.styles, random).house(world.houses[0], streetTiles, wallTiles) { if (it in setOf(17, 21, 25, 29)) -1 else it }
+                scene.drawAmount = { out, money, x, y -> ui.text(out, texts.money(money), Ui.BOLD, x, y, Align.CENTER) }
+                scene.objects.clear()
+                return@map line
+            }
+            val v = p.drop(1).takeWhile { it != "=" }
+            fun n(i: Int) = v[i].toInt()
+            if (p[0] == "new") {
+                scene.objects.toList().forEach { scene.forget(it) }
+                scene.home = v[5].toBoolean(); scene.wearing = true; scene.playerBusy = false
+                random.restore(v[6].toLong())
+                o = if (n(0) == 6) { scene.showAmount(n(1), n(2), n(4)); scene.objects.last() } else scene.put(n(0), n(1), n(2), n(3), n(4))
+                return@map "new ${v.dropLast(1).joinToString(" ")} ${o == null}"
+            }
+            val it = o!!
+            when (p[0]) {
+                "G" -> it.breakDown(); "e" -> if (v.isEmpty()) it.repair() else it.marks = n(0); "H" -> it.getDirty(); "f" -> it.clean(); "h" -> if (v.isEmpty()) it.switch(false) else it.busyFor(n(0))
+                "g" -> if (v.isEmpty()) it.switch(true) else it.plant(n(0))
+                "k" -> if (v.isEmpty()) it.startSteam() else it.turn(n(0)); "l" -> it.endSteam(); "s" -> it.uproot(); "q" -> it.tend(); "i" -> it.trail = n(0)
+                "o" -> it.wearOut(n(0)); "n" -> it.change(n(0)); "a" -> it.chooseMusic(n(0) == 137)
+                "time" -> { scene.wearing = v[2].toBoolean(); scene.playerBusy = v[3].toBoolean(); scene.advance(n(0), n(1)) }
+                else -> error(line)
+            }
+            val shown = StringBuilder("${listOf(p[0]).plus(v).joinToString(" ")} = ${it.type} ${it.flags} ${it.marks} ${it.state} ${it.age} ${it.wear} ${it.direction} ${it.front} ${it.back} ${it.trail}")
+            for (i in 0 until it.layerCount) shown.append(it.layer(i)?.let { l -> " ${l.animation},${l.frame},${l.time},${if (l.animation == -1) 0 else 1 + (if (l.playing) 2 else 0) + if (l.looped) 4 else 0}," } ?: " -")
+            shown.append(" | ${!it.gone} ${it.toSave} ")
+            shown.append(scene.objects.filter { q -> q !== it }.joinToString("") { q -> "${q.type},${q.x},${q.y},${q.front},${q.player.animation};" }.ifEmpty { "-" })
+            val at = p.takeLast(4)
+            frame.pixels.fill(0xFF405060.toInt()); frame.noClip()
+            try { it.draw(frame, at[0].toInt(), at[1].toInt()) } catch (e: ArrayIndexOutOfBoundsException) { return@map "$shown $e" }
+            "$shown ${at[0]} ${at[1]} ${frame.pixels.contentHashCode()} ${scene.grid.cells.contentHashCode()}"
+        }
+    }
     compare(dir, "scenes") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
         // things bought step by step, and the player of the reference has none of them
