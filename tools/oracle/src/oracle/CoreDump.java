@@ -106,10 +106,10 @@ public class CoreDump {
                 w.println(ms + " " + advance.invoke(player, ms) + " " + GameState.get(GameState.field(z, "b", I), player) + " " + GameState.method(z, "a", B).invoke(player));
             }
         }
-        // the menu takes as long as all the rest, so it can be made by a second process, see core-check.sh
+        // the menu and the people take as long as all the rest, so they are made by other processes, see core-check.sh
         String part = System.getenv("CORE_PART"); boolean all = !"menu".equals(part);
         TextDump.write(s, out, graphics, screen);
-        if ("scenes".equals(part)) { WorldDump.write(s, out, screen, graphics); System.exit(0); } // while working on places
+        if ("scenes".equals(part) || "people".equals(part)) { WorldDump.write(s, out, screen, graphics); System.exit(0); } // while working on places
         if (all) MapDump.write(s, out, screen);
         WorldDump.write(s, out, screen, graphics);
         UiDump.write(s, out, screen, graphics);

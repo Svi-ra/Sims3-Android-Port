@@ -34,6 +34,8 @@ class WorldDump {
         int[] px = screen.pixels();
         Random r = new Random(11);
 
+        if ("people".equals(System.getenv("CORE_PART"))) { PeopleDump.write(s, out, screen, all); return; }
+
         try (PrintWriter w = new PrintWriter(out.resolve("scenes.txt").toFile())) {
             for (int n = 0; n < houses * 4 + MAPS.length; n++) {
                 int place = n - houses * 4;

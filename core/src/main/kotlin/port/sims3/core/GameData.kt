@@ -35,7 +35,7 @@ class Person(val name: Int, val character: Int, val look: Look, val home: Int, v
 /** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */
 class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,
     val friendship: Int, val love: Int, val newTalkMood: Int, val talkMoodBy: Int, val reply: Int)
-class Action(val name: Int, val label: Int, val flags: Int, val place: Int, val outcomes: List<Outcome>, val steps: IntArray) {
+class Action(val name: Int, val label: Int, val flags: Int, /** of the body, for steps that have none of their own */ val pose: Int, val outcomes: List<Outcome>, val steps: IntArray) {
     companion object { /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
 }
 

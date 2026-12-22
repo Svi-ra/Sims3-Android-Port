@@ -20,6 +20,9 @@ SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинк�
 python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
 ```
 
+Часть эталона отдельно: `CORE_PART=menu`, `people`, `scenes` (места и предметы) или `rest` (всё, кроме меню и людей); `core-check.sh` запускает
+`menu`, `people` и `rest` одновременно, каждую в своей папке.
+
 Эталон пишет `tools/oracle/src/oracle/*Dump.java` в `work/oracle/core`, сравнивает
 `importer/src/test/kotlin/port/sims3/importer/CoreCheck.kt`. Члены оригинала ищутся по имени, типу и параметрам
 через `sims3.GameState.field` и `method`: у обфусцированного кода одно имя на несколько полей.

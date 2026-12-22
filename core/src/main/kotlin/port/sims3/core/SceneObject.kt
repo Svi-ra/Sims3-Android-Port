@@ -12,7 +12,7 @@ private const val PUFF = 5; private const val AMOUNT = 6; private const val PUDD
  * An object of a scene. x and y are ground coordinates, 16.16. direction 0..3.
  * [state] says what it is doing; what the numbers mean depends on the kind. [saved] is what was kept from the last visit, see [toSave].
  */
-open class SceneObject(type: Int, x: Int, y: Int, direction: Int, protected val scene: Scene, saved: Int = 0) {
+open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Scene, saved: Int = 0) {
     protected val graphics = scene.graphics
     /** A plot becomes another type with what grows on it. */
     var type = type; private set
@@ -109,6 +109,14 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, protected val 
     fun pointX() = Ground.mapX(x, y) + (hold()[0] shl 16)
     fun pointY() = Ground.mapY(x, y) + (hold()[1] shl 16)
     protected open fun hold() = if (of.kind == PLOT) graphics.point(449, 0, 0) else if (player.animation == -1) NOWHERE else graphics.point(player.animation, player.frame, 0)
+
+    /** People in it, between its back and its front. */
+    private val guests = arrayOfNulls<Walker>(2)
+    fun receive(who: Walker) { if (guests[0] == null) guests[0] = who else if (guests[1] == null) guests[1] = who }
+    fun dismiss(who: Walker) { for (i in 0..1) if (guests[i] === who) guests[i] = null }
+    /** There is no wall behind its back. */
+    val roomBehind: Boolean get() { val by = if (direction < 2) 1 else -1; val along = direction and 1 == 0
+        return scene.grid[Grid.cell(x) - if (along) by else 0, Grid.cell(y) - if (along) 0 else by] and Grid.SOLID == 0 }
 
     /** Spots that people have taken, by bits. */
     private var taken = 0
@@ -329,11 +337,10 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, protected val 
         }
         if (of.kind == STEAMING) layer(2)?.let { if (it.playing) it.draw(out, sx, sy) }
         if (has(ObjectType.COVER)) {
-            drawInside(out)
+            for (i in guests) i?.drawOver(out, sx - screenX, sy - screenY)
             graphics.draw(out, scene.types.picture(of.states.getOrElse(1) { 0 }, direction), 0, sx, sy)
         }
     }
-    protected open fun drawInside(out: Frame) {}
 
     companion object {
         private val NOWHERE = IntArray(2)

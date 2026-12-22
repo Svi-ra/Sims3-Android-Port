@@ -28,12 +28,12 @@ fun readGameData(archive: Archive): GameData {
     val talkMoods = list { code() }.toIntArray()
     val actions = ArrayList<Action>()
     repeat(r.i16()) {
-        val name = code(); val label = code(); val flags = r.i32(); val place = code()
+        val name = code(); val label = code(); val flags = r.i32(); val pose = code()
         val outcomes = list {
             Outcome(r.i8(), r.i8(), r.i32().let { if (it and 1 != 0) it.inv() else it }, r.i16(), r.i8(), r.i8(), r.i8(), r.i8(), r.i16())
         }
         val count = r.i8()
-        actions += Action(name, label, flags, place, outcomes, if (flags and Action.COMMON_STEPS != 0) actions[Action.COMMON].steps else IntArray(count) { r.i8() })
+        actions += Action(name, label, flags, pose, outcomes, if (flags and Action.COMMON_STEPS != 0) actions[Action.COMMON].steps else IntArray(count) { r.i8() })
     }
     val events = list { WorkEvent(code(), r.i8(), r.i8(), List(4) { Ending(r.i8(), code()) }) }
     val favours = list { Favour(code(), code(), r.i16(), code(), r.i16(), list { r.i16() }.toIntArray()) }

@@ -92,27 +92,53 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
     fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
         val a = this[animation]
         if (animation and Animation.MIRRORED != 0) return draw(out, animation and Animation.MIRRORED.inv(), frame, x, y, !mirrored, use)
-        val c = a.commands
-        val side = if (mirrored) -1 else 1
-        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) {
-            val code = c[i].toInt()
-            val ax = x + side * c[i + 1]; val ay = y + c[i + 2]
-            val p = c[i + 3].toInt(); val q = c[i + 4].toInt()
-            when (code) {
-                Animation.SPRITE, Animation.SPRITE_MIRRORED -> {
-                    val s = sprites[p]
-                    val sheet = use[s.sheet] ?: continue
-                    out.draw(sheet, s.x, s.y, s.width, s.height, if (mirrored) ax - s.width else ax, ay, mirrored != (code == Animation.SPRITE_MIRRORED))
-                }
-                Animation.RECT -> out.drawRect(if (mirrored) ax - p else ax, ay, p, q)
-                Animation.RECT_FILLED -> out.fillRect(if (mirrored) ax - p else ax, ay, p, q)
-                Animation.ELLIPSE -> out.drawEllipse(if (mirrored) ax - p else ax, ay, p, q)
-                Animation.ELLIPSE_FILLED -> out.fillEllipse(if (mirrored) ax - p else ax, ay, p, q)
-                Animation.LINE -> out.line(ax, ay, x + side * p, y + q)
-                Animation.COLOR -> out.color(colors[c[i + 1].toInt()])
+        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) drawCommand(out, a.commands, i, x, y, if (mirrored) -1 else 1, use)
+    }
+    /** [side] is -1 for a mirrored picture. */
+    internal fun drawCommand(out: Frame, c: ShortArray, i: Int, x: Int, y: Int, side: Int, use: Array<out Sheet?> = sheets) {
+        val code = c[i].toInt(); val mirrored = side < 0
+        val ax = x + side * c[i + 1]; val ay = y + c[i + 2]
+        val p = c[i + 3].toInt(); val q = c[i + 4].toInt()
+        when (code) {
+            Animation.SPRITE, Animation.SPRITE_MIRRORED -> {
+                val s = sprites[p]
+                val sheet = use[s.sheet] ?: return
+                out.draw(sheet, s.x, s.y, s.width, s.height, if (mirrored) ax - s.width else ax, ay, mirrored != (code == Animation.SPRITE_MIRRORED))
             }
+            Animation.RECT -> out.drawRect(if (mirrored) ax - p else ax, ay, p, q)
+            Animation.RECT_FILLED -> out.fillRect(if (mirrored) ax - p else ax, ay, p, q)
+            Animation.ELLIPSE -> out.drawEllipse(if (mirrored) ax - p else ax, ay, p, q)
+            Animation.ELLIPSE_FILLED -> out.fillEllipse(if (mirrored) ax - p else ax, ay, p, q)
+            Animation.LINE -> out.line(ax, ay, x + side * p, y + q)
+            Animation.COLOR -> out.color(colors[c[i + 1].toInt()])
         }
     }
+}
+
+/**
+ * Draws a person. Bodies are painted with heads of their own; every frame of [heads] starts with one of them, then come the ways to
+ * wear hair for it, and then the point of the top of the head. Returns this point on the screen.
+ */
+fun Graphics.drawPerson(out: Frame, animation: Int, frame: Int, x: Int, y: Int, heads: Int, hair: Int, use: Array<out Sheet?>): IntArray? {
+    val a = this[animation]; val h = this[heads]; val c = a.commands; val d = h.commands
+    val side = if (animation and Animation.MIRRORED != 0) -1 else 1
+    var top: IntArray? = null
+    for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) {
+        val code = c[i].toInt(); val mirrored = (side < 0) != (code == Animation.SPRITE_MIRRORED)
+        if (code != Animation.SPRITE && code != Animation.SPRITE_MIRRORED) { drawCommand(out, c, i, x, y, side); continue }
+        val s = sprites[c[i + 3].toInt()]
+        val px = x + side * c[i + 1] - if (side < 0) s.width else 0; val py = y + c[i + 2]
+        val sheet = use[s.sheet]
+        if (sheet != null) out.draw(sheet, s.x, s.y, s.width, s.height, px, py, mirrored)
+        val at = (0 until h.frames).firstOrNull { d[h.start(it) + 3] == c[i + 3] } ?: continue
+        val start = h.start(at); val end = h.end(at); val last = end - Animation.STRIDE
+        top = intArrayOf(px + d[last + 1] - d[start + 1], py + d[last + 2] - d[start + 2])
+        val k = (start + Animation.STRIDE until end step Animation.STRIDE).filter { d[it].toInt() == Animation.SPRITE }.getOrNull(hair) ?: continue
+        val t = sprites[d[k + 3].toInt()]; val hs = use[t.sheet]
+        val dx = d[k + 1] - d[start + 1]
+        if (sheet != null && hs != null) out.draw(hs, t.x, t.y, t.width, t.height, px + if (mirrored) -dx - (t.width - s.width) else dx, py + d[k + 2] - d[start + 2], mirrored)
+    }
+    return top
 }
 
 /** Plays one animation. */

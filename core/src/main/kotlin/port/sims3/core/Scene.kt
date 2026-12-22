@@ -43,13 +43,14 @@ class ObjectType(
 }
 
 /** [directions] has four animations for every state of an object. */
-class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray) {
+class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ private val poses: List<IntArray>) {
     operator fun get(type: Int) = types[type]
     fun picture(state: Int, direction: Int) = directions[state * 4 + direction]
+    fun person(figure: Int, pose: Int, over: Boolean): Int { val p = poses[figure]; val i = pose * 2 + if (over) 1 else 0; return if (i < p.size) p[i] else if (over) 0 else p[0] }
 }
 
 /** A place with its objects. The view is a rectangle of the screen; the camera gives the point of the map in its middle. */
-class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, internal val random: Random, val grid: Grid, val layers: List<TileMap>, private val indoors: Boolean) {
+class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, internal val random: Random, val grid: Grid, val layers: List<TileMap>, private val indoors: Boolean, val town: Boolean = false) {
     /** In the order they were put down. */
     val objects = ArrayList<SceneObject>()
     /** From the far ones to the near ones. */
@@ -77,6 +78,17 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         changed = true
         return o
     }
+    val people: List<Walker> get() = objects.filterIsInstance<Walker>()
+    internal val paths = PathFinder(grid)
+    /** [type] is 0 for the player and 1 for others. */
+    fun putPerson(id: Int, look: Look, type: Int, x: Int, y: Int, direction: Int) = Walker(id, look, type, x, y, direction, this).also { it.settle(); objects += it; changed = true }
+    /** One of the objects of a kind, by chance. */
+    fun any(kind: Int): SceneObject? {
+        val all = arranged(); val start = random.range(0, all.size - 1)
+        for (i in all.indices) all[(start + i) % all.size].let { if (it.of.kind == kind) return it }
+        return null
+    }
+    fun somethingAt(x: Int, y: Int, kind: Int) = objects.any { it.of.kind == kind && Grid.cell(it.x) == Grid.cell(x) && Grid.cell(it.y) == Grid.cell(y) }
     fun putInCell(type: Int, x: Int, y: Int, direction: Int) = put(type, Grid.middle(x), Grid.middle(y), direction)
     /** Takes it away, its cells stay as they are. */
     fun forget(o: SceneObject) { objects -= o; changed = true }
@@ -165,7 +177,7 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
             if (c and Grid.ROOM != 0) keep = keep and Grid.BLOCKED.inv()
             grid.cells[i] = (c and keep).toByte()
         }
-        return Scene(graphics, types, random, grid, listOf(map), false).also { fill(it, place, false) }
+        return Scene(graphics, types, random, grid, listOf(map), false, true).also { fill(it, place, false) }
     }
 
     private fun fill(scene: Scene, place: Place, toCells: Boolean) {

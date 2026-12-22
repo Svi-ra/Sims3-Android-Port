@@ -26,7 +26,7 @@ fun readWorld(archive: Archive): World {
         if (spots.size > 10 && next.isNotEmpty()) { spots[10] = next[0]; spots[11] = next[1] }
     }
     val directions = IntArray(r.i16() * 4) { code() }
-    repeat(r.i8()) { repeat(r.i8() * 2) { r.i16() } }
+    val poses = List(r.i8()) { IntArray(r.i8() * 2) { r.i16() } }
     r.i8(); r.i8()
     val styles = WallStyles(Array(r.i8()) { IntArray(r.i8()) { r.i8() } })
 
@@ -40,5 +40,5 @@ fun readWorld(archive: Archive): World {
         HousePlan(id, rooms, doorways, furniture)
     }
     h.end()
-    return World(ObjectTypes(types, directions), styles, houses)
+    return World(ObjectTypes(types, directions, poses), styles, houses)
 }

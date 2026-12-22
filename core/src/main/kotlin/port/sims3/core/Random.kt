@@ -1,7 +1,8 @@
 package port.sims3.core
 
 /** The only source of chance in the game: its state is part of the game state. */
-class Random(private var state: Long = 0) {
+class Random(state: Long = 0) {
+    var state = state; private set
     /** Goes on from another state, e.g. that of a saved game. */
     fun restore(state: Long) { this.state = state }
     private fun step() { state = state * 25214903917L + 11 and 0xFFFFFFFFFFFFL }

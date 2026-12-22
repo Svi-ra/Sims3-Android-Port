@@ -20,6 +20,16 @@ internal fun compare(dir: File, name: String, lines: (List<String>) -> List<Stri
 }
 
 /** args: directory with the resources of the original, directory written by CoreDump. */
+/** People of the check only do what the body can; step 48 is to be busy for two seconds. */
+private object Quiet : Walker.Life {
+    override fun step(who: Walker, step: Int, task: Task) { check(step == 48); who.beBusy(4, 2000) }
+    /** The original looks for a television and for music that are on; there are none, but chance has been used. */
+    override fun idle(who: Walker, ms: Int) {
+        if (who.posture == Walker.SITTING && who.seat!!.of.kind == 8) who.scene.any(21)
+        if (who.posture == Walker.STANDING && who.since > 5000) who.scene.any(17)
+    }
+}
+
 fun main(args: Array<String>) {
     val started = System.nanoTime()
     val g = readGraphics(Archive { File(args[0], it).readBytes() })
@@ -162,6 +172,40 @@ fun main(args: Array<String>) {
 
     val archive = Archive { File(args[0], it).readBytes() }
     val world = readWorld(archive)
+    compare(dir, "people") { expected ->
+        val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
+        val data = readGameData(archive)
+        lateinit var scene: Scene; val random = Random(0); val people = ArrayList<Walker>(); var things = emptyList<SceneObject>(); var focus = 0
+        expected.map { line ->
+            val p = line.split(' ')
+            fun n(i: Int) = p[i].toInt()
+            when (p[0]) {
+                "place" -> {
+                    random.restore(p[2].toLong()); people.clear(); focus = 0
+                    val builder = SceneBuilder(g, world.types, world.styles, random)
+                    scene = if (p[1].startsWith("house")) builder.house(world.houses[p[1].drop(5).toInt()], streetTiles, wallTiles) { if (it in setOf(17, 21, 25, 29)) -1 else it }
+                        else if (p[1] == "macromap") builder.town(places.getValue(p[1])) else builder.district(places.getValue(p[1]))
+                    things = scene.objects.toList()
+                    return@map line
+                }
+                "random" -> { random.restore(p[1].toLong()); return@map line }
+                "person" -> { people += scene.putPerson(n(1), data.people[n(1)].look, 1, n(2), n(3), n(4)).also { it.sheets = g.sheets; it.life = Quiet; it.drives = p[5].toBoolean() }; return@map line }
+                "begin" -> { focus = n(1); people[n(1)].begin(Task(40, p[2].drop(1).dropLast(1).split(',').map { it.toInt() }.toIntArray(), n(3), (things + people).getOrNull(n(4)), n(5), n(6))) }
+                "stop" -> people[n(1)].interrupt()
+                "marks" -> people[n(1)].marks = n(2)
+                else -> scene.advance(n(1))
+            }
+            val b = StringBuilder(p.takeWhile { it != "=" }.joinToString(" ") + " =")
+            for (q in people) {
+                b.append(" ${q.activity},${q.posture},${q.goal},${q.figure},${q.poseNumber},${q.step},${q.left},${q.x},${q.y},${q.direction},${q.marks},${q.spot},${(things + people).indexOf(q.reserved)},${things.indexOf(q.seat)}")
+                for (i in 0 until q.layerCount) q.layer(i)?.let { l -> b.append("/${l.animation},${l.frame},${l.time},${if (l.animation == -1) 0 else 1 + (if (l.playing) 2 else 0) + if (l.looped) 4 else 0},") }
+            }
+            val at = p.takeLast(3)
+            frame.pixels.fill(0xFF405060.toInt())
+            scene.draw(frame, at[0].toInt(), at[1].toInt(), 0, 0, 240, 265)
+            "$b | ${random.state} ${at[0]} ${at[1]} ${frame.pixels.contentHashCode()}"
+        }
+    }
     compare(dir, "things") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
         texts.language = 1; val ui = Ui(g, fonts, texts)
