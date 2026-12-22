@@ -96,3 +96,27 @@ internal fun compareUi(dir: File, g: Graphics, archive: Archive, texts: Texts, f
         }
     }
 }
+
+/** Repeats the steps of EditorDump. */
+internal fun compareEditor(dir: File, g: Graphics, archive: Archive, texts: Texts, fonts: Array<Font>, frame: Frame) = compare(dir, "editor") { expected ->
+    texts.language = 1
+    val wardrobe = readWardrobe(archive)
+    lateinit var ui: Ui; lateinit var editor: Editor; var keys = SoftKeys()
+    expected.map { line ->
+        val p = line.split(' ')
+        if (p[0] == "open") {
+            ui = Ui(g, fonts, texts); editor = Editor(ui, wardrobe, Random(p[1].toLong()))
+            // the names of the keys stay from the visit before
+            keys.show(p[2].toInt(), p[3].toInt())
+            line
+        } else {
+            val (now, before, ms) = p.subList(1, 4).map { it.toInt() }
+            frame.pixels.fill(0xFF405060.toInt()); frame.noClip(); ui.zones.clear()
+            editor.keys(Keys(now, before)); keys.advance(ms, false); editor.advance(ms)
+            editor.draw(frame); keys.draw(ui, frame)
+            var h = 1
+            for (y in 0 until 320 step 7) for (x in 0 until 240 step 9) h = h * 31 + ui.zones.find(x, y)
+            "step $now $before $ms ${editor.row} ${editor.value} ${editor.look.values.contentToString().replace(" ", "")} $h ${frame.pixels.contentHashCode()}"
+        }
+    }
+}

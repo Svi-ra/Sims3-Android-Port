@@ -77,6 +77,14 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
         return IntArray(4)
     }
 
+    /** The [index]-th POINT of a frame, mirrored together with the animation. */
+    fun point(animation: Int, frame: Int, index: Int): IntArray {
+        val a = this[animation]; var left = index
+        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE)
+            if (a.commands[i].toInt() == Animation.POINT && left-- == 0) return intArrayOf(a.commands[i + 1].let { if (animation and Animation.MIRRORED != 0) -it else it.toInt() }, a.commands[i + 2].toInt())
+        return IntArray(2)
+    }
+
     /** use replaces the sheets, e.g. by recoloured ones; an absent sheet is not drawn. */
     fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
         val a = this[animation]

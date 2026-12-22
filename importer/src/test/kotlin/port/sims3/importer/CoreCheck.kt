@@ -202,5 +202,6 @@ fun main(args: Array<String>) {
         }
     }
     compareUi(dir, g, archive, texts, fonts, frame)
+    compareEditor(dir, g, archive, texts, fonts, frame)
     exitProcess(if (failed) 1 else 0)
 }

@@ -23,4 +23,9 @@ fun main(args: Array<String>) {
     save("ui_message", 624, -1) { forms.draw(it, 1) }
     listOf(805, 363, 634, 366, 367, 368, 145).forEachIndexed { i, id -> ui.slots[i + 1] = id }
     save("ui_goal", 624, 1) { forms.draw(it, 7) }
+    val editor = Editor(ui, readWardrobe(archive), Random(5))
+    println((205..217).associateWith { texts[it] })
+    fun press(key: Int) { editor.keys(Keys(key, 0)); editor.advance(1000); editor.advance(1000) }
+    save("ui_editor1", 624, 1) { press(Keys.LEFT); editor.draw(it) }
+    save("ui_editor2", 624, 1) { press(Keys.RIGHT); repeat(6) { press(Keys.DOWN) }; editor.draw(it) }
 }

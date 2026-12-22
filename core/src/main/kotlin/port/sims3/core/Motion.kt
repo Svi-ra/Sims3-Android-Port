@@ -31,6 +31,12 @@ object Motion {
             else -> kept(t)
         }
     }
+    /** One step of [ms] towards the goal, fast at first; at least by 1, never past it. */
+    fun approach(from: Int, to: Int, ms: Int, shift: Int): Int {
+        val way = to - from
+        val step = way * ms shr shift
+        return from + if (step == 0) Integer.signum(way) else if (way > 0 && from + step > to || way < 0 && from + step < to) way else step
+    }
     /** Runs to 1.1 in [half], then swings around 1. */
     fun spring(t: Int, half: Int): Int {
         if (t < half) return Fixed.mul(Fixed.sin(Fixed.div(Fixed.mul(t, 102944), half)), 72089)

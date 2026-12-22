@@ -111,3 +111,11 @@ x	A()	movePage	прокрутка страницы текста	точно	св�
 x	r(int n2)	drawCurtain	чёрные полосы сверху и снизу	точно	сверено в core
 x	aM	listCount	строк в списке	точно	сверено в core
 x	aQ	listSelected	выбранная строка, −1 нет	точно	сверено в core
+x	ab()	drawEditor	экран внешности целиком	точно	сверено в core
+x	d(boolean bl)	anyone	случайная внешность, true мужчина	точно	сверено в core
+x	p(int n2, int n3)	showRow	выбрать строку редактора	точно	сверено в core
+x	var_short_arr_u	editorRows	названия строк редактора	точно	сверено в core
+x	br	editorRow	выбранная строка	точно	сверено в core
+x	bB	editorValue	выбранное значение	точно	сверено в core
+y	var_int_arr_arr_a	palettes	палитры из simscolors.bin	точно	сверено в core
+y	var_byte_arr_arr_a	colorChoices	какие палитры можно выбрать для каждой части	точно	сверено в core
