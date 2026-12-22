@@ -172,6 +172,49 @@ fun main(args: Array<String>) {
 
     val archive = Archive { File(args[0], it).readBytes() }
     val world = readWorld(archive)
+    compare(dir, "furnish") { expected ->
+        val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
+        val data = readGameData(archive); val random = Random(0); var people = 0
+        lateinit var scene: Scene; lateinit var f: Furnishing; var lifted: SceneObject? = null
+        expected.map { line -> try {
+            val p = line.split(' ')
+            fun n(i: Int) = p[i].toInt()
+            fun thing() = scene.objects[n(1)]
+            val shown = when (p[0]) {
+                "shop" -> return@map "shop ${p[1]} " + world.types.forSale(if (n(1) == 0) 0 else 0x8000000 shl n(1) - 79).joinToString(" ")
+                "house" -> {
+                    random.restore(p[2].toLong()); people = 0
+                    val plan = world.houses[n(1)]; val list = FurnitureList(plan.furniture)
+                    scene = SceneBuilder(g, world.types, world.styles, random).house(plan, streetTiles, wallTiles, list) { if (it in setOf(17, 21, 25, 29)) -1 else it }
+                    f = Furnishing(scene, list)
+                    random.restore(p[3].toLong())
+                    return@map line
+                }
+                "where" -> return@map "where ${p[1]}" + (2 until p.size step 3).joinToString("") { " ${p[it]} ${p[it + 1]} ${f.directions(n(1), n(it), n(it + 1))}" }
+                "menu" -> { val o = thing(); val used = f.inUse(o)
+                    return@map "menu ${p[1]} $used " + (if (used) "000" else listOf(f.canTurn(o), f.canMove(o), f.canSell(o)).joinToString("") { if (it) "1" else "0" }) + " ${random.state}" }
+                "offer" -> "offer ${p[1]} ${f.offer(n(1))}"
+                "buy" -> { if (n(2) == -1) f.endOffer() else f.buy(n(1), scene.objects[n(2)]); "buy ${p[1]} ${p[2]}" }
+                "lift" -> { lifted = thing(); "lift ${p[1]} ${f.lift(lifted!!)}" }
+                "drop" -> { f.drop(lifted!!, scene.objects.getOrNull(n(1))); "drop ${p[1]}" }
+                "turn" -> { f.turn(thing()); "turn ${p[1]}" }
+                "sell" -> { f.sell(thing()); "sell ${p[1]}" }
+                "take" -> "take ${p[1]} ${p[2]} ${thing().take(n(2))}"
+                "leave" -> { thing().leave(n(2)); "leave ${p[1]} ${p[2]}" }
+                "deliver" -> "deliver ${p[1]} ${f.deliver(n(1))}"
+                "person" -> { scene.putPerson(++people, data.people[people].look, 1, Grid.middle(n(2)), Grid.middle(n(3)), 1).sheets = g.sheets; "person $people ${p[2]} ${p[3]}" }
+                else -> error(line)
+            }
+            var hash = 1; var rows = 1
+            for (o in scene.objects) { for (v in intArrayOf(o.type, o.x, o.y, o.direction, o.front, o.back, o.marks)) hash = hash * 31 + v; if (o !is Walker && o.type != 54) hash = hash * 31 + o.number }
+            f.list.each { i, q -> for (v in intArrayOf(i, q.type, q.x, q.y, q.direction)) rows = rows * 31 + v }
+            val at = p.takeLast(3)
+            frame.pixels.fill(0xFF405060.toInt())
+            scene.draw(frame, at[0].toInt(), at[1].toInt(), 0, 0, 240, 265)
+            "$shown = ${scene.objects.size} $hash $rows ${scene.grid.cells.contentHashCode()} ${random.state} ${at[0]} ${at[1]} ${frame.pixels.contentHashCode()}"
+            } catch (e: IndexOutOfBoundsException) { "$line, but $e" } // after a difference the numbers of things are others
+        }
+    }
     compare(dir, "people") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
         val data = readGameData(archive)

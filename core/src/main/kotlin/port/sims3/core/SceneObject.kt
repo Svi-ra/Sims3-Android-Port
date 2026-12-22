@@ -38,6 +38,9 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     fun marked(mask: Int) = marks and mask != 0
     protected fun mark(mask: Int, on: Boolean) { marks = if (on) marks or mask else marks and mask.inv() }
 
+    /** Its number in the [FurnitureList], or -1. */
+    var number = -1
+
     var state = 0; private set
     /** The picture that has four directions, or -1 when the animation has none. */
     private var pose = -1
@@ -88,7 +91,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     private var cellsX = 0; private var cellsY = 0
     /** Takes its cells and finds out its depth. */
     internal fun settle(taken: Boolean = true) {
-        if (has(ObjectType.FLAT)) return depth(2)
+        if (has(ObjectType.SMALL)) return depth(2)
         if (has(ObjectType.PLACEMARK)) { if (type == 9) depth(2); return }
         val turned = direction and 1 == 1
         val w = if (turned) of.depth else of.width; val d = if (turned) of.width else of.depth
@@ -120,6 +123,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
 
     /** Spots that people have taken, by bits. */
     private var taken = 0
+    val isTaken get() = taken != 0
     val unused get() = has(ObjectType.FOR_ALL) || taken == 0
     val hasRoom get() = unused || taken < (1 shl of.spotCount) - 1
     fun take(spot: Int): Boolean {
@@ -314,7 +318,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         for (i in first until points) {
             val p = graphics.point(source.animation, source.frame, i)
             val mx = Ground.mapX(x, y) + (p[0] + dx shl 16); val my = Ground.mapY(x, y) + (p[1] + dy shl 16)
-            scene.puff(Ground.x(mx, my), Ground.y(mx, my), trail, -(p[1] + dy) + if (has(ObjectType.FLAT)) 2 else 0)
+            scene.puff(Ground.x(mx, my), Ground.y(mx, my), trail, -(p[1] + dy) + if (has(ObjectType.SMALL)) 2 else 0)
         }
     }
 
@@ -348,6 +352,8 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         /** Marks. This one: goes on as usual when the game is speeded up. */
         const val REAL_TIME = 1
         const val ON = 64; const val LOOPED = 128; const val BROKEN = 256; const val DIRTY = 512; const val SLEEPING = 1024
+        /** Is being moved and not seen. */
+        const val LIFTED = 8192
         const val QUICK = 2048; const val SLOW = 4096; const val MUSIC_1 = 0x4000; const val MUSIC_2 = 0x8000
         /** The crop will be better. */
         const val RICH = 0x10000

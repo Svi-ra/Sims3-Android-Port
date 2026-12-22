@@ -9,5 +9,5 @@ dump menu $O/core-menu & MENU=$!
 dump people $O/core-people & PEOPLE=$!
 dump rest $O/core || exit 1
 wait $MENU && cp $O/core-menu/menu.txt $O/core/menu.txt || exit 1
-wait $PEOPLE && cp $O/core-people/people.txt $O/core/people.txt || exit 1
+wait $PEOPLE && cp $O/core-people/people.txt $O/core-people/furnish.txt $O/core/ || exit 1
 ./gradlew -q :importer:coreCheck

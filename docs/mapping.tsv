@@ -163,3 +163,14 @@ r	s(int n2)	setActivity	сменить занятие	точно	сверено 
 r	F()	interrupt	прервать действие	точно	сверено в core
 r	boolean_a(a a2)	reserve	занять место у предмета	точно	сверено в core
 a	e	marks	отметки предмета по битам	точно	сверено в core
+y	var_short_arr_k	furnitureType	типы вещей в доме игрока, −1 пусто	точно	сверено в core
+y	var_byte_arr_f	furnitureX	клетка вещи, x	точно	сверено в core
+y	var_byte_arr_g	furnitureY	клетка вещи, y	точно	сверено в core
+y	var_byte_arr_h	furnitureDirection	направление вещи	точно	сверено в core
+y	int_a(int n2)	Furnishing.offer	показать места для вещи	точно	сверено в core
+y	a(int n2, int n3, int n4)	Furnishing.directions	какими сторонами вещь может стоять в клетке	точно	сверено в core
+y	i(int n2)	catalogueItem	n-я вещь каталога	точно	сверено в core
+a	D()	Furnishing.turn	повернуть вещь	точно	сверено в core
+a	int_l()	Furnishing.nextDirection	следующая возможная сторона	точно	сверено в core
+a	boolean_k()	Furnishing.inUse	вещь занята, трогать нельзя	точно	сверено в core
+j	boolean_a(int n2)	Furnishing.deliver	доставка вещи из магазина домой	точно	сверено в core

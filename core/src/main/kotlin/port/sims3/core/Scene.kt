@@ -25,9 +25,16 @@ class ObjectType(
         /** People are not objects of a scene in this sense: they live their own life. */
         const val PERSON = 0x4000
         const val VISIBLE = 0x2000
-        /** Lies on the ground, takes no cells. */
+        /** A place where furniture can be put, takes no cells. */
         const val PLACEMARK = 4
-        const val FLAT = 0x40000
+        /** Stands on a table. */
+        const val SMALL = 0x40000
+        const val TABLE = 0x20000
+        /** Can have direction 0; the next bits are for 1, 2 and 3. */
+        const val FACES = 256
+        const val AT_WALL = 0x80000; const val NOT_AT_WALL = 0x100000
+        /** Sold only in the shop of one of the four districts, a bit for each. */
+        const val ANY_SHOP = 0x78000000
         const val BEHIND = 0x800000
         const val NO_DEPTH = 8
         const val ALWAYS_DRAWN = 128
@@ -125,6 +132,7 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         sort()
         val dx = x + (w shr 1) - (cameraX shr 16); val dy = y + (h shr 1) - (cameraY shr 16)
         for (o in order) {
+            if (o.marked(SceneObject.LIFTED)) continue
             val ox = dx + o.screenX; val oy = dy + o.screenY
             if (!o.has(ObjectType.ALWAYS_DRAWN) && (ox < x - 50 || ox > x + w + 50 || oy < y - 20 || oy > y + h + 60)) continue
             o.draw(out, ox, oy)
@@ -135,14 +143,22 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
 
 /** Puts places together out of the content. */
 class SceneBuilder(private val graphics: Graphics, private val types: ObjectTypes, private val styles: WallStyles, private val random: Random) {
-    /** [resolve] tells which type stands in the house for one of the plan, or -1: some are bought step by step. */
-    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, resolve: (Int) -> Int = { it }): Scene {
+    /**
+     * [furniture] is what stands in the house now, at first that of the plan.
+     * [resolve] tells which type is shown for one of the list, or -1: some are bought step by step.
+     */
+    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, furniture: FurnitureList = FurnitureList(plan.furniture), resolve: (Int) -> Int = { it }): Scene {
         val builder = HouseBuilder(styles, random)
         builder.build(plan)
         val scene = Scene(graphics, types, random, builder.grid,
             listOf(TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.ground, groundTiles), TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.walls, wallTiles)), false)
-        for (f in plan.furniture) { val type = resolve(f.type); if (type != -1) scene.putInCell(type, f.x, f.y, f.direction) }
-        plan.furniture.firstOrNull { types[it.type].kind == ObjectType.KIND_PLOT }?.let { builder.garden(it.x, it.y) }
+        var garden: Furniture? = null
+        furniture.each { i, f ->
+            val type = resolve(f.type)
+            if (type != -1) scene.putInCell(type, f.x, f.y, f.direction)?.number = i
+            if (garden == null && types[f.type].kind == ObjectType.KIND_PLOT) garden = f
+        }
+        garden?.let { builder.garden(it.x, it.y) }
         val door = scene.objects.first { it.of.kind == ObjectType.KIND_DOOR }
         for ((x, y) in builder.street(Grid.cell(door.x), Grid.cell(door.y))) scene.putInCell(55, x, y, 0)
         return scene
