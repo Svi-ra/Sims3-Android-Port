@@ -1,5 +1,7 @@
 package port.sims3.core
 
+import kotlin.math.abs
+
 /**
  * A type of object. [animation] is shown at once, or, when it is absent, the first of [states], which have a picture for every direction.
  * [width] and [depth] are cells for direction 0.
@@ -7,8 +9,19 @@ package port.sims3.core
 class ObjectType(
     val kind: Int, val nameText: Int, val flags: Int, val price: Int, val resale: Int,
     val width: Int, val depth: Int, val animation: Int, val states: IntArray,
+    /** Cells from which people use it, x and y in turn, from the cell of the object, for direction 0. */
+    val spots: IntArray = IntArray(0),
 ) {
     fun has(flag: Int) = flags and flag != 0
+    val spotCount get() = spots.size / 2
+    fun spotX(spot: Int, direction: Int): Int {
+        val x = spots[spot * 2]; val y = spots[spot * 2 + 1]
+        return when (direction) { 1 -> y; 2 -> 1 - x - maxOf(depth, 1); 3 -> 1 - maxOf(width, 1) - y; else -> x }
+    }
+    fun spotY(spot: Int, direction: Int): Int {
+        val x = spots[spot * 2]; val y = spots[spot * 2 + 1]
+        return when (direction) { 1 -> x; 2 -> 1 - y - maxOf(width, 1); 3 -> 1 - maxOf(depth, 1) - x; else -> y }
+    }
 
     companion object {
         /** People are not objects of a scene in this sense: they live their own life. */
@@ -20,6 +33,8 @@ class ObjectType(
         const val BEHIND = 0x800000
         const val NO_DEPTH = 8
         const val ALWAYS_DRAWN = 128
+        /** Any number of people can use it at once, or one from every spot; others are for one person. */
+        const val FOR_ALL = 0x200000; const val FOR_MANY = 0x400000
         const val BREAKS = 0x2000000; const val GETS_DIRTY = 0x4000000
         /** Has a second picture that covers the people in it. */
         const val COVER = 0x1000000
@@ -57,6 +72,35 @@ class SceneObject(val type: Int, val x: Int, val y: Int, val direction: Int, typ
         val state = of.states.firstOrNull() ?: 0
         play(if (of.animation == ObjectType.NO_ANIMATION && state != 0) types.picture(state, direction) else of.animation)
     }
+
+    /** Spots that people have taken, by bits. */
+    private var taken = 0
+    val unused get() = of.has(ObjectType.FOR_ALL) || taken == 0
+    val hasRoom get() = unused || taken < (1 shl of.spotCount) - 1
+    fun take(spot: Int): Boolean {
+        if (of.has(ObjectType.FOR_ALL)) return true
+        if (of.has(ObjectType.FOR_MANY)) {
+            if (taken and (1 shl spot) != 0) return false
+            taken = taken or (1 shl spot)
+        } else { if (taken != 0) return false; taken = -1 }
+        return true
+    }
+    fun leave(spot: Int) { taken = if (of.has(ObjectType.FOR_MANY)) taken and (1 shl spot).inv() else 0 }
+    fun spotX(spot: Int) = Grid.middle(Grid.cell(x) + of.spotX(spot, direction))
+    fun spotY(spot: Int) = Grid.middle(Grid.cell(y) + of.spotY(spot, direction))
+    /** The nearest spot that can be reached, or -1. [vacant]: only one that is not taken; [occupied] tells whether somebody stands in a cell. */
+    fun nearestSpot(grid: Grid, fromX: Int, fromY: Int, vacant: Boolean, occupied: (Int, Int) -> Boolean = { _, _ -> false }): Int {
+        var best = -1; var least = Int.MAX_VALUE
+        for (i in 0 until of.spotCount) {
+            if (vacant && taken and (1 shl i) != 0) continue
+            val sx = spotX(i); val sy = spotY(i)
+            if (!grid.free(Grid.cell(sx), Grid.cell(sy)) || vacant && !of.has(ObjectType.FOR_ALL) && occupied(Grid.cell(sx), Grid.cell(sy))) continue
+            val far = abs(fromX - sx) + abs(fromY - sy)
+            if (far < least) { least = far; best = i }
+        }
+        return best
+    }
+
     fun play(animation: Int) = player.play(animation, loop = true, restart = true)
     private companion object { val NOWHERE = IntArray(2) }
     fun depth(front: Int, back: Int = front) { this.front = front; this.back = back }

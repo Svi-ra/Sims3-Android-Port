@@ -15,9 +15,15 @@ fun readWorld(archive: Archive): World {
         val price = r.i16(); val resale = r.i16()
         val width = r.i8(); val depth = r.i8(); val animation = code()
         val states = IntArray(r.i8()) { r.i16() }
-        repeat(r.i8()) { r.i8(); r.i8() }
+        val spots = IntArray(r.i8() * 2) { r.i8() }
         repeat(r.i8()) { code() }
-        ObjectType(kind, name, flags, price, resale, width, depth, animation, states)
+        ObjectType(kind, name, flags, price, resale, width, depth, animation, states, spots)
+    }
+    // the original keeps five pairs for a type, the count first: the fifth and the sixth spot are overwritten by the next type, and people go by that
+    for (i in 0 until types.size - 1) {
+        val spots = types[i].spots; val next = types[i + 1].spots
+        if (spots.size > 8) { spots[8] = next.size / 2; spots[9] = next.size / 2 }
+        if (spots.size > 10 && next.isNotEmpty()) { spots[10] = next[0]; spots[11] = next[1] }
     }
     val directions = IntArray(r.i16() * 4) { code() }
     repeat(r.i8()) { repeat(r.i8() * 2) { r.i16() } }

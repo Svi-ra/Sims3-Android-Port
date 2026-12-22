@@ -184,6 +184,16 @@ fun main(args: Array<String>) {
                 "ground" -> " ${scene.layers[0].tiles.contentHashCode()}"
                 "walls" -> " ${scene.layers[1].tiles.contentHashCode()}"
                 "grid" -> " ${scene.grid.cells.contentHashCode()}"
+                "path" -> {
+                    val a = p.subList(2, 7).map { it.toInt() }
+                    val avoid = if (p[7] == "-") IntArray(0) else p[7].split(',').map { it.toInt() }.toIntArray()
+                    val way = PathFinder(scene.grid).find(a[0], a[1], a[2], a[3], a[4], avoid)
+                    " ${p.subList(2, 8).joinToString(" ")} ${way.size} ${way.contentHashCode()}"
+                }
+                "spots" -> { val o = scene.objects[p[2].toInt()]; " ${p[2]}" + (0 until o.of.spotCount).joinToString("") { " ${o.spotX(it)} ${o.spotY(it)}" } }
+                "take" -> { val o = scene.objects[p[2].toInt()]; " ${p[2]} ${p[3]} ${o.take(p[3].toInt())} ${o.unused} ${o.hasRoom}" }
+                "leave" -> { val o = scene.objects[p[2].toInt()]; o.leave(p[3].toInt()); " ${p[2]} ${p[3]} ${o.unused} ${o.hasRoom}" }
+                "nearest" -> { val o = scene.objects[p[2].toInt()]; " ${p.subList(2, 6).joinToString(" ")} ${o.nearestSpot(scene.grid, p[3].toInt(), p[4].toInt(), p[5].toBoolean())}" }
                 "cursor" -> {
                     val a = p.subList(2, p.size)
                     fun state(c: Cursor) = "${c.x} ${c.y} ${c.goalX} ${c.goalY} ${c.target?.let { scene.objects.indexOf(it) } ?: -1} ${c.arrived} ${c.gliding}"
