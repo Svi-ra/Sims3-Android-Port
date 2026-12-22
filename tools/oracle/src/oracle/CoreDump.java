@@ -104,6 +104,7 @@ public class CoreDump {
         TextDump.write(s, out, graphics, screen);
         MapDump.write(s, out, screen);
         WorldDump.write(s, out, screen, graphics);
+        UiDump.write(s, out, screen, graphics);
         System.out.println("reference written to " + out);
         Runtime.getRuntime().halt(0);
     }

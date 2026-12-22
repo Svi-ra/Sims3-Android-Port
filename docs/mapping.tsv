@@ -102,3 +102,12 @@ a	p	front	глубина переднего края для порядка ри�
 a	q	back	глубина заднего края	точно	сверено в core
 p	d(int n2)	Camera.follow	камера едет к цели	точно	сверено в core
 p	B()	Camera.jump	камера сразу у цели	точно	сверено в core
+u	h(int n2)	loadUi	0: формы и группы листов из simsui.bin	точно	сверено в core
+u	void_c(int n2)	drawSoftKeys	полоса и клавиши под экраном	точно	сверено в core
+u	void_a(int n2, int n3)	showSoftKeys	названия клавиш по битам: справа, слева	точно	сверено в core
+x	o(int n2)	drawForm	нарисовать форму на весь экран	точно	сверено в core
+x	boolean_i()	moveList	прокрутка списка формы клавишами	точно	сверено в core
+x	A()	movePage	прокрутка страницы текста	точно	сверено в core
+x	r(int n2)	drawCurtain	чёрные полосы сверху и снизу	точно	сверено в core
+x	aM	listCount	строк в списке	точно	сверено в core
+x	aQ	listSelected	выбранная строка, −1 нет	точно	сверено в core

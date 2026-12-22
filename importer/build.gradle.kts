@@ -16,3 +16,8 @@ tasks.register<JavaExec>("scenePreview") {
     mainClass = "port.sims3.importer.ScenePreviewKt"
     args(rootProject.file("work/oracle/res").path, rootProject.file("work/preview").path)
 }
+tasks.register<JavaExec>("uiPreview") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "port.sims3.importer.UiPreviewKt"
+    args(rootProject.file("work/oracle/res").path, rootProject.file("work/preview").path)
+}

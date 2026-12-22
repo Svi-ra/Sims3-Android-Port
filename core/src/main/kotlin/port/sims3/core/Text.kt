@@ -10,7 +10,7 @@ object Align { const val CENTER = 1; const val MIDDLE = 2; const val RIGHT = 8; 
 
 /** A font of pictures: letters have their own colours, the drawing colour does not matter. */
 class Font(
-    val sheet: Sheet, val ascent: Int, val descent: Int, val leading: Int, private val blankWidth: Int, private val spacing: Int,
+    val sheet: Sheet, val ascent: Int, val descent: Int, val leading: Int, val blankWidth: Int, private val spacing: Int,
     /** Sorted codes of the letters. */
     private val codes: CharArray, private val glyphs: Array<Glyph>,
 ) {

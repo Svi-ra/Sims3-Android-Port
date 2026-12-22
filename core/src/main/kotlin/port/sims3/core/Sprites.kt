@@ -48,6 +48,35 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
     /** The number may have the MIRRORED bit. */
     operator fun get(animation: Int) = animations[animation and Animation.MIRRORED.inv()]
 
+    fun width(animation: Int, frame: Int = 0) = extent(animation, frame, 0)
+    fun height(animation: Int, frame: Int = 0) = extent(animation, frame, 1)
+    /** side: 0 across, 1 down. Points count too. */
+    private fun extent(animation: Int, frame: Int, side: Int): Int {
+        val a = this[animation]; val c = a.commands
+        if (a.start(frame) == a.end(frame)) return 0
+        var low = Int.MAX_VALUE; var high = Int.MIN_VALUE
+        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) {
+            val code = c[i].toInt()
+            if (code == Animation.COLOR) continue
+            var from = c[i + 1 + side].toInt(); val value = c[i + 3 + side].toInt()
+            val size = when (code) {
+                Animation.SPRITE, Animation.SPRITE_MIRRORED -> sprites[c[i + 3].toInt()].let { if (side == 0) it.width else it.height }
+                Animation.LINE -> { val d = Math.abs(from - value); from = minOf(from, value); d }
+                1, Animation.AREA, Animation.RECT, Animation.RECT_FILLED, Animation.ELLIPSE, Animation.ELLIPSE_FILLED -> value
+                else -> 0
+            }
+            low = minOf(low, from); high = maxOf(high, from + size)
+        }
+        return high - low
+    }
+    /** The [index]-th AREA of the first frame: x, y, width, height. */
+    fun area(animation: Int, index: Int): IntArray {
+        val a = this[animation]; var left = index
+        for (i in a.start(0) until a.end(0) step Animation.STRIDE)
+            if (a.commands[i].toInt() == Animation.AREA && left-- == 0) return IntArray(4) { a.commands[i + 1 + it].toInt() }
+        return IntArray(4)
+    }
+
     /** use replaces the sheets, e.g. by recoloured ones; an absent sheet is not drawn. */
     fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
         val a = this[animation]

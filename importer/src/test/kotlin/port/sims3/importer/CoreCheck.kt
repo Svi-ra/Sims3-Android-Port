@@ -7,14 +7,16 @@ import port.sims3.core.*
 private var failed = false
 
 /** Compares line by line and shows the first differences. */
-private fun compare(dir: File, name: String, lines: (List<String>) -> List<String>) {
+internal fun compare(dir: File, name: String, lines: (List<String>) -> List<String>) {
+    if (System.getenv("CORE_ONLY").let { it != null && it != name }) return // to look into one part quickly
     val expected = File(dir, "$name.txt").readLines()
     val actual = lines(expected)
     val bad = expected.indices.filter { expected[it] != actual.getOrNull(it) }
     val same = bad.isEmpty() && actual.size == expected.size && expected.isNotEmpty()
     println("${if (same) "PASS" else "FAIL"} $name: ${expected.size} lines" + if (same) "" else ", ${bad.size} differ, got ${actual.size}")
+    if (!same) println("  " + bad.groupingBy { expected[it].substringBefore(' ') }.eachCount())
     for (i in bad.take(4)) println("  line ${i + 1}\n    original ${expected[i]}\n    core     ${actual.getOrNull(i)}")
-    if (!same) failed = true
+    if (!same) { failed = true; File(dir, "$name.core.txt").writeText(actual.joinToString("\n")) }
 }
 
 /** args: directory with the resources of the original, directory written by CoreDump. */
@@ -199,5 +201,6 @@ fun main(args: Array<String>) {
             }
         }
     }
+    compareUi(dir, g, archive, texts, fonts, frame)
     exitProcess(if (failed) 1 else 0)
 }

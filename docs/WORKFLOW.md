@@ -14,6 +14,8 @@
 
 ```bash
 bash tools/core-check.sh                      # всё: сборка эталона, запись, сравнение
+CORE_ONLY=ui ./gradlew -q :importer:coreCheck  # одна часть, эталон уже записан; результат ядра при ошибке в work/oracle/core/ui.core.txt
+./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
 ```
 

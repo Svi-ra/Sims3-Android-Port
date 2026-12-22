@@ -17,6 +17,15 @@ class Frame(val width: Int, val height: Int) {
         x1 = minOf(width, x + maxOf(0, w)); y1 = minOf(height, y + maxOf(0, h))
     }
     fun noClip() = clip(0, 0, width, height)
+    /** Draws inside the given columns only; the rows of the clip stay. */
+    inline fun columns(x: Int, w: Int, body: () -> Unit) { val c = intArrayOf(clipX, clipY, clipWidth, clipHeight); clip(x, c[1], w, c[3]); body(); clip(c[0], c[1], c[2], c[3]) }
+    /** Draws inside the given rows only; the columns of the clip stay. */
+    inline fun rows(y: Int, h: Int, body: () -> Unit) { val c = intArrayOf(clipX, clipY, clipWidth, clipHeight); clip(c[0], y, c[2], h); body(); clip(c[0], c[1], c[2], c[3]) }
+    inline fun inside(x: Int, y: Int, w: Int, h: Int, body: () -> Unit) { val c = intArrayOf(clipX, clipY, clipWidth, clipHeight); clip(x, y, w, h); body(); clip(c[0], c[1], c[2], c[3]) }
+    val clipX get() = x0
+    val clipY get() = y0
+    val clipWidth get() = x1 - x0
+    val clipHeight get() = y1 - y0
 
     private fun dot(x: Int, y: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
     /** Both ends included. */
