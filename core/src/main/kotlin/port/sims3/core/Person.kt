@@ -46,14 +46,15 @@ class Look(val values: IntArray = IntArray(SIZE)) {
 class Figure(private val graphics: Graphics, private val wardrobe: Wardrobe) {
     private val player = AnimationPlayer(graphics)
     private var hair = 0
-    private var sheets: Array<Sheet?> = arrayOf(*graphics.sheets)
+    /** The sheets with the colours of the person. */
+    var sheets: Array<Sheet?> = arrayOf(*graphics.sheets); private set
 
     /** Takes the colours of the look. The sheet of the other sex is left out. */
     fun dress(look: Look) {
         sheets = Array(graphics.sheets.size) {
             val s = graphics.sheets[it]
             when (s.id) {
-                MEN, WOMEN -> if ((s.id == MEN) == look.male) wardrobe.dress(look, s) else null
+                MEN, WOMEN, MEN_FACES, WOMEN_FACES -> if ((s.id == MEN || s.id == MEN_FACES) == look.male) wardrobe.dress(look, s) else null
                 else -> s
             }
         }
@@ -65,6 +66,9 @@ class Figure(private val graphics: Graphics, private val wardrobe: Wardrobe) {
         player.play(body, true)
     }
     fun advance(ms: Int, look: Look, front: Boolean) { if (!player.playing) stand(look, front); player.advance(ms) }
+    /** Puts the middle of the person, not the feet, to the point. */
+    fun drawCentered(out: Frame, look: Look, x: Int, y: Int) { val p = graphics.point(player.animation, 0, 1); draw(out, look, x - p[0], y - p[1]) }
+    fun drawFace(out: Frame, look: Look, x: Int, y: Int) = graphics.draw(out, if (look.male) 714 else 712, look[Look.HAIR], x, y, use = sheets)
     fun draw(out: Frame, look: Look, x: Int, y: Int) {
         player.draw(out, x, y, sheets)
         val head = graphics.point(player.animation, player.frame, 0)
@@ -75,5 +79,5 @@ class Figure(private val graphics: Graphics, private val wardrobe: Wardrobe) {
             graphics.draw(out, over, 0, x, y, use = sheets)
         }
     }
-    private companion object { const val MEN = "sims_m_1_1_cas"; const val WOMEN = "sims_f_1_1_cas" }
+    private companion object { const val MEN = "sims_m_1_1_cas"; const val WOMEN = "sims_f_1_1_cas"; const val MEN_FACES = "sims_m_1_1_portrait"; const val WOMEN_FACES = "sims_f_1_1_portrait" }
 }

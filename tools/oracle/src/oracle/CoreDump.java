@@ -29,6 +29,11 @@ public class CoreDump {
                 int a = (int) (r = r * 6364136223846793005L + 1442695040888963407L) >> (i % 20), b = (int) ((r >>> 32) | 1) >> (i % 17) | 1;
                 w.println(mul.invoke(null, a, b) + " " + div.invoke(null, a, b) + " " + cos.invoke(null, a) + " " + sin.invoke(null, a) + " " + step.invoke(null, 0, 58982, a & 0x1FFFF));
             }
+            Method root = GameState.method(s.x, "h", I, I), acos = GameState.method(s.x, "g", I, I), angle = GameState.method(s.x, "m", I, I, I), turn = GameState.method(s.x, "f", I, I);
+            for (int i = 0; i < 20000; i++) {
+                int a = (int) (r = r * 6364136223846793005L + 1442695040888963407L) >> (i % 20), b = (int) (r >>> 32) >> 8 + i % 17;
+                w.println(root.invoke(null, a & 0x7FFFFFFF) + " " + acos.invoke(null, (a & 0x3FFFF) - 131072) + " " + angle.invoke(null, b, a >> 10) + " " + turn.invoke(null, b));
+            }
         }
 
         // the loading steps of the original, only for graphics
@@ -101,11 +106,14 @@ public class CoreDump {
                 w.println(ms + " " + advance.invoke(player, ms) + " " + GameState.get(GameState.field(z, "b", I), player) + " " + GameState.method(z, "a", B).invoke(player));
             }
         }
+        // the menu takes as long as all the rest, so it can be made by a second process, see core-check.sh
+        String part = System.getenv("CORE_PART"); boolean all = !"menu".equals(part);
         TextDump.write(s, out, graphics, screen);
-        MapDump.write(s, out, screen);
+        if (all) MapDump.write(s, out, screen);
         WorldDump.write(s, out, screen, graphics);
         UiDump.write(s, out, screen, graphics);
-        EditorDump.write(s, out, screen);
+        if (all) EditorDump.write(s, out, screen);
+        if (!"rest".equals(part)) MenuDump.write(s, Path.of(args[0]), out, screen);
         DataDump.write(s, out);
         System.out.println("reference written to " + out);
         Runtime.getRuntime().halt(0);

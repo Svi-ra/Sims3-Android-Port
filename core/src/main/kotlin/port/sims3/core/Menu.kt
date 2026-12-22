@@ -7,6 +7,8 @@ class Menu(val title: Int, val items: IntArray, val labels: List<CharSequence>? 
     /** Lines that show "on" or "off" after their text. */
     val switches = HashMap<Int, Boolean>()
     val size get() = labels?.size ?: items.size
+    fun select(item: Int) { val i = items.indexOf(item); if (i >= 0) selected = i }
+    fun rewind() { first = 0 }
 
     /** Up and down stop at the ends. Returns true when the chosen line changed. */
     fun moveDown(keys: Keys): Boolean {

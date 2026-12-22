@@ -6,7 +6,10 @@ class Keys(val now: Int, val before: Int) {
     fun pressed(mask: Int) = now and mask > 0 && before and mask == 0
     fun released(mask: Int) = before and mask > 0 && now and mask == 0
 
-    companion object { const val LEFT = 8; const val RIGHT = 16; const val UP = 32; const val DOWN = 64; const val OK = 1 }
+    companion object { const val LEFT = 8; const val RIGHT = 16; const val UP = 32; const val DOWN = 64; const val OK = 1; const val BACK = 4
+        /** The keys under the screen. */
+        const val LEFT_SOFT = 2048; const val RIGHT_SOFT = 4096
+    }
 }
 
 /** The way from one value to another; t goes from 0 to 65536. */
@@ -54,6 +57,7 @@ class Curtain {
 
     fun close() { open = OPEN; direction = -1; moving = true }
     fun open() { open = 0; direction = 1; moving = true }
+    fun stop() { moving = false }
     fun advance(ms: Int) {
         if (!moving) return
         open += direction * STEP * (ms shr 3)

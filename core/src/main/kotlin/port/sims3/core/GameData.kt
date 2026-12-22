@@ -44,3 +44,10 @@ class Ending(val effect: Int, val text: Int)
 class WorkEvent(val question: Int, val yesChance: Int, val noChance: Int, val endings: List<Ending>)
 /** Somebody asks to do [action] or to bring [item]. */
 class Favour(val request: Int, val thanks: Int, val action: Int, val item: Int, val money: Int, val moods: IntArray)
+
+/** Whose house it is. [home] tells where a person lives, person 0 is the player. */
+fun GameData.houseName(texts: Texts, house: Int, player: CharSequence, home: (Int) -> Int = { people[it].home }): CharSequence {
+    val here = people.indices.filter { home(it) == house }
+    fun name(i: Int) = if (i == 0) player else texts[people[i].name]
+    return when (here.size) { 0 -> texts[606]; 1 -> Texts.fill(texts[607], name(here[0])); else -> Texts.fill(texts[608], name(here[0]), name(here[1])) }
+}

@@ -87,6 +87,8 @@ class SoftKeys {
 class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
     /** Phrases that forms take by the numbers -13, -14 ...; [NONE] or [EMPTY] shows nothing. */
     val slots = IntArray(16) { NONE }
+    /** Ready texts: the number -8 in a slot shows written[8]. */
+    val written = arrayOfNulls<CharSequence>(13)
     val zones = Zones()
     val marquee = Marquee()
     private val previous = AnimationPlayer(graphics).apply { play(669, true) }
@@ -101,7 +103,7 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
     fun advance(ms: Int) { previous.advance(ms); next.advance(ms); ornament.advance(ms); marquee.advance(ms) }
 
     fun phrase(id: Int): CharSequence? = when {
-        id <= -13 -> slots[-13 - id].let { if (it == EMPTY || it == NONE) null else texts[it] }
+        id <= -13 -> slots[-13 - id].let { if (it == EMPTY || it == NONE) null else if (it < 0) written[-it] else texts[it] }
         id < 0 -> null
         else -> texts[id]
     }
@@ -224,10 +226,22 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
             out.rows(y + upper, h - upper - lower) { g.draw(out, 722, look, x, y + upper) }
         }
     }
+    /** The height is shared between the colours. */
+    fun bands(out: Frame, colors: IntArray, x: Int, y: Int, w: Int, h: Int) {
+        val each = (h shl 16) / colors.size; var from = 0
+        for ((i, c) in colors.withIndex()) { val to = (i + 1) * each + 32768 shr 16; out.color(c); out.fillRect(x, y + from, w, to - from); from = to }
+    }
+    /** The wall and the floor behind a person in the menus. */
+    fun studio(out: Frame, x: Int, y: Int, w: Int, h: Int) {
+        val floor = h * 27 / 100
+        bands(out, WALL, x, y, w, h); bands(out, FLOOR, x, y + h - floor, w, floor)
+    }
     /** Dims the picture behind a window with lines. */
     fun shade(out: Frame) { out.color(graphics.colors[31]); for (y in 0 until 295 step 2) out.line(0, y, 240, y) }
 
     companion object {
+        private val WALL = intArrayOf(3223605, 3486777, 0x39393D, 4013378, 0x424247, 0x47474B, 5000272, 5197908, 5461080, 0x55565A, 5790045, 5855838, 5987424, 6119010, 6250596)
+        private val FLOOR = intArrayOf(0x70707C, 7763586, 0x7B7B87, 8618639, 9079190, 9605533, 10066084, 10460586, 10789552)
         const val BOLD = 0; const val PLAIN = 1
         const val NONE = -1; const val EMPTY = 558
         const val WINDOW = 1; const val WINDOW_PAGES = 2; const val WINDOW_ORNAMENT = 3; const val WINDOW_MESSAGE = 4; const val WINDOW_BARE = 39

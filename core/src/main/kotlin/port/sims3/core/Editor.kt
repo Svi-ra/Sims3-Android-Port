@@ -1,7 +1,13 @@
 package port.sims3.core
 
+/** The arrows to the previous and the next value. The screen of the name shows them as the editor left them. */
+class Arrows(graphics: Graphics) {
+    val left = AnimationPlayer(graphics).apply { play(674, true) }
+    val right = AnimationPlayer(graphics).apply { play(676, true) }
+}
+
 /** The screen where a person is made: a column of parts at the left, the values of the chosen part at the top right. */
-class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val random: Random) {
+class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val random: Random, private val figure: Figure = Figure(ui.graphics, wardrobe), private val arrows: Arrows = Arrows(ui.graphics)) {
     /** Name of the row, part of the look, colours to choose from. A row without colours chooses by pictures. */
     private class Row(val name: Int, val part: Int = -1, val colors: Int = -1)
     private val rows = listOf(
@@ -10,7 +16,6 @@ class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val ran
         Row(210, Look.TROUSERS, Wardrobe.TROUSERS), Row(LEG_LENGTH), Row(LEGS, Look.LEGS, Wardrobe.LEGS), Row(214, Look.SHOES, Wardrobe.SHOES))
     private val g = ui.graphics
     var look = Look.first(); private set
-    private val figure = Figure(g, wardrobe)
     var row = 0; private set
     var value = 0; private set
     private var first = 0
@@ -24,8 +29,8 @@ class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val ran
     private var valuesAt = 0; private var valuesGoal = 0
     private val up = AnimationPlayer(g).apply { play(678, true) }
     private val down = AnimationPlayer(g).apply { play(672, true) }
-    private val left = AnimationPlayer(g).apply { play(674, true) }
-    private val right = AnimationPlayer(g).apply { play(676, true) }
+    private val left get() = arrows.left
+    private val right get() = arrows.right
 
     init { figure.dress(look); show(0, 0) }
 
@@ -88,6 +93,8 @@ class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val ran
         longSleeves = look[Look.SLEEVES] != 0; longLegs = look[Look.LEGS] != 0; shaded = shaded()
     }
 
+    /** The screen is opened again. */
+    fun resume() { up.play(678, true, true); down.play(672, true, true) }
     fun keys(keys: Keys) {
         val back = keys.pressed(Keys.LEFT); val on = keys.pressed(Keys.RIGHT)
         when {
@@ -115,7 +122,7 @@ class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val ran
         ui.fill(out, 31, 2, 0, 1, 295); ui.fill(out, 31, edge + 1, 0, 1, 295)
         ui.fill(out, 48, 3, 0, 1, 295); ui.fill(out, 48, edge, 0, 1, 295)
         ui.fill(out, 47, 4, cap, 2, tall); ui.fill(out, 47, edge - 2, cap, 2, tall)
-        bands(out, SHADE, 6, cap, inner, tall)
+        ui.bands(out, SHADE, 6, cap, inner, tall)
         g.draw(out, 784, 0, 4, 0); g.draw(out, 783, 0, 4, 295)
         val count = g[774].frames; val rowTall = g.height(775)
         if (row > 0) {
@@ -174,11 +181,6 @@ class Editor(private val ui: Ui, private val wardrobe: Wardrobe, private val ran
         square(31, -1, size + 2, size + 2); square(colors[1], 0, size, size)
         square(colors[2], 1, inner, inner * 80 / 100 + size % 2)
         square(colors[3], 1, inner, maxOf(inner * 30 / 100, if (inner > 2) 1 else 0))
-    }
-    /** The height is shared between the colours. */
-    private fun bands(out: Frame, colors: IntArray, x: Int, y: Int, w: Int, h: Int) {
-        val each = (h shl 16) / colors.size; var from = 0
-        for ((i, c) in colors.withIndex()) { val to = (i + 1) * each + 32768 shr 16; out.color(c); out.fillRect(x, y + from, w, to - from); from = to }
     }
 
     companion object {

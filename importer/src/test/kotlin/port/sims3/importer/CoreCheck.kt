@@ -8,7 +8,7 @@ private var failed = false
 
 /** Compares line by line and shows the first differences. */
 internal fun compare(dir: File, name: String, lines: (List<String>) -> List<String>) {
-    if (System.getenv("CORE_ONLY").let { it != null && it != name }) return // to look into one part quickly
+    if (System.getenv("CORE_ONLY")?.split(',')?.contains(name) == false) return // to look into some parts quickly
     val expected = File(dir, "$name.txt").readLines()
     val actual = lines(expected)
     val bad = expected.indices.filter { expected[it] != actual.getOrNull(it) }
@@ -35,6 +35,11 @@ fun main(args: Array<String>) {
             r = r * 6364136223846793005L + 1442695040888963407L
             val a = r.toInt() shr (i % 20); val b = ((r ushr 32) or 1).toInt() shr (i % 17) or 1
             out += "${Fixed.mul(a, b)} ${Fixed.div(a, b)} ${Fixed.cos(a)} ${Fixed.sin(a)} ${Fixed.smoothStep(0, 58982, a and 0x1FFFF)}"
+        }
+        for (i in 0 until 20000) {
+            r = r * 6364136223846793005L + 1442695040888963407L
+            val a = r.toInt() shr (i % 20); val b = (r ushr 32).toInt() shr 8 + i % 17
+            out += "${Fixed.sqrt(a and 0x7FFFFFFF)} ${Fixed.acos((a and 0x3FFFF) - 131072)} ${Fixed.angle(a shr 10, b)} ${Fixed.turn(b)}"
         }
         out
     }
@@ -161,7 +166,9 @@ fun main(args: Array<String>) {
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
         // things bought step by step, and the player of the reference has none of them
         val bought = setOf(17, 21, 25, 29)
-        lateinit var scene: Scene
+        val people = readGameData(archive)
+        lateinit var scene: Scene; lateinit var cursor: Cursor
+        texts.language = 1; val cursorUi = Ui(g, fonts, texts)
         expected.map { line ->
             val p = line.split(' ')
             "${p[0]} ${p[1]}" + when (p[1]) {
@@ -177,6 +184,24 @@ fun main(args: Array<String>) {
                 "ground" -> " ${scene.layers[0].tiles.contentHashCode()}"
                 "walls" -> " ${scene.layers[1].tiles.contentHashCode()}"
                 "grid" -> " ${scene.grid.cells.contentHashCode()}"
+                "cursor" -> {
+                    val a = p.subList(2, p.size)
+                    fun state(c: Cursor) = "${c.x} ${c.y} ${c.goalX} ${c.goalY} ${c.target?.let { scene.objects.indexOf(it) } ?: -1} ${c.arrived} ${c.gliding}"
+                    when (a[0]) {
+                        "new" -> { cursor = Cursor(g); cursor.place(a[1].toInt(), a[2].toInt()); " ${a.joinToString(" ")}" }
+                        "mask" -> { cursor.choose(a[1].toInt()); " mask ${a[1]} ${state(cursor)}" }
+                        "near" -> { cursor.attachNearest(scene); " near ${state(cursor)}" }
+                        else -> {
+                            val ms = a[2].toInt()
+                            scene.advance(ms)
+                            cursor.steer(Keys(a[1].toInt(), 0), a[3].toBoolean()); cursor.advance(ms, scene)
+                            frame.pixels.fill(0xFF405060.toInt()); frame.noClip()
+                            val name = cursor.target?.of?.let { if (it.has(64)) people.houseName(texts, world.houses.indexOfFirst { h -> h.id == cursor.target!!.type }, "A") else if (it.has(16)) texts[it.nameText] else null }
+                            cursor.draw(cursorUi, frame, 120 - (cursor.x shr 16), 132 - (cursor.y shr 16), name)
+                            " go ${a[1]} $ms ${a[3]} ${state(cursor)} ${frame.pixels.contentHashCode()}"
+                        }
+                    }
+                }
                 "objects" -> scene.objects.joinToString("") { " ${it.type},${it.x},${it.y},${it.direction},${it.front},${it.back},${it.player.animation}," }
                 else -> {
                     val (ms, x, y) = p.subList(2, 5).map { it.toInt() }
@@ -203,6 +228,7 @@ fun main(args: Array<String>) {
     }
     compareUi(dir, g, archive, texts, fonts, frame)
     compareEditor(dir, g, archive, texts, fonts, frame)
+    compareMenu(dir, g, archive, texts, fonts, frame)
     compareData(dir, archive)
     exitProcess(if (failed) 1 else 0)
 }

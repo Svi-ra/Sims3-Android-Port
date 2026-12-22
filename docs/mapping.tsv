@@ -132,3 +132,13 @@ j	var_short_arr_D	personNames	имена жителей	точно	сверен�
 j	var_int_arr_a	actionFlags	флаги действий	точно	сверено в core
 j	H	workQuestions	вопросы событий на работе	точно	сверено в core
 j	M	favourRequests	тексты просьб жителей	точно	сверено в core
+x	var_int_D	menuWindow	окно поверх главного меню, -1 нет	точно	сверено в core
+x	var_int_arr_d	splashTimes	длительность частей заставки, мс	точно	сверено в core
+x	var_b_arr_a	slotNames	имена в трёх слотах	точно	сверено в core
+x	var_boolean_arr_a	slotUsed	занят ли слот	точно	сверено в core
+x	aB	slot	выбранный слот	точно	сверено в core
+x	var_long_a	wishesGiven	появлявшиеся цели, по битам	точно	сверено в core
+x	var_long_b	wishesDone	достигнутые цели, по битам	точно	сверено в core
+x	var_int_V	cursorRest	сколько курсор ещё держится предмета, мс	точно	сверено в core
+x	int_h(int n2)	Fixed.sqrt	корень 16.16	точно	сверено в core
+x	int_m(int n2, int n3)	Fixed.angle	угол вектора	точно	сверено в core

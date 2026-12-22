@@ -82,6 +82,7 @@ class WorldDump {
                     for (Object o : order) hash = hash * 31 + all.indexOf(o);
                     w.println(name + " draw " + ms + " " + cx + " " + cy + " " + hash + " " + Arrays.hashCode(px));
                 }
+                CursorDump.write(s, w, name, all, screen, mw, mh, n);
             }
         }
 

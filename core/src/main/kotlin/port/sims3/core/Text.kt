@@ -98,6 +98,13 @@ class Texts(val languages: List<String>, private val strings: List<Array<String>
     var language = 0
     val size get() = strings[0].size
     operator fun get(id: Int): String = strings[language][id]
+    /** The name of a language in that language. */
+    fun languageName(index: Int): String = strings[index][0]
+    fun money(amount: Int): String {
+        val s = Math.abs(amount).toString(); val out = StringBuilder()
+        for ((i, c) in s.withIndex()) { out.append(c); if (i < s.length - 1 && (s.length - 1 - i) % 3 == 0) out.append(this[854]) }
+        return (if (amount < 0) "-" else "") + fill(this[475], out)
+    }
 
     companion object {
         /** Puts values in place of \0, \1 ...; \\ is a backslash. */

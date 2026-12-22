@@ -39,6 +39,13 @@ class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray
 class SceneObject(val type: Int, val x: Int, val y: Int, val direction: Int, types: ObjectTypes, graphics: Graphics) {
     val of = types[type]
     val player = AnimationPlayer(graphics)
+    /** Those of the type at first; the course of the game changes them. */
+    var flags = of.flags
+    fun has(mask: Int) = flags and mask != 0
+    private fun point(graphics: Graphics) = if (of.kind == ObjectType.KIND_PLOT) graphics.point(449, 0, 0) else if (player.animation == -1) NOWHERE else graphics.point(player.animation, player.frame, 0)
+    /** Where the cursor takes hold, 16.16 pixels of the map. */
+    fun pointX(graphics: Graphics) = Ground.mapX(x, y) + (point(graphics)[0] shl 16)
+    fun pointY(graphics: Graphics) = Ground.mapY(x, y) + (point(graphics)[1] shl 16)
     /** How far the front and the back of the object are from its point, in pixels of the map downwards. */
     var front = 0; private set
     var back = 0; private set
@@ -51,6 +58,7 @@ class SceneObject(val type: Int, val x: Int, val y: Int, val direction: Int, typ
         play(if (of.animation == ObjectType.NO_ANIMATION && state != 0) types.picture(state, direction) else of.animation)
     }
     fun play(animation: Int) = player.play(animation, loop = true, restart = true)
+    private companion object { val NOWHERE = IntArray(2) }
     fun depth(front: Int, back: Int = front) { this.front = front; this.back = back }
 
     /** Takes its cells and finds out its depth. */
@@ -99,9 +107,12 @@ class Scene(private val graphics: Graphics, private val types: ObjectTypes, priv
      * Neighbours are swapped until nothing changes. The rule is not a strict order, so the result depends on where the sorting starts:
      * it has to go on from the last one, as in the original.
      */
-    private fun sort() {
+    fun arranged(): Array<SceneObject> {
         if (changed) { order = objects.toTypedArray(); changed = false }
-        val a = order
+        return order
+    }
+    private fun sort() {
+        val a = arranged()
         repeat(a.size) {
             var moved = false
             for (i in 1 until a.size) {
