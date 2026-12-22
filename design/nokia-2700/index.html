@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nokia 2700 Classic — Interactive UI (240×320)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="workspace">
+    <section class="stage" aria-label="Интерактивный корпус Nokia 2700 Classic">
+      <div class="toolbar">
+        <button id="toggle-screen-mode" class="tool-btn" type="button">Экран: пустой</button>
+        <button id="toggle-bounds" class="tool-btn" type="button">Границы зон</button>
+        <button id="toggle-scale" class="tool-btn" type="button">Масштаб: авто</button>
+        <button id="toggle-sound" class="tool-btn active" type="button">Звук: вкл.</button>
+      </div>
+
+      <div id="phone-shell" class="phone-shell">
+        <div id="phone-screen-slot" class="phone-screen-slot" data-slot="screen" aria-label="Пустой слот экрана 240×320">
+          <div class="screen-slot-hint">
+            SLOT: <code>#phone-screen-slot</code><br>
+            240 × 320 px (QVGA)
+          </div>
+        </div>
+        <svg class="phone-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" role="group" aria-label="Nokia 2700 classic interactive phone">
+
+  <defs>
+    <linearGradient id="outerChassisGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#050506"/>
+      <stop offset="3.5%" stop-color="#191b1f"/>
+      <stop offset="7.5%" stop-color="#08090b"/>
+      <stop offset="50%" stop-color="#050506"/>
+      <stop offset="92.5%" stop-color="#090a0c"/>
+      <stop offset="97%" stop-color="#1e2226"/>
+      <stop offset="100%" stop-color="#040405"/>
+    </linearGradient>
+
+    <linearGradient id="chromeFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dfe4ea"/>
+      <stop offset="12%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#8b929c"/>
+      <stop offset="48%" stop-color="#f2f5f8"/>
+      <stop offset="68%" stop-color="#787f89"/>
+      <stop offset="86%" stop-color="#e8edf2"/>
+      <stop offset="100%" stop-color="#a8b0b9"/>
+    </linearGradient>
+
+    <linearGradient id="tJunctionChromeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e9edf2"/>
+      <stop offset="8%" stop-color="#f7f9fc"/>
+      <stop offset="20%" stop-color="#d8dee5"/>
+      <stop offset="50%" stop-color="#e4e9ee"/>
+      <stop offset="80%" stop-color="#d8dee5"/>
+      <stop offset="92%" stop-color="#f7f9fc"/>
+      <stop offset="100%" stop-color="#e9edf2"/>
+    </linearGradient>
+    <linearGradient id="tJunctionHighlightLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c8d0d8"/>
+      <stop offset="35%" stop-color="#eaf0f5"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="tJunctionHighlightRight" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#c8d0d8"/>
+      <stop offset="35%" stop-color="#eaf0f5"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+
+    <linearGradient id="bezelGlassGrad" x1="0%" y1="0%" x2="100%" y2="45%">
+      <stop offset="0%" stop-color="#111316"/>
+      <stop offset="32%" stop-color="#1f2328"/>
+      <stop offset="75%" stop-color="#3a4047"/>
+      <stop offset="100%" stop-color="#2c3137"/>
+    </linearGradient>
+
+    <linearGradient id="glassReflection" x1="0%" y1="0%" x2="100%" y2="70%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.01"/>
+      <stop offset="50%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <linearGradient id="navDeckGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#101215"/>
+      <stop offset="30%" stop-color="#1c2024"/>
+      <stop offset="75%" stop-color="#343940"/>
+      <stop offset="100%" stop-color="#23272c"/>
+    </linearGradient>
+
+    <linearGradient id="keypadPlateGrad" x1="0%" y1="15%" x2="100%" y2="55%">
+      <stop offset="0%" stop-color="#0b0c0e"/>
+      <stop offset="28%" stop-color="#191c20"/>
+      <stop offset="68%" stop-color="#3d434b"/>
+      <stop offset="92%" stop-color="#4e555f"/>
+      <stop offset="100%" stop-color="#2d3238"/>
+    </linearGradient>
+
+    <linearGradient id="keypadVertGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.22"/>
+      <stop offset="22%" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="78%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+
+    <linearGradient id="dpadChromeGrad" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="24%" stop-color="#9ca3ad"/>
+      <stop offset="48%" stop-color="#f7f9fc"/>
+      <stop offset="72%" stop-color="#606770"/>
+      <stop offset="100%" stop-color="#e7ecf2"/>
+    </linearGradient>
+
+    <linearGradient id="dpadCoreGrad" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#32373e"/>
+      <stop offset="45%" stop-color="#131518"/>
+      <stop offset="100%" stop-color="#22262b"/>
+    </linearGradient>
+
+    <linearGradient id="ridgeGrooveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090a0b"/>
+      <stop offset="42%" stop-color="#5a616b"/>
+      <stop offset="68%" stop-color="#17191c"/>
+      <stop offset="100%" stop-color="#3e444c"/>
+    </linearGradient>
+
+    <linearGradient id="earpieceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#050506"/>
+      <stop offset="100%" stop-color="#32373e"/>
+    </linearGradient>
+
+    <!-- Exact 240 × 320 px transparent screen cutout -->
+    <mask id="screenCutoutMask">
+      <rect x="0" y="0" width="400" height="900" fill="#ffffff"/>
+      <rect x="80" y="167" width="240" height="320" rx="3" ry="3" fill="#000000"/>
+    </mask>
+  </defs>
+
+
+  <!-- Outer Glossy Black Chassis with EXACT 240 × 320 px Transparent Screen Cutout -->
+  <g mask="url(#screenCutoutMask)">
+    <path d="M 70 18 L 330 18 C 366 18 386 42 386 84 L 386 762 C 386 838 352 868 292 876 C 240 883 160 883 108 876 C 48 868 14 838 14 762 L 14 84 C 14 42 34 18 70 18 Z" fill="url(#outerChassisGrad)"/>
+    <path d="M 21 84 C 21 46 39 24 72 24" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Dark inner body core (drawn only behind display bezel, leaving seamless chrome perimeter + crossbar) -->
+    <path d="M 74 35 L 326 35 C 351 35 367 55 367 91 L 367 758 C 367 822 337 850 284 858 C 236 865 164 865 116 858 C 63 850 33 822 33 758 L 33 91 C 33 55 49 35 74 35 Z" fill="#0a0b0d"/>
+
+    <!-- Single solid molded chrome fill: perimeter + uniform 7px crossbar + tight r=9 inner corner fillets (ZERO step, ZERO patch!) -->
+    <path d="M 74 29 L 326 29 C 355 29 372.5 50 372.5 90 L 372.5 759 C 372.5 826 341 855 286 863 C 237 870 163 870 114 863 C 59 855 27.5 826 27.5 759 L 27.5 90 C 27.5 50 45 29 74 29 Z" fill="url(#chromeFrameGrad)" stroke="url(#chromeFrameGrad)" stroke-width="7"/>
+
+    <!-- Upper smoked-charcoal glass display bezel -->
+    <path d="M 74 33 L 326 33 C 353 33 369 53 369 91 L 369 518 L 31 518 L 31 91 C 31 53 47 33 74 33 Z" fill="url(#bezelGlassGrad)"/>
+    <path d="M 74 33 L 326 33 C 353 33 369 53 369 91 L 369 518 L 31 518 L 31 91 C 31 53 47 33 74 33 Z" fill="url(#glassReflection)"/>
+
+    <!-- Earpiece speaker slot -->
+    <rect x="156" y="66" width="88" height="8" rx="4" fill="url(#earpieceGrad)" stroke="#070809" stroke-width="1"/>
+    <rect x="165" y="68.8" width="70" height="2.2" rx="1.1" fill="#181b1f" opacity="0.85"/>
+
+    <!-- Authentic Vector-Path NOKIA Wordmark -->
+    
+  <g transform="translate(143, 111) scale(0.2143)">
+    
+  <g fill="#eef2f6">
+    <!-- N: x=0..114, stroke=23 -->
+    <path d="M0 100 V0 H26 L90 73 V0 H114 V100 H88 L24 27 V100 Z"/>
+    <!-- O: x=132..241 (w=109), wide rounded-rectangle Nokia O -->
+    <path d="M132 30 C132 9 144 0 166 0 H207 C229 0 241 9 241 30 V70 C241 91 229 100 207 100 H166 C144 100 132 91 132 70 Z M156 32 V68 C156 76 161 80 171 80 H202 C212 80 217 76 217 68 V32 C217 24 212 20 202 20 H171 C161 20 156 24 156 32 Z"/>
+    <!-- K: x=255..364 (w=109), wide diagonal arms meeting cleanly at stem -->
+    <path d="M255 100 V0 H279 V44 L329 0 H363 L306 49 L364 100 H329 L279 56 V100 Z"/>
+    <!-- I: x=377..400 (w=23) -->
+    <rect x="377" y="0" width="23" height="100"/>
+    <!-- A: x=414..532 (w=118), flat-top wide trapezoid -->
+    <path d="M414 100 L458 0 H488 L532 100 H505 L495 76 H451 L441 100 Z M458 58 H488 L473 21 Z"/>
+  </g>
+
+  </g>
+
+
+    <!-- Subtle inner border framing the EMPTY 240 × 320 px screen cutout -->
+    <rect x="79" y="166" width="242" height="322" rx="3.5" ry="3.5" fill="none" stroke="#08090b" stroke-width="2"/>
+
+    <!-- Horizontal groove separating display bezel & navigation deck -->
+    <line x1="31" y1="519.5" x2="369" y2="519.5" stroke="#050607" stroke-width="3.5"/>
+
+
+    <!-- Navigation cluster deck (rounded bottom corners hugging upper fillets) -->
+    <path d="M 31 521 L 369 521 L 369 621 C 369 629 364 633 356 633 L 44 633 C 36 633 31 629 31 621 Z" fill="url(#navDeckGrad)" stroke="#121417" stroke-width="1.2"/>
+    <line x1="142" y1="521" x2="142" y2="631" stroke="#090b0d" stroke-width="1.4" opacity="0.8"/>
+    <line x1="258" y1="521" x2="258" y2="631" stroke="#090b0d" stroke-width="1.4" opacity="0.8"/>
+    <line x1="38" y1="576" x2="140" y2="576" stroke="#0b0d0f" stroke-width="0.9" opacity="0.45"/>
+    <line x1="260" y1="576" x2="362" y2="576" stroke="#0b0d0f" stroke-width="0.9" opacity="0.45"/>
+
+    <!-- Sculpted Numeric Keypad Plate (rounded top corners hugging lower fillets + tapered chin) -->
+    <path d="M 31 652 C 31 644 36 640 44 640 L 356 640 C 364 640 369 644 369 652 L 369 758 C 369 822 339 851 285 859 C 237 866 163 866 115 859 C 61 851 31 822 31 758 Z" fill="url(#keypadPlateGrad)" stroke="#121417" stroke-width="1.2"/>
+    <path d="M 31 652 C 31 644 36 640 44 640 L 356 640 C 364 640 369 644 369 652 L 369 758 C 369 822 339 851 285 859 C 237 866 163 866 115 859 C 61 851 31 822 31 758 Z" fill="url(#keypadVertGrad)"/>
+
+    <!-- Horizontal Tactile Ridges between Keypad Rows (exact close-up proportions!) -->
+    <rect x="54" y="685" width="292" height="3.4" rx="1.7" fill="url(#ridgeGrooveGrad)"/>
+    <rect x="54" y="733" width="292" height="4.2" rx="2.1" fill="url(#ridgeGrooveGrad)"/>
+    <!-- Subtle raised tactile homing nub under key 5 (visible in image_5bee45.png) -->
+    <rect x="172" y="733.4" width="56" height="3.8" rx="1.9" fill="#0d0f12" opacity="0.72"/>
+    <line x1="178" y1="734.2" x2="222" y2="734.2" stroke="rgba(255,255,255,0.28)" stroke-width="0.9" stroke-linecap="round"/>
+    <rect x="58" y="781" width="284" height="3.4" rx="1.7" fill="url(#ridgeGrooveGrad)"/>
+
+    <!-- Seamless chrome perimeter outer sheen -->
+    
+
+    <!-- Authentic tiny Microphone Pinhole on right side between row 1 & 2 -->
+    <circle cx="352" cy="688" r="2.9" fill="#08090b" stroke="#858c96" stroke-width="1.1"/>
+  </g>
+
+
+    <g class="dpad-chrome-layer" pointer-events="none">
+      <rect x="150" y="526" width="100" height="97" rx="27" fill="url(#dpadChromeGrad)" stroke="#1d2024" stroke-width="1.6"/>
+      <rect x="161" y="537" width="78" height="75" rx="18" fill="#090b0d"/>
+      <rect x="172" y="548" width="56" height="52" rx="13" fill="url(#dpadCoreGrad)" stroke="#49505a" stroke-width="1"/>
+    </g>
+    
+
+    <g class="key-btn" data-id="soft_left" role="button" tabindex="0" aria-label="Left Soft Key">
+      <rect class="key-bg" x="38" y="524" width="100" height="52" rx="8"/>
+      <g class="key-visual"><rect x="70" y="548" width="36" height="4.2" rx="2.1" fill="#d5dbe2"/></g>
+    </g>
+
+    <g class="key-btn" data-id="call" role="button" tabindex="0" aria-label="Call / Answer">
+      <rect class="key-bg" x="38" y="578" width="100" height="54" rx="10"/>
+      <g class="key-visual"><path d="M 68 606 C 68 597 108 597 108 606" fill="none" stroke="#42d45a" stroke-width="4" stroke-linecap="round"/></g>
+    </g>
+
+    <g class="key-btn" data-id="dpad_up" role="button" tabindex="0" aria-label="D-Pad Up">
+      <rect class="key-bg" x="168" y="525" width="64" height="23" rx="6"/>
+      <g class="key-visual"></g>
+    </g>
+
+    <g class="key-btn" data-id="dpad_down" role="button" tabindex="0" aria-label="D-Pad Down">
+      <rect class="key-bg" x="168" y="601" width="64" height="23" rx="6"/>
+      <g class="key-visual"></g>
+    </g>
+
+    <g class="key-btn" data-id="dpad_left" role="button" tabindex="0" aria-label="D-Pad Left">
+      <rect class="key-bg" x="149" y="548" width="23" height="53" rx="6"/>
+      <g class="key-visual"></g>
+    </g>
+
+    <g class="key-btn" data-id="dpad_right" role="button" tabindex="0" aria-label="D-Pad Right">
+      <rect class="key-bg" x="228" y="548" width="23" height="53" rx="6"/>
+      <g class="key-visual"></g>
+    </g>
+
+    <g class="key-btn" data-id="dpad_center" role="button" tabindex="0" aria-label="OK / Select">
+      <rect class="key-bg" x="172" y="548" width="56" height="52" rx="13"/>
+      <g class="key-visual"><rect x="172" y="548" width="56" height="52" rx="13" fill="url(#dpadCoreGrad)" stroke="#49505a" stroke-width="1"/></g>
+    </g>
+
+    <g class="key-btn" data-id="soft_right" role="button" tabindex="0" aria-label="Right Soft Key">
+      <rect class="key-bg" x="262" y="524" width="100" height="52" rx="8"/>
+      <g class="key-visual"><rect x="294" y="548" width="36" height="4.2" rx="2.1" fill="#d5dbe2"/></g>
+    </g>
+
+    <g class="key-btn" data-id="end" role="button" tabindex="0" aria-label="End / Power">
+      <rect class="key-bg" x="262" y="578" width="100" height="54" rx="10"/>
+      <g class="key-visual"><path d="M 292 604 C 292 595 332 595 332 604" fill="none" stroke="#eb6767" stroke-width="3.8" stroke-linecap="round"/>
+                        <circle cx="312" cy="606.5" r="5.8" fill="none" stroke="#eb6767" stroke-width="2"/>
+                        <line x1="312" y1="602.8" x2="312" y2="608.6" stroke="#eb6767" stroke-width="2" stroke-linecap="round"/></g>
+    </g>
+
+    <g class="key-btn" data-id="key_1" role="button" tabindex="0" aria-label="1">
+      <rect class="key-bg" x="44" y="642" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(44, 642)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">1</text>
+        <g transform="translate(44, 22)" stroke="#d9dfe6" fill="none" stroke-width="1.45">
+          <circle cx="4.5" cy="4" r="3.4"/>
+          <circle cx="14" cy="4" r="3.4"/>
+          <line x1="4.5" y1="7.4" x2="14" y2="7.4"/>
+        </g></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_2" role="button" tabindex="0" aria-label="2">
+      <rect class="key-bg" x="148" y="642" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(148, 642)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">2</text>
+        <text x="44" y="28.5" text-anchor="start" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">abc</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_3" role="button" tabindex="0" aria-label="3">
+      <rect class="key-bg" x="252" y="642" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(252, 642)"><text x="55" y="28.5" text-anchor="end" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">def</text>
+        <text x="62" y="30" text-anchor="start" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">3</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_4" role="button" tabindex="0" aria-label="4">
+      <rect class="key-bg" x="44" y="689" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(44, 689)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">4</text>
+        <text x="44" y="28.5" text-anchor="start" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">ghi</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_5" role="button" tabindex="0" aria-label="5">
+      <rect class="key-bg" x="148" y="689" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(148, 689)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">5</text>
+        <text x="44" y="28.5" text-anchor="start" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">jkl</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_6" role="button" tabindex="0" aria-label="6">
+      <rect class="key-bg" x="252" y="689" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(252, 689)"><text x="55" y="28.5" text-anchor="end" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">mno</text>
+        <text x="62" y="30" text-anchor="start" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">6</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_7" role="button" tabindex="0" aria-label="7">
+      <rect class="key-bg" x="44" y="737" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(44, 737)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">7</text>
+        <text x="44" y="28.5" text-anchor="start" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">pqrs</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_8" role="button" tabindex="0" aria-label="8">
+      <rect class="key-bg" x="148" y="737" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(148, 737)"><text x="31" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">8</text>
+        <text x="44" y="28.5" text-anchor="start" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">tuv</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_9" role="button" tabindex="0" aria-label="9">
+      <rect class="key-bg" x="252" y="737" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(252, 737)"><text x="55" y="28.5" text-anchor="end" fill="#d9dfe6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.2">wxyz</text>
+        <text x="62" y="30" text-anchor="start" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="24" font-weight="400">9</text></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_star" role="button" tabindex="0" aria-label="*">
+      <rect class="key-bg" x="44" y="784" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(44, 784)"><g transform="translate(38, 22)" stroke="#eef2f6" stroke-width="1.75" stroke-linecap="round">
+          <line x1="0" y1="-7.5" x2="0" y2="7.5"/>
+          <line x1="-6.5" y1="-3.75" x2="6.5" y2="3.75"/>
+          <line x1="-6.5" y1="3.75" x2="6.5" y2="-3.75"/>
+        </g>
+        <g transform="translate(59, 22)" stroke="#d9dfe6" stroke-width="1.5" stroke-linecap="round">
+          <line x1="0" y1="-4.6" x2="0" y2="4.6"/>
+          <line x1="-4.6" y1="0" x2="4.6" y2="0"/>
+        </g></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_0" role="button" tabindex="0" aria-label="0">
+      <rect class="key-bg" x="148" y="784" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(148, 784)"><text x="39" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="23.5" font-weight="400">0</text>
+        <g transform="translate(55, 13.5)" stroke="#d9dfe6" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="4.6" r="4"/>
+          <ellipse cx="6" cy="4.6" rx="1.8" ry="4"/>
+          <path d="M0 11.5 L0 14.8 L12 14.8 L12 11.5"/>
+        </g></g></g>
+    </g>
+
+    <g class="key-btn" data-id="key_hash" role="button" tabindex="0" aria-label="#">
+      <rect class="key-bg" x="252" y="784" width="104" height="44" rx="6"/>
+      <g class="key-visual"><g transform="translate(252, 784)"><path d="M40 14.5 L45.5 21 L42.8 21 L42.8 28.2 L37.2 28.2 L37.2 21 L34.5 21 Z" fill="none" stroke="#d9dfe6" stroke-width="1.4" stroke-linejoin="round"/>
+        <text x="61" y="30" text-anchor="middle" fill="#eef2f6" font-family="'Nokia Sans', 'Liberation Sans Narrow', 'DejaVu Sans Condensed', 'Noto Sans', Arial, sans-serif" font-size="23" font-weight="400">#</text></g></g>
+    </g>
+</svg>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Инспектор элементов и событий">
+      <div class="inspector-header">
+        <h1>Nokia 2700 Classic (v3)</h1>
+        <p>Холст <code>400×900 px</code> отмасштабирован ровно под нативный пустой экран <code>240×320 px</code> (QVGA). Цельная литая хромированная рамка без швов.</p>
+      </div>
+
+      <div class="status-grid">
+        <div class="stat-card">
+          <div class="stat-label">Последняя кнопка</div>
+          <div id="last-key-val" class="stat-value">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">KeyCode / время</div>
+          <div id="last-code-val" class="stat-value">—</div>
+        </div>
+        <div class="stat-card" style="grid-column: span 2;">
+          <div class="stat-label">Буфер ввода (тест клавиатуры 0–9, *, #)</div>
+          <div id="dial-buffer-val" class="stat-value">—</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="selected" type="button">Выбранный элемент</button>
+          <button class="tab-btn" data-tab="manifest" type="button">Весь JSON</button>
+        </div>
+        <div class="panel-section-title">
+          <span>Схема координат и свойств</span>
+          <button id="copy-json-btn" class="copy-btn" type="button">Копировать JSON</button>
+        </div>
+        <pre id="json-box" class="json-box"></pre>
+      </div>
+
+      <div>
+        <div class="panel-section-title">
+          <span>Журнал событий</span>
+        </div>
+        <div id="event-log" class="event-log">
+          <div class="log-row"><span class="log-meta">Ожидание нажатия кнопки…</span></div>
+        </div>
+      </div>
+
+      <div class="kbd-hint">
+        Клавиатура: <code>0–9</code>, <code>*</code>, <code>#</code> · стрелки <code>↑↓←→</code> ·
+        <code>Enter</code> (OK) · <code>Q</code>/<code>E</code> (софт-клавиши) ·
+        <code>C</code> (вызов) · <code>Esc</code> (сброс).
+      </div>
+    </aside>
+  </main>
+  <script>
+window.__PHONE_MANIFEST__ = {"schemaVersion": "3.0.0", "device": {"id": "nokia_2700_classic", "name": "Nokia 2700 Classic (Native 240×320 Screen Scale)", "coordinateSpace": {"width": 400, "height": 900, "unit": "px"}, "bodyAspectRatio": "372:864", "typography": {"brandWordmark": "Custom vector SVG paths matching official Nokia wordmark", "keypadFont": "Nokia Sans–matched condensed humanist sans-serif with mirrored right column"}, "body": {"bounds": {"px": {"x": 14, "y": 18, "width": 372, "height": 864}, "normalized": {"x": 0.035, "y": 0.02, "width": 0.93, "height": 0.96}}, "asset": "assets/phone_body_empty_screen.svg", "completeReferenceAsset": "assets/phone_complete_reference.svg", "screenMaskAsset": "assets/phone_screen_mask.svg"}, "decorations": [{"id": "earpiece", "type": "speaker_slot", "bounds": {"px": {"x": 156, "y": 66, "width": 88, "height": 8, "borderRadius": 4}}}, {"id": "brand_logo", "type": "wordmark_vector_path", "text": "NOKIA", "asset": "assets/nokia_logo.svg", "bounds": {"px": {"x": 143, "y": 111, "width": 114, "height": 21}}}, {"id": "chrome_frame_crossbar", "type": "solid_molded_chrome_frame", "bounds": {"px": {"x": 28, "y": 608, "width": 344, "height": 58}}}, {"id": "microphone", "type": "pinhole", "bounds": {"px": {"x": 352, "y": 688, "width": 5, "height": 5}}}]}, "screen": {"id": "screen", "type": "screen_slot", "slotId": "phone-screen-slot", "empty": true, "resolution": {"width": 240, "height": 320, "label": "320x240px (QVGA portrait)"}, "bounds": {"px": {"x": 80, "y": 167, "width": 240, "height": 320, "borderRadius": 3}, "normalized": {"x": 0.2, "y": 0.1856, "width": 0.6, "height": 0.3556}}, "notes": "Пустой прозрачный слот экрана 240×320 px (портретный 320x240 QVGA) для прямой вставки UI 1:1 без искажения масштаба."}, "buttons": [{"id": "soft_left", "label": "Left Soft Key", "sublabel": "Menu / Select", "displayText": "—", "group": "navigation", "keyCode": "SoftLeft", "keyboardAliases": ["q", "Q", "["], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 38, "y": 524, "width": 100, "height": 52, "borderRadius": 8}, "normalized": {"x": 0.095, "y": 0.5822, "width": 0.25, "height": 0.0578}}, "asset": "assets/btn_soft_left.svg", "states": ["default", "hover", "active"]}, {"id": "call", "label": "Call / Answer", "sublabel": "Send", "displayText": "✆", "group": "navigation", "keyCode": "Call", "keyboardAliases": ["c", "C"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 38, "y": 578, "width": 100, "height": 54, "borderRadius": 10}, "normalized": {"x": 0.095, "y": 0.6422, "width": 0.25, "height": 0.06}}, "asset": "assets/btn_call.svg", "states": ["default", "hover", "active"]}, {"id": "dpad_up", "label": "D-Pad Up", "sublabel": "Navigate Up", "displayText": "▲", "group": "navigation", "keyCode": "ArrowUp", "keyboardAliases": ["ArrowUp", "w", "W"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 168, "y": 525, "width": 64, "height": 23, "borderRadius": 6}, "normalized": {"x": 0.42, "y": 0.5833, "width": 0.16, "height": 0.0256}}, "asset": "assets/btn_dpad_ring.svg", "states": ["default", "hover", "active"]}, {"id": "dpad_down", "label": "D-Pad Down", "sublabel": "Navigate Down", "displayText": "▼", "group": "navigation", "keyCode": "ArrowDown", "keyboardAliases": ["ArrowDown", "s", "S"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 168, "y": 601, "width": 64, "height": 23, "borderRadius": 6}, "normalized": {"x": 0.42, "y": 0.6678, "width": 0.16, "height": 0.0256}}, "asset": "assets/btn_dpad_ring.svg", "states": ["default", "hover", "active"]}, {"id": "dpad_left", "label": "D-Pad Left", "sublabel": "Navigate Left", "displayText": "◄", "group": "navigation", "keyCode": "ArrowLeft", "keyboardAliases": ["ArrowLeft", "a", "A"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 149, "y": 548, "width": 23, "height": 53, "borderRadius": 6}, "normalized": {"x": 0.3725, "y": 0.6089, "width": 0.0575, "height": 0.0589}}, "asset": "assets/btn_dpad_ring.svg", "states": ["default", "hover", "active"]}, {"id": "dpad_right", "label": "D-Pad Right", "sublabel": "Navigate Right", "displayText": "►", "group": "navigation", "keyCode": "ArrowRight", "keyboardAliases": ["ArrowRight", "d", "D"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 228, "y": 548, "width": 23, "height": 53, "borderRadius": 6}, "normalized": {"x": 0.57, "y": 0.6089, "width": 0.0575, "height": 0.0589}}, "asset": "assets/btn_dpad_ring.svg", "states": ["default", "hover", "active"]}, {"id": "dpad_center", "label": "OK / Select", "sublabel": "Center Navi Key", "displayText": "OK", "group": "navigation", "keyCode": "Enter", "keyboardAliases": ["Enter", " "], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 172, "y": 548, "width": 56, "height": 52, "borderRadius": 13}, "normalized": {"x": 0.43, "y": 0.6089, "width": 0.14, "height": 0.0578}}, "asset": "assets/btn_dpad_center.svg", "states": ["default", "hover", "active"]}, {"id": "soft_right", "label": "Right Soft Key", "sublabel": "Back / Clear", "displayText": "—", "group": "navigation", "keyCode": "SoftRight", "keyboardAliases": ["e", "E", "]"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 262, "y": 524, "width": 100, "height": 52, "borderRadius": 8}, "normalized": {"x": 0.655, "y": 0.5822, "width": 0.25, "height": 0.0578}}, "asset": "assets/btn_soft_right.svg", "states": ["default", "hover", "active"]}, {"id": "end", "label": "End / Power", "sublabel": "Hang Up / Home", "displayText": "⏻", "group": "navigation", "keyCode": "EndCall", "keyboardAliases": ["Escape", "x", "X"], "dtmf": null, "dtmfFreq": null, "bounds": {"px": {"x": 262, "y": 578, "width": 100, "height": 54, "borderRadius": 10}, "normalized": {"x": 0.655, "y": 0.6422, "width": 0.25, "height": 0.06}}, "asset": "assets/btn_end.svg", "states": ["default", "hover", "active"]}, {"id": "key_1", "label": "1", "sublabel": "voicemail", "displayText": "1 voicemail", "group": "keypad", "row": 0, "col": 0, "keyCode": "Digit1", "keyboardAliases": ["1"], "dtmf": "1", "dtmfFreq": [697, 1209], "bounds": {"px": {"x": 44, "y": 642, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.11, "y": 0.7133, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_1.svg", "states": ["default", "hover", "active"]}, {"id": "key_2", "label": "2", "sublabel": "abc", "displayText": "2 abc", "group": "keypad", "row": 0, "col": 1, "keyCode": "Digit2", "keyboardAliases": ["2"], "dtmf": "2", "dtmfFreq": [697, 1336], "bounds": {"px": {"x": 148, "y": 642, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.37, "y": 0.7133, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_2.svg", "states": ["default", "hover", "active"]}, {"id": "key_3", "label": "3", "sublabel": "def", "displayText": "3 def", "group": "keypad", "row": 0, "col": 2, "keyCode": "Digit3", "keyboardAliases": ["3"], "dtmf": "3", "dtmfFreq": [697, 1477], "bounds": {"px": {"x": 252, "y": 642, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.63, "y": 0.7133, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_3.svg", "states": ["default", "hover", "active"]}, {"id": "key_4", "label": "4", "sublabel": "ghi", "displayText": "4 ghi", "group": "keypad", "row": 1, "col": 0, "keyCode": "Digit4", "keyboardAliases": ["4"], "dtmf": "4", "dtmfFreq": [770, 1209], "bounds": {"px": {"x": 44, "y": 689, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.11, "y": 0.7656, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_4.svg", "states": ["default", "hover", "active"]}, {"id": "key_5", "label": "5", "sublabel": "jkl", "displayText": "5 jkl", "group": "keypad", "row": 1, "col": 1, "keyCode": "Digit5", "keyboardAliases": ["5"], "dtmf": "5", "dtmfFreq": [770, 1336], "bounds": {"px": {"x": 148, "y": 689, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.37, "y": 0.7656, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_5.svg", "states": ["default", "hover", "active"]}, {"id": "key_6", "label": "6", "sublabel": "mno", "displayText": "6 mno", "group": "keypad", "row": 1, "col": 2, "keyCode": "Digit6", "keyboardAliases": ["6"], "dtmf": "6", "dtmfFreq": [770, 1477], "bounds": {"px": {"x": 252, "y": 689, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.63, "y": 0.7656, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_6.svg", "states": ["default", "hover", "active"]}, {"id": "key_7", "label": "7", "sublabel": "pqrs", "displayText": "7 pqrs", "group": "keypad", "row": 2, "col": 0, "keyCode": "Digit7", "keyboardAliases": ["7"], "dtmf": "7", "dtmfFreq": [852, 1209], "bounds": {"px": {"x": 44, "y": 737, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.11, "y": 0.8189, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_7.svg", "states": ["default", "hover", "active"]}, {"id": "key_8", "label": "8", "sublabel": "tuv", "displayText": "8 tuv", "group": "keypad", "row": 2, "col": 1, "keyCode": "Digit8", "keyboardAliases": ["8"], "dtmf": "8", "dtmfFreq": [852, 1336], "bounds": {"px": {"x": 148, "y": 737, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.37, "y": 0.8189, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_8.svg", "states": ["default", "hover", "active"]}, {"id": "key_9", "label": "9", "sublabel": "wxyz", "displayText": "9 wxyz", "group": "keypad", "row": 2, "col": 2, "keyCode": "Digit9", "keyboardAliases": ["9"], "dtmf": "9", "dtmfFreq": [852, 1477], "bounds": {"px": {"x": 252, "y": 737, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.63, "y": 0.8189, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_9.svg", "states": ["default", "hover", "active"]}, {"id": "key_star", "label": "*", "sublabel": "+", "displayText": "* +", "group": "keypad", "row": 3, "col": 0, "keyCode": "Star", "keyboardAliases": ["*"], "dtmf": "*", "dtmfFreq": [941, 1209], "bounds": {"px": {"x": 44, "y": 784, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.11, "y": 0.8711, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_star.svg", "states": ["default", "hover", "active"]}, {"id": "key_0", "label": "0", "sublabel": "space", "displayText": "0 space", "group": "keypad", "row": 3, "col": 1, "keyCode": "Digit0", "keyboardAliases": ["0"], "dtmf": "0", "dtmfFreq": [941, 1336], "bounds": {"px": {"x": 148, "y": 784, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.37, "y": 0.8711, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_0.svg", "states": ["default", "hover", "active"]}, {"id": "key_hash", "label": "#", "sublabel": "shift", "displayText": "# shift", "group": "keypad", "row": 3, "col": 2, "keyCode": "Hash", "keyboardAliases": ["#"], "dtmf": "#", "dtmfFreq": [941, 1477], "bounds": {"px": {"x": 252, "y": 784, "width": 104, "height": 44, "borderRadius": 6}, "normalized": {"x": 0.63, "y": 0.8711, "width": 0.26, "height": 0.0489}}, "asset": "assets/btn_key_hash.svg", "states": ["default", "hover", "active"]}], "events": ["phone:buttondown", "phone:buttonup", "phone:buttonpress", "phone:longpress"], "integration": {"screenSlotSelector": "#phone-screen-slot", "jsController": "NokiaPhoneUI", "exampleMount": "document.querySelector('#phone-screen-slot').appendChild(yourAppElement);"}};
+</script>
+<script src="app.js"></script>
+<script>
+
+(function () {
+  const manifest = window.__PHONE_MANIFEST__;
+  const shell = document.getElementById('phone-shell');
+  const controller = new window.NokiaPhoneUI(shell, manifest, { sound: true });
+  window.phoneController = controller;
+
+  const lastKeyEl = document.getElementById('last-key-val');
+  const lastCodeEl = document.getElementById('last-code-val');
+  const bufferEl = document.getElementById('dial-buffer-val');
+  const jsonBoxEl = document.getElementById('json-box');
+  const logEl = document.getElementById('event-log');
+  const copyBtn = document.getElementById('copy-json-btn');
+
+  let dialBuffer = '';
+  let activeTab = 'selected';
+  let currentJsonObj = manifest.screen;
+
+  function renderJson() {
+    jsonBoxEl.textContent = JSON.stringify(
+      activeTab === 'manifest' ? manifest : currentJsonObj,
+      null,
+      2
+    );
+  }
+
+  function addLog(evName, d) {
+    const row = document.createElement('div');
+    row.className = 'log-row';
+    const time = new Date(d.timestamp || Date.now()).toTimeString().slice(0, 8);
+    row.innerHTML = `<span class="log-id">${evName}: ${d.id}</span><span class="log-meta">${d.keyCode} · ${time}</span>`;
+    logEl.prepend(row);
+    while (logEl.children.length > 24) logEl.removeChild(logEl.lastChild);
+  }
+
+  shell.addEventListener('phone:hover', (e) => {
+    currentJsonObj = e.detail.element;
+    if (activeTab === 'selected') renderJson();
+  });
+
+  shell.addEventListener('phone:buttonpress', (e) => {
+    const d = e.detail;
+    lastKeyEl.textContent = `${d.id} (${d.label})`;
+    lastCodeEl.textContent = `${d.keyCode} (${d.durationMs}ms)`;
+    currentJsonObj = d.element;
+    renderJson();
+    addLog('press', d);
+
+    if (d.dtmf) {
+      dialBuffer = (dialBuffer + d.dtmf).slice(-16);
+    } else if (d.id === 'soft_right') {
+      dialBuffer = dialBuffer.slice(0, -1);
+    } else if (d.id === 'end') {
+      dialBuffer = '';
+    }
+    bufferEl.textContent = dialBuffer || '—';
+  });
+
+  shell.addEventListener('phone:longpress', (e) => {
+    addLog('longpress', { ...e.detail, timestamp: Date.now() });
+  });
+
+  const screenModes = ['empty', 'checker', 'dark'];
+  let modeIdx = 0;
+  const screenModeBtn = document.getElementById('toggle-screen-mode');
+  screenModeBtn.addEventListener('click', () => {
+    modeIdx = (modeIdx + 1) % screenModes.length;
+    const mode = screenModes[modeIdx];
+    shell.classList.remove('screen-checker', 'screen-dark');
+    if (mode === 'checker') shell.classList.add('screen-checker');
+    if (mode === 'dark') shell.classList.add('screen-dark');
+    screenModeBtn.textContent =
+      mode === 'empty' ? 'Экран: пустой' : (mode === 'checker' ? 'Экран: сетка' : 'Экран: выкл.');
+  });
+
+  const boundsBtn = document.getElementById('toggle-bounds');
+  boundsBtn.addEventListener('click', () => {
+    const on = shell.classList.toggle('show-bounds');
+    boundsBtn.classList.toggle('active', on);
+  });
+
+  const scaleBtn = document.getElementById('toggle-scale');
+  scaleBtn.addEventListener('click', () => {
+    const on = shell.classList.toggle('scale-1to1');
+    scaleBtn.classList.toggle('active', on);
+    scaleBtn.textContent = on ? 'Масштаб: 1:1 (240×320)' : 'Масштаб: авто';
+  });
+
+  const soundBtn = document.getElementById('toggle-sound');
+  soundBtn.addEventListener('click', () => {
+    const next = !controller.soundEnabled;
+    controller.setSound(next);
+    soundBtn.classList.toggle('active', next);
+    soundBtn.textContent = next ? 'Звук: вкл.' : 'Звук: выкл.';
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeTab = tab.dataset.tab;
+      renderJson();
+    });
+  });
+
+  copyBtn.addEventListener('click', () => {
+    const txt = jsonBoxEl.textContent;
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(fallback);
+    } else {
+      fallback();
+    }
+    const prev = copyBtn.textContent;
+    copyBtn.textContent = 'Скопировано';
+    setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+  });
+
+  renderJson();
+})();
+
+</script>
+</body>
+</html>

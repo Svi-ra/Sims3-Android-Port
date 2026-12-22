@@ -1,0 +1,53 @@
+# Рабочие команды и ловушки
+
+Команды для Git Bash из корня проекта. Пересоздание `work/`, сборка и язык сценариев описаны в [README](../README.md).
+
+## Окружение
+
+| Что | Где |
+|---|---|
+| JDK | `export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-25.0.4.101-hotspot"` |
+| Android SDK | `D:\Android\Sdk`, эмулятор `sims3` в `D:\Android\avd` |
+| scrcpy | установлен через winget (`Genymobile.scrcpy`) |
+
+## Сверка ядра с оригиналом
+
+```bash
+bash tools/core-check.sh                      # всё: сборка эталона, запись, сравнение
+python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
+```
+
+Эталон пишет `tools/oracle/src/oracle/*Dump.java` в `work/oracle/core`, сравнивает
+`importer/src/test/kotlin/port/sims3/importer/CoreCheck.kt`. Члены оригинала ищутся по имени, типу и параметрам
+через `sims3.GameState.field` и `method`: у обфусцированного кода одно имя на несколько полей.
+
+## Эмулятор
+
+```bash
+ANDROID_HOME=D:/Android/Sdk ANDROID_AVD_HOME=D:/Android/avd D:/Android/Sdk/emulator/emulator.exe -avd sims3 \
+  -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 4 -port 5580
+```
+
+- Телефон пользователя может быть подключён одновременно: всегда указывать устройство (`adb -s`, `ADB_SERIAL`).
+- Если выключить эмулятор сразу после установки, установка может пропасть.
+- Пути вида `/data/...` в Git Bash портятся: нужен `MSYS_NO_PATHCONV=1`.
+
+## Телефон пользователя
+
+Redmi Note 12 (23021RAA2Y), Android 15, 1080×2400. Экран разблокирует сам пользователь.
+
+```bash
+export PHONE=<серийный номер из adb devices>
+python tools/phone.py work/q.png kr w2000 s t104,166 w1000 s
+```
+
+Команды: `kИМЯ` нажать, `hИМЯ,МС` удержать, `tX,Y` коснуться экрана игры, `wМС` ждать, `s` снимок. Имена клавиш в начале файла.
+
+- Игра записывает слот уже при создании персонажа: пробная игра остаётся в списке, даже если отказаться от сохранения.
+- Перед пробной игрой посмотреть слоты и занять только пустой.
+- Кабель иногда теряет связь на секунду, `scrcpy` при этом закрывается.
+
+## Чтение декомпилированного кода
+
+- `var_int_c` означает поле `c` типа int, `int_a(...)` означает метод `a`, возвращающий int.
+- CFR ошибается в типах и путает переменные в длинных методах (`y.void_b`): при сомнении смотреть байткод в `work/javap`.

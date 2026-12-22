@@ -1,0 +1,104 @@
+class	cfr	name	meaning	confidence	evidence
+x	var_short_arr_arr_a	sprites	image.bin: лист, x, y, ширина, высота	точно	сверено в core
+x	var_short_arr_arr_b	animationDurations	длительность кадров, мс	точно	сверено в core
+x	var_short_arr_arr_c	animationStarts	начало команд кадра	точно	сверено в core
+x	var_short_arr_arr_d	animationCommands	команды рисования	точно	сверено в core
+x	var_int_arr_b	commandSizes	длина команды в числах	точно	сверено в core
+x	var_byte_arr_a	colors	color.bin, по 3 байта	точно	сверено в core
+x	var_c_arr_arr_a	sheetVariants	загруженные листы: 6 вариантов раскраски × 73	точно	код
+x	var_int_Q	sheetVariant	вариант листов для рисования	точно	код
+x	var_long_f	randomState	состояние генератора случайных чисел	точно	сверено в core
+x	int_f(int n2, int n3)	Fixed.mul	умножение 16.16	точно	сверено в core
+x	int_g(int n2, int n3)	Fixed.div	деление 16.16	точно	сверено в core
+x	int_c(int n2)	Fixed.cos	косинус 16.16	точно	сверено в core
+x	int_d(int n2)	Fixed.sin	синус 16.16	точно	сверено в core
+x	int_d()	Random.byte	случайные 8 бит	точно	сверено в core
+x	void_a(int n2, int n3, int n4, int n5)	Graphics.draw	кадр анимации	точно	сверено в core
+x	en	screen	экран: 0 мир, 1 меню, 2 реклама, 3 загрузка	точно	сценарии
+x	var_int_a	cursorX	курсор в мире до привязки к предмету, 16.16	точно	код
+x	var_int_b	cursorY	то же по вертикали	точно	код
+x	var_int_c	cameraTargetX	точка, за которой едет камера	точно	код
+x	var_int_d	cameraTargetY	то же по вертикали	точно	код
+x	var_a_a	selected	предмет под курсором	точно	сценарии
+x	bI	minigame	0 живопись, 1 мода, 2 музыка, 3 спорт	точно	сценарии
+x	bT	minigameTimeLeft	остаток времени мини-игры	точно	код
+x	ca	artPhase	0 показ, 1 ожидание, 2 цвет, 3 клетка	точно	сценарии
+x	ch	artChoice	выбранный цвет или клетка	точно	сценарии
+p	var_int_c	sceneState	состояние мира	точно	сценарии
+p	var_int_e	loadScreen	экран после загрузки	точно	код
+p	var_int_f	loadArgument	98 карта, 99 работа, 100 здание, −1 дом	точно	сценарии
+p	var_byte_a	placeKind	0 дом, 1 здание, 2 карта города	точно	код
+p	var_r_a	hero	персонаж игрока	точно	код
+u	int_a(int n2, int n3)	Random.range	случайное число от и до	точно	сверено в core
+u	var_j_a	player	данные персонажа	точно	код
+u	var_y_a	world	мир	точно	код
+u	d	houseNumber	номер дома, 0 свой	точно	сценарии
+u	e	buildingNumber	79 искусство, 80 мода, 81 музыка, 82 спорт	точно	сценарии
+j	var_int_arr_m	needs	голод, сон, туалет, чистота, общение, веселье; 16.16, до 100	точно	day-home: каждое действие подняло свою
+j	var_int_arr_f	needsStart	потребности новой игры	точно	код
+j	var_int_arr_j	skills	искусство, музыка, мода, спорт; 16.16, до 5	точно	мини-игры
+j	var_int_v	minutes	игровые минуты с начала	точно	часы на экране
+j	var_int_u	minuteFraction	накопленные доли минуты, до 1000	точно	код
+j	var_int_w	money	деньги	точно	покупки
+j	var_byte_arr_b	careers	карьера каждого персонажа, −1 нет	точно	job-*
+j	var_byte_arr_l	careerLevels	ступень карьеры	точно	код
+j	var_byte_arr_arr_h	appearance	внешность, 10 чисел на персонажа	вероятно	порядок в сохранении
+j	var_byte_arr_arr_i	traits	черты характера, у игрока 5	вероятно	размер и порядок в сохранении
+j	var_byte_arr_s	inventory	количество предметов в багаже	точно	магазин: сравнение с наибольшим
+y	var_byte_arr_a	objectKind	вид предмета	вероятно	код
+y	var_short_arr_d	objectPrice	цена покупки	точно	furniture
+y	var_short_arr_e	objectResale	цена продажи	точно	код продажи
+y	var_short_arr_g	itemName	название предмета багажа	точно	магазин
+y	var_short_arr_h	itemIcon	значок предмета багажа	точно	код магазина
+y	var_byte_arr_d	itemLimit	сколько влезает в багаж	точно	shop-art: 2/5
+y	var_int_a	cameraX	середина экрана в мире, 16.16	точно	код
+y	var_int_b	cameraY	то же по вертикали	точно	код
+y	var_int_c	place	номер места персонажа	вероятно	сценарии
+y	var_int_arr_arr_a	palettes	палитры внешности из simscolors.bin	вероятно	код
+a	var_int_b	type	тип предмета	точно	сценарии
+a	h	x	положение на карте, 16.16	точно	сценарии
+a	i	y	то же по второй оси	точно	сценарии
+z	a	animation	номер анимации	точно	сверено в core
+z	b	frame	кадр	точно	сверено в core
+z	c	time	время внутри кадра	точно	сверено в core
+z	d	flags	1 задана, 2 идёт, 4 по кругу, 8 назад (не включается)	точно	сверено в core
+n	var_byte_arr_a	fontMetrics	межстрочный промежуток, подъём, спуск и прочее из fntN.rff	точно	сверено в core
+n	var_byte_b	language	язык: 0 польский, 1 русский	точно	сверено в core
+n	var_int_a	ALIGN_TOP	флаг выравнивания 16	точно	сверено в core
+n	var_int_b	ALIGN_BOTTOM	флаг выравнивания 32	точно	сверено в core
+n	var_int_c	ALIGN_CENTER	флаг выравнивания 1	точно	сверено в core
+n	var_int_d	ALIGN_MIDDLE	флаг выравнивания 2, только для абзаца	точно	сверено в core
+n	var_int_f	ALIGN_RIGHT	флаг выравнивания 8	точно	сверено в core
+n	var_int_g	ALIGN_BASELINE	флаг выравнивания 64	точно	сверено в core
+b	var_byte_arr_a	bytes	буквы строки: по байту или по два	точно	сверено в core
+b	var_short_a	length	длина строки	точно	сверено в core
+b	var_byte_a	codePage	кодовая страница, 0 — два байта на букву	точно	сверено в core
+i	var_byte_arr_a	tiles	номера плиток карты, 255 пусто	точно	сверено в core
+i	g	columns	ширина карты в плитках	точно	сверено в core
+i	h	rows	высота карты в плитках	точно	сверено в core
+i	var_short_arr_a	objects	предметы карты: тип, x, y	точно	сверено в core
+i	var_short_arr_b	decorations	украшения карты: анимация, x, y	точно	сверено в core
+i	var_c_b	tileset	лист плиток	точно	сверено в core
+i	var_c_a	scrollBuffer	буфер прокрутки	точно	код
+i	var_i_a	overlay	второй слой: стены домов	вероятно	код
+x	var_short_arr_a	objectCodes	номер в файле → тип предмета	точно	сверено в core
+x	var_short_arr_b	animationCodes	номер в файле → анимация	точно	сверено в core
+y	var_i_a	ground	карта места	точно	код
+y	var_i_b	walls	слой стен дома	вероятно	код
+y	int_a(int n2, int n3)	Ground.mapX	координаты земли → карта, x	точно	сверено в core
+y	int_b(int n2, int n3)	Ground.mapY	координаты земли → карта, y	точно	сверено в core
+y	int_e(int n2, int n3)	Ground.x	карта → координаты земли, x	точно	сверено в core
+y	f(int n2, int n3)	Ground.y	карта → координаты земли, y	точно	сверено в core
+y	void_b(int n2)	SceneBuilder.house	построить дом: пол, стены, сетка, предметы, улица	точно	сверено в core
+y	void_a(int n2, boolean bl)	SceneBuilder.district	открыть район или улицу	точно	сверено в core
+y	void_c()	SceneBuilder.town	открыть карту города	точно	сверено в core
+y	e()	Scene.draw	нарисовать место с предметами	точно	сверено в core
+y	var_byte_arr_l	grid	сетка 64×64: 128 занято, 64 здание, 32 дверь или дорога, 16 комната	точно	сверено в core
+y	var_byte_arr_arr_b	wallStyles	таблицы плиток пола и стен	точно	сверено в core
+y	var_int_arr_a	typeFlags	флаги типа предмета	точно	сверено в core
+y	var_short_arr_n	stateAnimations	по 4 анимации на состояние	точно	сверено в core
+a	j	direction	направление 0..3	точно	сверено в core
+a	p	front	глубина переднего края для порядка рисования	точно	сверено в core
+a	q	back	глубина заднего края	точно	сверено в core
+p	d(int n2)	Camera.follow	камера едет к цели	точно	сверено в core
+p	B()	Camera.jump	камера сразу у цели	точно	сверено в core

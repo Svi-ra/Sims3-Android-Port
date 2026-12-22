@@ -1,0 +1,97 @@
+package port.sims3.core
+
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** Picture memory, 0xAARRGGBB. The game draws into one of 240x320; the platform shows it. Drawing allocates nothing. */
+class Frame(val width: Int, val height: Int) {
+    val pixels = IntArray(width * height)
+    var color = 0xFF000000.toInt(); private set
+    private var x0 = 0; private var y0 = 0
+    private var x1 = width; private var y1 = height
+
+    fun color(rgb: Int) { color = 0xFF000000.toInt() or rgb }
+    fun clip(x: Int, y: Int, w: Int, h: Int) {
+        x0 = maxOf(0, x); y0 = maxOf(0, y)
+        x1 = minOf(width, x + maxOf(0, w)); y1 = minOf(height, y + maxOf(0, h))
+    }
+    fun noClip() = clip(0, 0, width, height)
+
+    private fun dot(x: Int, y: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
+    /** Both ends included. */
+    private fun span(from: Int, to: Int, y: Int) {
+        if (y < y0 || y >= y1) return
+        val a = maxOf(from, x0); val b = minOf(to, x1 - 1)
+        if (a <= b) pixels.fill(color, y * width + a, y * width + b + 1)
+    }
+
+    fun fillRect(x: Int, y: Int, w: Int, h: Int) {
+        if (w > 0) for (j in maxOf(y, y0) until minOf(y1, y + h)) span(x, x + w - 1, j)
+    }
+    /** Covers w + 1 by h + 1 pixels, as in Java ME. */
+    fun drawRect(x: Int, y: Int, w: Int, h: Int) {
+        if (w < 0 || h < 0) return
+        span(x, x + w, y); span(x, x + w, y + h)
+        for (j in y + 1 until y + h) { dot(x, j); dot(x + w, j) }
+    }
+    fun line(fromX: Int, fromY: Int, toX: Int, toY: Int) {
+        if (fromY == toY) { span(minOf(fromX, toX), maxOf(fromX, toX), fromY); return }
+        val dx = abs(toX - fromX); val dy = -abs(toY - fromY)
+        val sx = if (fromX < toX) 1 else -1; val sy = if (fromY < toY) 1 else -1
+        var x = fromX; var y = fromY; var error = dx + dy
+        while (true) {
+            dot(x, y)
+            if (x == toX && y == toY) return
+            val twice = 2 * error
+            if (twice >= dy) { error += dy; x += sx }
+            if (twice <= dx) { error += dx; y += sy }
+        }
+    }
+
+    fun fillEllipse(x: Int, y: Int, w: Int, h: Int) {
+        if (w > 0 && h > 0) for (j in 0 until h) { val i = inset(j, w, h); span(x + i, x + w - 1 - i, y + j) }
+    }
+    /** Covers w + 1 by h + 1 pixels, as in Java ME. */
+    fun drawEllipse(x: Int, y: Int, width: Int, height: Int) {
+        val w = width + 1; val h = height + 1
+        if (w <= 0 || h <= 0) return
+        val middle = (w - 1) / 2
+        for (j in 0 until h) {
+            val i = inset(j, w, h)
+            // reach the narrower neighbouring row, otherwise the outline has gaps
+            val narrow = maxOf(if (j > 0) inset(j - 1, w, h) else middle, if (j + 1 < h) inset(j + 1, w, h) else middle)
+            val to = if (j == 0 || j == h - 1) middle else maxOf(i, minOf(narrow - 1, middle))
+            span(x + i, x + to, y + j); span(x + w - 1 - to, x + w - 1 - i, y + j)
+        }
+    }
+    private fun inset(j: Int, w: Int, h: Int): Int {
+        val t = (2.0 * j + 1 - h) / h
+        return (w / 2.0 * (1 - sqrt(1 - t * t))).roundToInt().coerceIn(0, (w - 1) / 2)
+    }
+
+    fun draw(sheet: Sheet, sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int, mirrored: Boolean = false) {
+        require(sx >= 0 && sy >= 0 && sx + w <= sheet.width && sy + h <= sheet.height) { "outside of ${sheet.id}: $sx,$sy ${w}x$h" }
+        val left = maxOf(x, x0); val right = minOf(x + w, x1)
+        val step = if (mirrored) -1 else 1
+        val first = if (mirrored) sx + w - 1 - (left - x) else sx + left - x
+        val source = sheet.pixels; val palette = sheet.palette; val out = pixels
+        for (j in maxOf(y, y0) until minOf(y + h, y1)) {
+            var s = (sy + j - y) * sheet.width + first
+            for (o in j * width + left until j * width + right) {
+                val c = palette[source[s].toInt() and 255]
+                s += step
+                val alpha = c ushr 24
+                if (alpha == 255) out[o] = c else if (alpha != 0) out[o] = blend(c, out[o], alpha)
+            }
+        }
+    }
+    private fun blend(c: Int, d: Int, alpha: Int): Int {
+        val rest = 255 - alpha
+        return 0xFF000000.toInt() or
+            (part((c shr 16 and 255) * alpha + (d shr 16 and 255) * rest) shl 16) or
+            (part((c shr 8 and 255) * alpha + (d shr 8 and 255) * rest) shl 8) or
+            part((c and 255) * alpha + (d and 255) * rest)
+    }
+    private fun part(v: Int) = (v + 127) / 255
+}

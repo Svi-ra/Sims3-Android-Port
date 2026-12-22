@@ -1,0 +1,919 @@
+{
+  "schemaVersion": "3.0.0",
+  "device": {
+    "id": "nokia_2700_classic",
+    "name": "Nokia 2700 Classic (Native 240×320 Screen Scale)",
+    "coordinateSpace": {
+      "width": 400,
+      "height": 900,
+      "unit": "px"
+    },
+    "bodyAspectRatio": "372:864",
+    "typography": {
+      "brandWordmark": "Custom vector SVG paths matching official Nokia wordmark",
+      "keypadFont": "Nokia Sans–matched condensed humanist sans-serif with mirrored right column"
+    },
+    "body": {
+      "bounds": {
+        "px": {
+          "x": 14,
+          "y": 18,
+          "width": 372,
+          "height": 864
+        },
+        "normalized": {
+          "x": 0.035,
+          "y": 0.02,
+          "width": 0.93,
+          "height": 0.96
+        }
+      },
+      "asset": "assets/phone_body_empty_screen.svg",
+      "completeReferenceAsset": "assets/phone_complete_reference.svg",
+      "screenMaskAsset": "assets/phone_screen_mask.svg"
+    },
+    "decorations": [
+      {
+        "id": "earpiece",
+        "type": "speaker_slot",
+        "bounds": {
+          "px": {
+            "x": 156,
+            "y": 66,
+            "width": 88,
+            "height": 8,
+            "borderRadius": 4
+          }
+        }
+      },
+      {
+        "id": "brand_logo",
+        "type": "wordmark_vector_path",
+        "text": "NOKIA",
+        "asset": "assets/nokia_logo.svg",
+        "bounds": {
+          "px": {
+            "x": 143,
+            "y": 111,
+            "width": 114,
+            "height": 21
+          }
+        }
+      },
+      {
+        "id": "chrome_frame_crossbar",
+        "type": "solid_molded_chrome_frame",
+        "bounds": {
+          "px": {
+            "x": 28,
+            "y": 608,
+            "width": 344,
+            "height": 58
+          }
+        }
+      },
+      {
+        "id": "microphone",
+        "type": "pinhole",
+        "bounds": {
+          "px": {
+            "x": 352,
+            "y": 688,
+            "width": 5,
+            "height": 5
+          }
+        }
+      }
+    ]
+  },
+  "screen": {
+    "id": "screen",
+    "type": "screen_slot",
+    "slotId": "phone-screen-slot",
+    "empty": true,
+    "resolution": {
+      "width": 240,
+      "height": 320,
+      "label": "320x240px (QVGA portrait)"
+    },
+    "bounds": {
+      "px": {
+        "x": 80,
+        "y": 167,
+        "width": 240,
+        "height": 320,
+        "borderRadius": 3
+      },
+      "normalized": {
+        "x": 0.2,
+        "y": 0.1856,
+        "width": 0.6,
+        "height": 0.3556
+      }
+    },
+    "notes": "Пустой прозрачный слот экрана 240×320 px (портретный 320x240 QVGA) для прямой вставки UI 1:1 без искажения масштаба."
+  },
+  "buttons": [
+    {
+      "id": "soft_left",
+      "label": "Left Soft Key",
+      "sublabel": "Menu / Select",
+      "displayText": "—",
+      "group": "navigation",
+      "keyCode": "SoftLeft",
+      "keyboardAliases": [
+        "q",
+        "Q",
+        "["
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 38,
+          "y": 524,
+          "width": 100,
+          "height": 52,
+          "borderRadius": 8
+        },
+        "normalized": {
+          "x": 0.095,
+          "y": 0.5822,
+          "width": 0.25,
+          "height": 0.0578
+        }
+      },
+      "asset": "assets/btn_soft_left.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "call",
+      "label": "Call / Answer",
+      "sublabel": "Send",
+      "displayText": "✆",
+      "group": "navigation",
+      "keyCode": "Call",
+      "keyboardAliases": [
+        "c",
+        "C"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 38,
+          "y": 578,
+          "width": 100,
+          "height": 54,
+          "borderRadius": 10
+        },
+        "normalized": {
+          "x": 0.095,
+          "y": 0.6422,
+          "width": 0.25,
+          "height": 0.06
+        }
+      },
+      "asset": "assets/btn_call.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "dpad_up",
+      "label": "D-Pad Up",
+      "sublabel": "Navigate Up",
+      "displayText": "▲",
+      "group": "navigation",
+      "keyCode": "ArrowUp",
+      "keyboardAliases": [
+        "ArrowUp",
+        "w",
+        "W"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 168,
+          "y": 525,
+          "width": 64,
+          "height": 23,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.42,
+          "y": 0.5833,
+          "width": 0.16,
+          "height": 0.0256
+        }
+      },
+      "asset": "assets/btn_dpad_ring.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "dpad_down",
+      "label": "D-Pad Down",
+      "sublabel": "Navigate Down",
+      "displayText": "▼",
+      "group": "navigation",
+      "keyCode": "ArrowDown",
+      "keyboardAliases": [
+        "ArrowDown",
+        "s",
+        "S"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 168,
+          "y": 601,
+          "width": 64,
+          "height": 23,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.42,
+          "y": 0.6678,
+          "width": 0.16,
+          "height": 0.0256
+        }
+      },
+      "asset": "assets/btn_dpad_ring.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "dpad_left",
+      "label": "D-Pad Left",
+      "sublabel": "Navigate Left",
+      "displayText": "◄",
+      "group": "navigation",
+      "keyCode": "ArrowLeft",
+      "keyboardAliases": [
+        "ArrowLeft",
+        "a",
+        "A"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 149,
+          "y": 548,
+          "width": 23,
+          "height": 53,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.3725,
+          "y": 0.6089,
+          "width": 0.0575,
+          "height": 0.0589
+        }
+      },
+      "asset": "assets/btn_dpad_ring.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "dpad_right",
+      "label": "D-Pad Right",
+      "sublabel": "Navigate Right",
+      "displayText": "►",
+      "group": "navigation",
+      "keyCode": "ArrowRight",
+      "keyboardAliases": [
+        "ArrowRight",
+        "d",
+        "D"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 228,
+          "y": 548,
+          "width": 23,
+          "height": 53,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.57,
+          "y": 0.6089,
+          "width": 0.0575,
+          "height": 0.0589
+        }
+      },
+      "asset": "assets/btn_dpad_ring.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "dpad_center",
+      "label": "OK / Select",
+      "sublabel": "Center Navi Key",
+      "displayText": "OK",
+      "group": "navigation",
+      "keyCode": "Enter",
+      "keyboardAliases": [
+        "Enter",
+        " "
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 172,
+          "y": 548,
+          "width": 56,
+          "height": 52,
+          "borderRadius": 13
+        },
+        "normalized": {
+          "x": 0.43,
+          "y": 0.6089,
+          "width": 0.14,
+          "height": 0.0578
+        }
+      },
+      "asset": "assets/btn_dpad_center.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "soft_right",
+      "label": "Right Soft Key",
+      "sublabel": "Back / Clear",
+      "displayText": "—",
+      "group": "navigation",
+      "keyCode": "SoftRight",
+      "keyboardAliases": [
+        "e",
+        "E",
+        "]"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 262,
+          "y": 524,
+          "width": 100,
+          "height": 52,
+          "borderRadius": 8
+        },
+        "normalized": {
+          "x": 0.655,
+          "y": 0.5822,
+          "width": 0.25,
+          "height": 0.0578
+        }
+      },
+      "asset": "assets/btn_soft_right.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "end",
+      "label": "End / Power",
+      "sublabel": "Hang Up / Home",
+      "displayText": "⏻",
+      "group": "navigation",
+      "keyCode": "EndCall",
+      "keyboardAliases": [
+        "Escape",
+        "x",
+        "X"
+      ],
+      "dtmf": null,
+      "dtmfFreq": null,
+      "bounds": {
+        "px": {
+          "x": 262,
+          "y": 578,
+          "width": 100,
+          "height": 54,
+          "borderRadius": 10
+        },
+        "normalized": {
+          "x": 0.655,
+          "y": 0.6422,
+          "width": 0.25,
+          "height": 0.06
+        }
+      },
+      "asset": "assets/btn_end.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_1",
+      "label": "1",
+      "sublabel": "voicemail",
+      "displayText": "1 voicemail",
+      "group": "keypad",
+      "row": 0,
+      "col": 0,
+      "keyCode": "Digit1",
+      "keyboardAliases": [
+        "1"
+      ],
+      "dtmf": "1",
+      "dtmfFreq": [
+        697,
+        1209
+      ],
+      "bounds": {
+        "px": {
+          "x": 44,
+          "y": 642,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.11,
+          "y": 0.7133,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_1.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_2",
+      "label": "2",
+      "sublabel": "abc",
+      "displayText": "2 abc",
+      "group": "keypad",
+      "row": 0,
+      "col": 1,
+      "keyCode": "Digit2",
+      "keyboardAliases": [
+        "2"
+      ],
+      "dtmf": "2",
+      "dtmfFreq": [
+        697,
+        1336
+      ],
+      "bounds": {
+        "px": {
+          "x": 148,
+          "y": 642,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.37,
+          "y": 0.7133,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_2.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_3",
+      "label": "3",
+      "sublabel": "def",
+      "displayText": "3 def",
+      "group": "keypad",
+      "row": 0,
+      "col": 2,
+      "keyCode": "Digit3",
+      "keyboardAliases": [
+        "3"
+      ],
+      "dtmf": "3",
+      "dtmfFreq": [
+        697,
+        1477
+      ],
+      "bounds": {
+        "px": {
+          "x": 252,
+          "y": 642,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.63,
+          "y": 0.7133,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_3.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_4",
+      "label": "4",
+      "sublabel": "ghi",
+      "displayText": "4 ghi",
+      "group": "keypad",
+      "row": 1,
+      "col": 0,
+      "keyCode": "Digit4",
+      "keyboardAliases": [
+        "4"
+      ],
+      "dtmf": "4",
+      "dtmfFreq": [
+        770,
+        1209
+      ],
+      "bounds": {
+        "px": {
+          "x": 44,
+          "y": 689,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.11,
+          "y": 0.7656,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_4.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_5",
+      "label": "5",
+      "sublabel": "jkl",
+      "displayText": "5 jkl",
+      "group": "keypad",
+      "row": 1,
+      "col": 1,
+      "keyCode": "Digit5",
+      "keyboardAliases": [
+        "5"
+      ],
+      "dtmf": "5",
+      "dtmfFreq": [
+        770,
+        1336
+      ],
+      "bounds": {
+        "px": {
+          "x": 148,
+          "y": 689,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.37,
+          "y": 0.7656,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_5.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_6",
+      "label": "6",
+      "sublabel": "mno",
+      "displayText": "6 mno",
+      "group": "keypad",
+      "row": 1,
+      "col": 2,
+      "keyCode": "Digit6",
+      "keyboardAliases": [
+        "6"
+      ],
+      "dtmf": "6",
+      "dtmfFreq": [
+        770,
+        1477
+      ],
+      "bounds": {
+        "px": {
+          "x": 252,
+          "y": 689,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.63,
+          "y": 0.7656,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_6.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_7",
+      "label": "7",
+      "sublabel": "pqrs",
+      "displayText": "7 pqrs",
+      "group": "keypad",
+      "row": 2,
+      "col": 0,
+      "keyCode": "Digit7",
+      "keyboardAliases": [
+        "7"
+      ],
+      "dtmf": "7",
+      "dtmfFreq": [
+        852,
+        1209
+      ],
+      "bounds": {
+        "px": {
+          "x": 44,
+          "y": 737,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.11,
+          "y": 0.8189,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_7.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_8",
+      "label": "8",
+      "sublabel": "tuv",
+      "displayText": "8 tuv",
+      "group": "keypad",
+      "row": 2,
+      "col": 1,
+      "keyCode": "Digit8",
+      "keyboardAliases": [
+        "8"
+      ],
+      "dtmf": "8",
+      "dtmfFreq": [
+        852,
+        1336
+      ],
+      "bounds": {
+        "px": {
+          "x": 148,
+          "y": 737,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.37,
+          "y": 0.8189,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_8.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_9",
+      "label": "9",
+      "sublabel": "wxyz",
+      "displayText": "9 wxyz",
+      "group": "keypad",
+      "row": 2,
+      "col": 2,
+      "keyCode": "Digit9",
+      "keyboardAliases": [
+        "9"
+      ],
+      "dtmf": "9",
+      "dtmfFreq": [
+        852,
+        1477
+      ],
+      "bounds": {
+        "px": {
+          "x": 252,
+          "y": 737,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.63,
+          "y": 0.8189,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_9.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_star",
+      "label": "*",
+      "sublabel": "+",
+      "displayText": "* +",
+      "group": "keypad",
+      "row": 3,
+      "col": 0,
+      "keyCode": "Star",
+      "keyboardAliases": [
+        "*"
+      ],
+      "dtmf": "*",
+      "dtmfFreq": [
+        941,
+        1209
+      ],
+      "bounds": {
+        "px": {
+          "x": 44,
+          "y": 784,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.11,
+          "y": 0.8711,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_star.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_0",
+      "label": "0",
+      "sublabel": "space",
+      "displayText": "0 space",
+      "group": "keypad",
+      "row": 3,
+      "col": 1,
+      "keyCode": "Digit0",
+      "keyboardAliases": [
+        "0"
+      ],
+      "dtmf": "0",
+      "dtmfFreq": [
+        941,
+        1336
+      ],
+      "bounds": {
+        "px": {
+          "x": 148,
+          "y": 784,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.37,
+          "y": 0.8711,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_0.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    },
+    {
+      "id": "key_hash",
+      "label": "#",
+      "sublabel": "shift",
+      "displayText": "# shift",
+      "group": "keypad",
+      "row": 3,
+      "col": 2,
+      "keyCode": "Hash",
+      "keyboardAliases": [
+        "#"
+      ],
+      "dtmf": "#",
+      "dtmfFreq": [
+        941,
+        1477
+      ],
+      "bounds": {
+        "px": {
+          "x": 252,
+          "y": 784,
+          "width": 104,
+          "height": 44,
+          "borderRadius": 6
+        },
+        "normalized": {
+          "x": 0.63,
+          "y": 0.8711,
+          "width": 0.26,
+          "height": 0.0489
+        }
+      },
+      "asset": "assets/btn_key_hash.svg",
+      "states": [
+        "default",
+        "hover",
+        "active"
+      ]
+    }
+  ],
+  "events": [
+    "phone:buttondown",
+    "phone:buttonup",
+    "phone:buttonpress",
+    "phone:longpress"
+  ],
+  "integration": {
+    "screenSlotSelector": "#phone-screen-slot",
+    "jsController": "NokiaPhoneUI",
+    "exampleMount": "document.querySelector('#phone-screen-slot').appendChild(yourAppElement);"
+  }
+}

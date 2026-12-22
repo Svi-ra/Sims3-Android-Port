@@ -1,0 +1,108 @@
+package port.sims3.core
+
+/** A picture with up to 256 colours. Pixels are shared between recoloured copies. */
+class Sheet(val id: String, val width: Int, val height: Int, val pixels: ByteArray, val palette: IntArray) {
+    /**
+     * People are drawn with marker colours that are replaced by skin, hair and clothes. The replacements go one after
+     * another over the whole palette, so a new colour that equals a later marker is replaced again, as in the original.
+     */
+    fun recolored(from: IntArray, to: IntArray): Sheet {
+        val p = palette.copyOf()
+        for (k in from.indices) {
+            if (from[k] == UNUSED) continue
+            for (i in p.indices) if (p[i] and 0xFFFFFF == from[k]) p[i] = p[i] and 0xFF000000.toInt() or to[k]
+        }
+        return Sheet(id, width, height, pixels, p)
+    }
+    private companion object { const val UNUSED = 0xFF00FF }
+}
+
+/** A rectangle of a sheet. */
+class Sprite(val sheet: Int, val x: Int, val y: Int, val width: Int, val height: Int)
+
+/** Frames made of drawing commands. Each command takes STRIDE numbers: code, then up to four arguments. */
+class Animation(val durations: IntArray, private val starts: IntArray, val commands: ShortArray) {
+    val frames get() = durations.size
+    fun start(frame: Int) = starts[frame]
+    fun end(frame: Int) = if (frame + 1 < starts.size) starts[frame + 1] else commands.size
+
+    companion object {
+        const val STRIDE = 5
+        /** x, y, sprite */
+        const val SPRITE = 0; const val SPRITE_MIRRORED = 11
+        /** x, y, width, height. AREA is not drawn: it marks touch zones and window parts. */
+        const val AREA = 2; const val RECT = 3; const val RECT_FILLED = 4; const val ELLIPSE = 5; const val ELLIPSE_FILLED = 6
+        /** x, y; not drawn: where something is attached */
+        const val POINT = 7
+        /** x, y, x, y */
+        const val LINE = 8
+        /** index of the common palette */
+        const val COLOR = 10
+        /** Added to the number of an animation: show it mirrored. */
+        const val MIRRORED = 0x4000
+    }
+}
+
+/** All sprites and animations of the game. */
+class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animations: Array<Animation>, val colors: IntArray) {
+    /** The number may have the MIRRORED bit. */
+    operator fun get(animation: Int) = animations[animation and Animation.MIRRORED.inv()]
+
+    /** use replaces the sheets, e.g. by recoloured ones; an absent sheet is not drawn. */
+    fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
+        val a = this[animation]
+        if (animation and Animation.MIRRORED != 0) return draw(out, animation and Animation.MIRRORED.inv(), frame, x, y, !mirrored, use)
+        val c = a.commands
+        val side = if (mirrored) -1 else 1
+        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) {
+            val code = c[i].toInt()
+            val ax = x + side * c[i + 1]; val ay = y + c[i + 2]
+            val p = c[i + 3].toInt(); val q = c[i + 4].toInt()
+            when (code) {
+                Animation.SPRITE, Animation.SPRITE_MIRRORED -> {
+                    val s = sprites[p]
+                    val sheet = use[s.sheet] ?: continue
+                    out.draw(sheet, s.x, s.y, s.width, s.height, if (mirrored) ax - s.width else ax, ay, mirrored != (code == Animation.SPRITE_MIRRORED))
+                }
+                Animation.RECT -> out.drawRect(if (mirrored) ax - p else ax, ay, p, q)
+                Animation.RECT_FILLED -> out.fillRect(if (mirrored) ax - p else ax, ay, p, q)
+                Animation.ELLIPSE -> out.drawEllipse(if (mirrored) ax - p else ax, ay, p, q)
+                Animation.ELLIPSE_FILLED -> out.fillEllipse(if (mirrored) ax - p else ax, ay, p, q)
+                Animation.LINE -> out.line(ax, ay, x + side * p, y + q)
+                Animation.COLOR -> out.color(colors[c[i + 1].toInt()])
+            }
+        }
+    }
+}
+
+/** Plays one animation. */
+class AnimationPlayer(private val graphics: Graphics) {
+    var animation = -1; private set
+    var frame = 0; private set
+    var playing = false; private set
+    private var time = 0
+    private var looped = false
+
+    /** The same animation goes on from its current frame unless restart is set. */
+    fun play(id: Int, loop: Boolean, restart: Boolean = false) {
+        if (restart || animation != id) { animation = id; frame = 0; time = 0 }
+        else if (frame >= graphics[id].frames) frame = 0
+        looped = loop
+        playing = true
+    }
+    fun stop() { playing = false }
+    /** At most one frame per call, however long it took. Returns true when the frame changed or the animation ended. */
+    fun advance(ms: Int): Boolean {
+        if (!playing) return false
+        val a = graphics[animation]
+        time += ms
+        if (time <= a.durations[frame]) return false
+        time -= a.durations[frame]
+        if (time < 0) time = 0
+        if (++frame >= a.frames) {
+            if (looped) frame = 0 else { frame = a.frames - 1; playing = false }
+        }
+        return true
+    }
+    fun draw(out: Frame, x: Int, y: Int, use: Array<out Sheet?> = graphics.sheets) { if (animation >= 0) graphics.draw(out, animation, frame, x, y, use = use) }
+}

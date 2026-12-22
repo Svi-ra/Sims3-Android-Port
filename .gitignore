@@ -1,0 +1,10 @@
+original/
+work/
+tools/cfr.jar
+__pycache__/
+.gradle/
+build/
+.idea/
+local.properties
+dist/
+.kotlin/

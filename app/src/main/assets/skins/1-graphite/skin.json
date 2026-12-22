@@ -1,0 +1,67 @@
+{
+ "name": "Графит",
+ "width": 264,
+ "height": 540,
+ "screen": {
+  "x": 12,
+  "y": 22
+ },
+ "background": "#101216",
+ "shapes": [
+  { "rect": [0, 0, 264, 540], "r": 26, "top": "#4A505C", "bottom": "#24272E", "border": "#0A0B0D", "light": "#7C8494" },
+  { "rect": [8, 18, 248, 328], "r": 5, "top": "#0C0D10", "bottom": "#17191E", "border": "#000000" },
+  { "rect": [107, 8, 50, 5], "r": 2, "top": "#050607", "bottom": "#15171B", "border": "#15171B" }
+ ],
+ "styles": {
+  "key": {
+   "top": "#5A6170",
+   "bottom": "#363B46",
+   "border": "#14161A",
+   "light": "#8B94A6",
+   "ink": "#FFFFFF",
+   "subInk": "#B4BCCB",
+   "r": 6
+  },
+  "nav": {
+   "top": "#6A7284",
+   "bottom": "#444A58",
+   "border": "#14161A",
+   "light": "#9BA4B7",
+   "ink": "#E8ECF5",
+   "subInk": "#E8ECF5",
+   "r": 5
+  },
+  "ok": {
+   "top": "#8FA0C8",
+   "bottom": "#5C6C98",
+   "border": "#14161A",
+   "light": "#C4D0EE",
+   "ink": "#FFFFFF",
+   "subInk": "#FFFFFF",
+   "r": 6
+  }
+ },
+ "keys": [
+  { "code": -6, "rect": [12, 350, 62, 24], "style": "nav", "label": "<soft>" },
+  { "code": -7, "rect": [190, 350, 62, 24], "style": "nav", "label": "<soft>" },
+  { "code": 42, "rect": [12, 379, 62, 24], "style": "key", "label": "<star>", "ink": "#4CD964" },
+  { "code": "menu", "rect": [190, 379, 62, 24], "style": "key", "label": "<menu>", "ink": "#FF5A4F" },
+  { "code": -1, "rect": [104, 350, 56, 15], "style": "nav", "label": "<up>" },
+  { "code": -2, "rect": [104, 388, 56, 15], "style": "nav", "label": "<down>" },
+  { "code": -3, "rect": [80, 350, 22, 53], "style": "nav", "label": "<left>" },
+  { "code": -4, "rect": [162, 350, 22, 53], "style": "nav", "label": "<right>" },
+  { "code": -5, "rect": [104, 367, 56, 19], "style": "ok", "label": "OK" },
+  { "code": 49, "rect": [12, 410, 76, 27], "style": "key", "label": "1" },
+  { "code": 50, "rect": [94, 410, 76, 27], "style": "key", "label": "2", "sub": "ABC" },
+  { "code": 51, "rect": [176, 410, 76, 27], "style": "key", "label": "3", "sub": "DEF" },
+  { "code": 52, "rect": [12, 441, 76, 27], "style": "key", "label": "4", "sub": "GHI" },
+  { "code": 53, "rect": [94, 441, 76, 27], "style": "key", "label": "5", "sub": "JKL" },
+  { "code": 54, "rect": [176, 441, 76, 27], "style": "key", "label": "6", "sub": "MNO" },
+  { "code": 55, "rect": [12, 472, 76, 27], "style": "key", "label": "7", "sub": "PQRS" },
+  { "code": 56, "rect": [94, 472, 76, 27], "style": "key", "label": "8", "sub": "TUV" },
+  { "code": 57, "rect": [176, 472, 76, 27], "style": "key", "label": "9", "sub": "WXYZ" },
+  { "code": 42, "rect": [12, 503, 76, 27], "style": "key", "label": "*" },
+  { "code": 48, "rect": [94, 503, 76, 27], "style": "key", "label": "0", "sub": "+" },
+  { "code": 35, "rect": [176, 503, 76, 27], "style": "key", "label": "#" }
+ ]
+}

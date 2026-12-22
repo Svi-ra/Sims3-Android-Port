@@ -1,0 +1,1 @@
+package javax.microedition.io; public interface HttpConnection extends InputConnection { int getResponseCode() throws java.io.IOException; }

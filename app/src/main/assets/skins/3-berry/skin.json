@@ -1,0 +1,68 @@
+{
+ "name": "Ягода",
+ "width": 264,
+ "height": 540,
+ "screen": {
+  "x": 12,
+  "y": 22
+ },
+ "background": "#1D0F1E",
+ "shapes": [
+  { "rect": [0, 0, 264, 540], "r": 40, "top": "#D8447F", "bottom": "#7F1D4E", "border": "#3A0A22", "light": "#FF9CC4" },
+  { "rect": [6, 406, 252, 128], "r": 6, "top": "#F6E9EF", "bottom": "#E2C6D3", "border": "#5B1537" },
+  { "rect": [8, 18, 248, 328], "r": 5, "top": "#2A0A1B", "bottom": "#40122B", "border": "#16040D" },
+  { "rect": [107, 8, 50, 5], "r": 2, "top": "#4B0F2D", "bottom": "#2A0A1B", "border": "#2A0A1B" }
+ ],
+ "styles": {
+  "key": {
+   "top": "#FFFFFF",
+   "bottom": "#F3DCE6",
+   "border": "#C993AD",
+   "light": "#FFFFFF",
+   "ink": "#8E1F56",
+   "subInk": "#B96A90",
+   "r": 3
+  },
+  "nav": {
+   "top": "#F07BA9",
+   "bottom": "#B83A70",
+   "border": "#4A0F2C",
+   "light": "#FFB9D4",
+   "ink": "#FFFFFF",
+   "subInk": "#FFFFFF",
+   "r": 11
+  },
+  "ok": {
+   "top": "#FFFFFF",
+   "bottom": "#F0C3D6",
+   "border": "#4A0F2C",
+   "light": "#FFFFFF",
+   "ink": "#8E1F56",
+   "subInk": "#8E1F56",
+   "r": 9
+  }
+ },
+ "keys": [
+  { "code": -6, "rect": [12, 350, 62, 24], "style": "nav", "label": "<soft>" },
+  { "code": -7, "rect": [190, 350, 62, 24], "style": "nav", "label": "<soft>" },
+  { "code": 42, "rect": [12, 379, 62, 24], "style": "nav", "label": "<star>", "ink": "#B6FFC4" },
+  { "code": "menu", "rect": [190, 379, 62, 24], "style": "nav", "label": "<menu>", "ink": "#FFE08A" },
+  { "code": -1, "rect": [104, 350, 56, 15], "style": "nav", "label": "<up>" },
+  { "code": -2, "rect": [104, 388, 56, 15], "style": "nav", "label": "<down>" },
+  { "code": -3, "rect": [80, 350, 22, 53], "style": "nav", "label": "<left>" },
+  { "code": -4, "rect": [162, 350, 22, 53], "style": "nav", "label": "<right>" },
+  { "code": -5, "rect": [104, 367, 56, 19], "style": "ok", "label": "OK" },
+  { "code": 49, "rect": [12, 410, 76, 27], "style": "key", "label": "1" },
+  { "code": 50, "rect": [94, 410, 76, 27], "style": "key", "label": "2", "sub": "ABC" },
+  { "code": 51, "rect": [176, 410, 76, 27], "style": "key", "label": "3", "sub": "DEF" },
+  { "code": 52, "rect": [12, 441, 76, 27], "style": "key", "label": "4", "sub": "GHI" },
+  { "code": 53, "rect": [94, 441, 76, 27], "style": "key", "label": "5", "sub": "JKL" },
+  { "code": 54, "rect": [176, 441, 76, 27], "style": "key", "label": "6", "sub": "MNO" },
+  { "code": 55, "rect": [12, 472, 76, 27], "style": "key", "label": "7", "sub": "PQRS" },
+  { "code": 56, "rect": [94, 472, 76, 27], "style": "key", "label": "8", "sub": "TUV" },
+  { "code": 57, "rect": [176, 472, 76, 27], "style": "key", "label": "9", "sub": "WXYZ" },
+  { "code": 42, "rect": [12, 503, 76, 27], "style": "key", "label": "*" },
+  { "code": 48, "rect": [94, 503, 76, 27], "style": "key", "label": "0", "sub": "+" },
+  { "code": 35, "rect": [176, 503, 76, 27], "style": "key", "label": "#" }
+ ]
+}

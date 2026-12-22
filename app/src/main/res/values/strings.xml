@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Sims 3 Порт</string>
+    <string name="menu_title">Телефон</string>
+    <string name="menu_skin">Сменить телефон</string>
+    <string name="menu_vibration">Вибрация кнопок: %s</string>
+    <string name="vibration_title">Вибрация кнопок</string>
+    <string name="click_off">выключена</string>
+    <string name="click_ms">%d мс</string>
+    <string name="click_shorter">−1</string>
+    <string name="click_try">Проба</string>
+    <string name="click_longer">+1</string>
+    <string name="done">Готово</string>
+    <string name="menu_exit">Выйти</string>
+    <string name="exit_message">Несохранённая игра будет потеряна. Сохраниться можно в самой игре: «Пауза».</string>
+    <string name="stay">Остаться</string>
+    <string name="start_failed">Игра не запустилась</string>
+    <string name="screen_description">Кнопочный телефон с игрой</string>
+</resources>
