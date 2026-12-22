@@ -1,0 +1,46 @@
+package port.sims3.core
+
+/**
+ * Rules of the game that do not change while it is played. Names and texts are numbers of phrases, times are minutes of the day,
+ * needs and skills are 16.16 numbers. Lists are referred to by the place in them, -1 is none.
+ */
+class GameData(
+    val skills: List<Skill>, val careers: List<Career>, val characters: List<Character>, val wishes: List<Wish>, val needs: List<Need>, val moods: List<Mood>,
+    val traits: List<Trait>, val relationScales: Int, val relations: List<Relation>, val people: List<Person>, val talkMoods: IntArray,
+    val actions: List<Action>, val events: List<WorkEvent>, val favours: List<Favour>)
+
+/** A tool wears out after [uses] lessons, more of them at the high levels. */
+class Tool(val item: Int, val uses: Int)
+class Skill(val name: Int, val tools: List<Tool>, val ingredients: IntArray, /** gained by a lesson at every level */ val gains: IntArray, val levels: IntArray)
+
+class Requirement(val kind: Int, val amount: Int)
+class Position(val name: Int, val pay: Int, /** days of the week and what is wanted at work */ val flags: Int, val from: Int, val to: Int, val requirements: List<Requirement>)
+class Career(val name: Int, val icon: Int, val place: Int, val boss: Int, val mishaps: IntArray, val praise: Int, val praiseAtTop: Int, val positions: List<Position>)
+
+/** What the player dreams of: decides which wishes come. */
+class Character(val name: Int, val about: Int, val picture: Int, val mask: Int)
+class Wish(val text: Int, val mask: Int)
+
+class Need(val name: Int, val atStart: Int, /** change in a minute */ val change: Int, val bit: Int, val low: Int, val whenLow: Int, val whenHigh: Int)
+/** A state of the player. Comes when a need passes a limit: above a positive one or below a negative one. */
+class Mood(val name: Int, val lasts: Int, val blockedBy: Int, val kind: Int, val causes: List<Change>, val effects: List<Change>, val relief: List<Change>)
+class Change(val of: Int, val by: Int)
+class Trait(val name: Int, val opposite: Int)
+
+/** Turns into another one when the scale passes the limit. */
+class Turn(val to: Int, val scale: Int, val limit: Int)
+class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>)
+class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, val group: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
+
+/** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */
+class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,
+    val friendship: Int, val love: Int, val newTalkMood: Int, val talkMoodBy: Int, val reply: Int)
+class Action(val name: Int, val label: Int, val flags: Int, val place: Int, val outcomes: List<Outcome>, val steps: IntArray) {
+    companion object { /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
+}
+
+class Ending(val effect: Int, val text: Int)
+/** A question at work. After "yes" the first or the second ending comes, after "no" the third or the fourth; chances are for the first of each pair. */
+class WorkEvent(val question: Int, val yesChance: Int, val noChance: Int, val endings: List<Ending>)
+/** Somebody asks to do [action] or to bring [item]. */
+class Favour(val request: Int, val thanks: Int, val action: Int, val item: Int, val money: Int, val moods: IntArray)

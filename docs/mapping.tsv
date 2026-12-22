@@ -54,7 +54,6 @@ y	var_byte_arr_d	itemLimit	сколько влезает в багаж	точн�
 y	var_int_a	cameraX	середина экрана в мире, 16.16	точно	код
 y	var_int_b	cameraY	то же по вертикали	точно	код
 y	var_int_c	place	номер места персонажа	вероятно	сценарии
-y	var_int_arr_arr_a	palettes	палитры внешности из simscolors.bin	вероятно	код
 a	var_int_b	type	тип предмета	точно	сценарии
 a	h	x	положение на карте, 16.16	точно	сценарии
 a	i	y	то же по второй оси	точно	сценарии
@@ -119,3 +118,17 @@ x	br	editorRow	выбранная строка	точно	сверено в core
 x	bB	editorValue	выбранное значение	точно	сверено в core
 y	var_int_arr_arr_a	palettes	палитры из simscolors.bin	точно	сверено в core
 y	var_byte_arr_arr_a	colorChoices	какие палитры можно выбрать для каждой части	точно	сверено в core
+j	void_i()	readData	чтение simsdata.bin	точно	сверено в core
+j	var_short_arr_h	skillNames	названия навыков	точно	сверено в core
+j	var_int_arr_arr_c	skillGains	прирост навыка по уровням, 16.16	точно	сверено в core
+j	var_short_arr_i	careerNames	названия карьер	точно	сверено в core
+j	var_short_arr_arr_b	positionNames	названия должностей	точно	сверено в core
+j	var_short_arr_arr_d	positionPay	оплата	точно	сверено в core
+j	var_short_arr_v	needNames	названия потребностей	точно	сверено в core
+j	var_short_arr_c	moodNames	названия состояний	точно	сверено в core
+j	var_short_arr_d	traitNames	названия черт	точно	сверено в core
+j	var_short_arr_A	relationNames	названия отношений	точно	сверено в core
+j	var_short_arr_D	personNames	имена жителей	точно	сверено в core
+j	var_int_arr_a	actionFlags	флаги действий	точно	сверено в core
+j	H	workQuestions	вопросы событий на работе	точно	сверено в core
+j	M	favourRequests	тексты просьб жителей	точно	сверено в core
