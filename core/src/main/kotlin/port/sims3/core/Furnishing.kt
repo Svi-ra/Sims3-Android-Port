@@ -13,6 +13,8 @@ class FurnitureList(things: List<Furniture> = emptyList(), private val capacity:
     fun add(thing: Furniture): Int { val i = places.indexOf(null); if (i != -1) places[i] = thing; return i }
     fun remove(number: Int) { places[number] = null }
     fun put(number: Int, x: Int, y: Int, direction: Int) { places[number] = Furniture(places[number]!!.type, x, y, direction) }
+    /** A plot is another thing with what grows on it. */
+    fun become(number: Int, type: Int) { get(number)?.let { places[number] = Furniture(type, it.x, it.y, it.direction) } }
     inline fun each(action: (Int, Furniture) -> Unit) { for (i in 0 until size) get(i)?.let { action(i, it) } }
 }
 
@@ -85,7 +87,7 @@ class Furnishing(private val scene: Scene, val list: FurnitureList) {
         val number = list.add(Furniture(type, Grid.cell(mark.x), Grid.cell(mark.y), mark.direction))
         if (number == -1) return null
         endOffer()
-        return scene.put(type, mark.x, mark.y, mark.direction)?.also { it.number = number }
+        return scene.put(type, mark.x, mark.y, mark.direction, number = number)
     }
     /** For a thing bought in a shop while the player is away: it goes to the first empty place for things of one cell. */
     fun deliver(type: Int): Boolean {

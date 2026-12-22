@@ -12,7 +12,7 @@ private const val PUFF = 5; private const val AMOUNT = 6; private const val PUDD
  * An object of a scene. x and y are ground coordinates, 16.16. direction 0..3.
  * [state] says what it is doing; what the numbers mean depends on the kind. [saved] is what was kept from the last visit, see [toSave].
  */
-open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Scene, saved: Int = 0) {
+open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Scene, saved: Int = 0, /** in the [FurnitureList], or -1 */ var number: Int = -1) {
     protected val graphics = scene.graphics
     /** A plot becomes another type with what grows on it. */
     var type = type; private set
@@ -37,9 +37,6 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     var marks = LOOPED
     fun marked(mask: Int) = marks and mask != 0
     protected fun mark(mask: Int, on: Boolean) { marks = if (on) marks or mask else marks and mask.inv() }
-
-    /** Its number in the [FurnitureList], or -1. */
-    var number = -1
 
     var state = 0; private set
     /** The picture that has four directions, or -1 when the animation has none. */
@@ -184,18 +181,22 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         }
         state = to
         age = 0
+        if (type == DISPLAY) keep()
     }
 
     // things that happen to it
 
+    private fun keep() { if (number != -1) scene.keep(this) }
     fun breakDown() {
         mark(BROKEN, true)
         if (of.kind == SWITCHED || of.kind == PLAYING) switch(false)
+        keep()
         makeLayer(1).play(107, true, true)
+        scene.keeper?.spoilt(this, true)
     }
-    fun repair() { mark(BROKEN, false); layer(1)?.stop() }
-    fun getDirty() { mark(DIRTY, true); makeLayer(1).play(116, true, true) }
-    fun clean() { mark(DIRTY, false); layer(1)?.stop() }
+    fun repair() { mark(BROKEN, false); keep(); layer(1)?.stop() }
+    fun getDirty() { mark(DIRTY, true); keep(); makeLayer(1).play(116, true, true); scene.keeper?.spoilt(this, false) }
+    fun clean() { mark(DIRTY, false); keep(); layer(1)?.stop() }
     /** Using it wears it out. */
     fun wearOut(by: Int) {
         if (!scene.home) return
@@ -205,6 +206,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
             if (has(ObjectType.BREAKS)) breakDown() else getDirty()
             scene.troubled(this)
         }
+        keep()
     }
     fun switch(on: Boolean) {
         val kind = of.kind
@@ -213,11 +215,15 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         mark(ON, on)
         wearOut(15)
     }
-    fun chooseMusic(first: Boolean) { mark(MUSIC_1, first); mark(MUSIC_2, !first) }
+    fun chooseMusic(first: Boolean) { mark(MUSIC_1, first); mark(MUSIC_2, !first); keep() }
+    /** Flies around somebody. */
+    fun smell(yes: Boolean) { mark(SMELLS, yes); if (scene.town) return; trail = if (yes) 118 else -1; if (yes) makeLayer(1).play(115, true, true) else layer(1)?.stop() }
+    internal fun noSign() { layer(1)?.stop() }
     /** The second picture of the type while somebody is busy with it. */
     fun busy(yes: Boolean) = show(if (yes) 1 else 0)
     /** The same, but it ends by itself. */
     fun busyFor(ms: Int) { timer = ms; show(1) }
+    val timed get() = timer != -1
     fun startSteam() { if (state == 0 || state == 3) change(2) }
     fun endSteam() { if (state == 1 || state == 2) change(3) }
 
@@ -240,6 +246,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         state = 2; mark(LOOPED, false)
         play(if (shortPlants) 450 else 451)
         if (shortPlants) { makeLayer(1).play(446, false, true); trail = crop(false) }
+        keep()
     }
     /** Watering and feeding: the plants grow, tall ones in two steps. */
     fun tend() {
@@ -249,6 +256,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
             shortPlants -> { state = 1; play(450); makeLayer(1).play(446, false, true); trail = crop(true) }
             else -> { state = 3; play(452) }
         }
+        keep()
     }
     /** Returns how many were gathered. */
     fun gather(): Int {
@@ -256,9 +264,10 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         mark(RICH, false)
         if (shortPlants) uproot() else change(3)
         clear()
+        keep()
         return many
     }
-    fun uproot() { become(EMPTY_PLOT); state = 0; clear(); mark(LOOPED, false); play(449) }
+    fun uproot() { become(EMPTY_PLOT); state = 0; clear(); mark(LOOPED, false); play(449); keep() }
     /** For the plot: nothing grows, or something does and all of it is up. */
     val plotEmpty get() = if (of.kind == PLOT) !player.playing && layer(1)?.playing != true && state != 1 else state == 0
     val plotRipe get() = !(of.kind == PLOT && (player.playing || layer(1)?.playing == true)) && state == 1
@@ -310,7 +319,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         if (over != null && over.playing) {
             source = over; first = 0
             if (graphics.points(player.animation, player.frame) > 1) graphics.point(player.animation, player.frame, 1).let { dx = it[0]; dy = it[1] }
-            else if (marked(SLEEPING)) dy = -30
+            else if (marked(SMELLS)) dy = -30
         }
         val points = graphics.points(source.animation, source.frame)
         if (points <= first) return
@@ -351,7 +360,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         private val SWITCH_THEMSELVES_OFF = intArrayOf(120, 127, 151, 149, 136, 134, 142, 164, 163)
         /** Marks. This one: goes on as usual when the game is speeded up. */
         const val REAL_TIME = 1
-        const val ON = 64; const val LOOPED = 128; const val BROKEN = 256; const val DIRTY = 512; const val SLEEPING = 1024
+        const val ON = 64; const val LOOPED = 128; const val BROKEN = 256; const val DIRTY = 512; const val SMELLS = 1024
         /** Is being moved and not seen. */
         const val LIFTED = 8192
         const val QUICK = 2048; const val SLOW = 4096; const val MUSIC_1 = 0x4000; const val MUSIC_2 = 0x8000

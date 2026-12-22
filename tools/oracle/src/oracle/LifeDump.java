@@ -12,24 +12,24 @@ import sims3.GameState;
 class LifeDump {
     static final Class<?> I = int.class, V = void.class, B = boolean.class;
     private final Class<?> J, Bs = byte[].class, Ss = short[].class, Is = int[].class;
-    private final Object j;
+    final Object j;
     private final PrintWriter w;
     private final Random r = new Random(77);
     private final Field random, windowOpen, real, place, map, seen, ever, inspired, allReached, posture;
     private final Object body;
 
     private final Map<String, Field> fields = new HashMap<>();
-    private Field f(String name, Class<?> t) { return fields.computeIfAbsent(name + t.getName(), k -> GameState.field(J, name, t)); }
-    private Object v(String name, Class<?> t) { return GameState.get(f(name, t), j); }
+    Field f(String name, Class<?> t) { return fields.computeIfAbsent(name + t.getName(), k -> GameState.field(J, name, t)); }
+    Object v(String name, Class<?> t) { return GameState.get(f(name, t), j); }
     private int i(String name) { return (Integer) v(name, I); }
-    private byte[] b(String name) { return (byte[]) v(name, Bs); }
-    private Object call(String name, Class<?> result, Object... a) throws Exception {
+    byte[] b(String name) { return (byte[]) v(name, Bs); }
+    Object call(String name, Class<?> result, Object... a) throws Exception {
         Class<?>[] t = new Class<?>[a.length];
         for (int k = 0; k < t.length; k++) t[k] = a[k] instanceof Integer ? I : B;
         try { return GameState.method(J, name, result, t).invoke(j, a); } catch (InvocationTargetException e) { throw new IllegalStateException(name + Arrays.toString(a), e.getCause()); }
     }
 
-    private LifeDump(GameState s, PrintWriter w) throws Exception {
+    LifeDump(GameState s, PrintWriter w) throws Exception {
         J = s.j; j = s.player(); this.w = w;
         random = GameState.field(s.x, "f", long.class); windowOpen = GameState.field(s.p, "c", I); real = GameState.field(s.p, "E", I);
         place = GameState.field(s.p, "a", byte.class); map = GameState.field(s.u, "e", I);
@@ -45,8 +45,12 @@ class LifeDump {
     private int size(String name, Class<?> t) { return Array.getLength(v(name, t)); }
 
     private void state(String event, Object result) throws Exception {
-        StringBuilder o = new StringBuilder(event).append(" = ").append(result instanceof Boolean q ? (q ? 1 : 0) : result == null ? "-" : result).append(" [").append(News.told).append("]");
-        News.told.setLength(0);
+        String told = News.told.toString(); News.told.setLength(0);
+        w.println(event + " = " + (result instanceof Boolean q ? (q ? 1 : 0) + "" : result == null ? "-" : result) + " [" + told + "]" + print());
+    }
+    /** All that the player has. */
+    String print() throws Exception {
+        StringBuilder o = new StringBuilder();
         for (String k : new String[] {"v", "u", "m", "w", "a", "b", "c", "d", "e", "f", "g", "n", "x", "y", "z", "j", "B", "A", "C", "D", "E"}) o.append(' ').append(i(k));
         o.append(' ').append(v("a", byte.class)).append(' ').append(v("a", short.class)).append(' ').append(v("b", short.class)).append(' ').append(v("b", byte.class)).append(' ').append(v("d", B)).append(' ').append(v("e", B));
         o.append(' ').append(allReached.get(null)).append(' ').append(inspired.get(null)).append(' ').append(seen.get(null)).append(' ').append(ever.get(null));
@@ -60,23 +64,27 @@ class LifeDump {
         for (Object[] a : new Object[][] {(int[][]) v("g", int[][].class), tail((int[][]) v("h", int[][].class)), tail((int[][]) v("i", int[][].class)), tail((byte[][]) v("r", byte[][].class))}) o.append(' ').append(Arrays.deepHashCode(a));
         long kept = 0; short[] keys = (short[]) v("U", Ss); int[] values = (int[]) v("t", Is), times = (int[]) v("u", Is);
         for (int k = 0; k < 100; k++) if (keys[k] != -1) kept += (keys[k] * 31L + values[k]) * 31 + times[k];
-        w.println(o.append(' ').append(kept).append(' ').append(random.getLong(null)));
+        return o.append(' ').append(kept).append(' ').append(random.getLong(null)).toString();
     }
     private static Object[] tail(Object[] a) { return Arrays.copyOfRange(a, 1, a.length); }
 
-    private void life(int number) throws Exception {
-        long seed = 500 + number * 991L; int character = number % 4;
+    /** A new life. */
+    void fresh(long seed) throws Exception {
         random.set(null, seed);
         for (String k : new String[] {"u", "m", "n"}) f(k, I).set(j, 0);
         for (int[] a : (int[][]) v("i", int[][].class)) if (a != null) Arrays.fill(a, 0);
         f("d", B).set(j, false); f("j", I).set(j, 479); f("B", I).set(j, 0);
         allReached.set(null, false); inspired.set(null, false); seen.set(null, 0L); ever.set(null, 0L); posture.set(body, 0); windowOpen.set(null, 4); real.set(null, 0);
         place.set(null, (byte) 0); map.set(null, 0);
+        call("h", V);
+    }
+    private void life(int number) throws Exception {
+        long seed = 500 + number * 991L; int character = number % 4;
+        fresh(seed);
         // in some lives all wishes of others have come true before
         long before = 0; short[] masks = (short[]) v("u", Ss); int own = ((short[]) v("s", Ss))[character];
         if (number % 5 == 4) for (int k = 0; k < masks.length; k++) if ((masks[k] & own) == 0) before |= 1L << k;
         ever.set(null, before);
-        call("h", V);
         state("life " + number + " " + seed + " " + before, null);
         f("h", I).set(j, character);
         call("f", V); state("begin " + character, null);
@@ -135,7 +143,8 @@ class LifeDump {
         }
     }
 
-    static void write(GameState s, Path out, Object graphics, Image screen) throws Exception {
+    /** What the rules need of the loading. */
+    static void prepare(GameState s) throws Exception {
         for (int k = 0; k < 3; k++) GameState.method(s.u, "h", V, I).invoke(null, k);
         Class<?> n = Class.forName("n"), b = Class.forName("b");
         GameState.method(n, "a", B, I).invoke(null, 0); GameState.method(n, "a", I, I).invoke(null, 1);
@@ -144,6 +153,9 @@ class LifeDump {
         Object[] names = (Object[]) GameState.get(GameState.field(s.x, "a", b.arrayType()), null); Arrays.fill(names, latin.newInstance("Zed"));
         Constructor<?> room = b.getDeclaredConstructor(I); room.setAccessible(true);
         for (String k : new String[] {"b", "c"}) { Object[] buffers = (Object[]) Array.newInstance(b, 25); for (int i = 0; i < 25; i++) buffers[i] = room.newInstance(1500); GameState.field(s.x, k, b.arrayType()).set(null, buffers); }
+    }
+    static void write(GameState s, Path out, Object graphics, Image screen) throws Exception {
+        prepare(s);
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out.resolve("life.txt"), StandardCharsets.UTF_8))) {
             LifeDump d = new LifeDump(s, w);
             for (int k = 0; k < 24; k++) d.life(k);

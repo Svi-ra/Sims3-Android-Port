@@ -1,5 +1,7 @@
 package port.sims3.core
 
+import kotlin.math.abs
+
 /**
  * A type of object. [animation] is shown at once, or, when it is absent, the first of [states], which have a picture for every direction.
  * [width] and [depth] are cells for direction 0.
@@ -9,6 +11,10 @@ class ObjectType(
     val width: Int, val depth: Int, val animation: Int, val states: IntArray,
     /** Cells from which people use it, x and y in turn, from the cell of the object, for direction 0. */
     val spots: IntArray = IntArray(0),
+    /** Bits of the needs and wishes for which people look for such a thing by themselves. */
+    val uses: Int = 0,
+    /** Actions that can be done with it. */
+    val actions: IntArray = IntArray(0),
 ) {
     fun has(flag: Int) = flags and flag != 0
     val spotCount get() = spots.size / 2
@@ -58,6 +64,14 @@ class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray
     fun person(figure: Int, pose: Int, over: Boolean): Int { val p = poses[figure]; val i = pose * 2 + if (over) 1 else 0; return if (i < p.size) p[i] else if (over) 0 else p[0] }
 }
 
+/** Remembers the state of numbered things while the player is somewhere else, see [SceneObject.toSave]. */
+interface Keeper {
+    fun load(type: Int, number: Int): Int
+    fun save(o: SceneObject)
+    /** Something has got broken or dirty. */
+    fun spoilt(o: SceneObject, broken: Boolean) {}
+}
+
 /** A place with its objects. The view is a rectangle of the screen; the camera gives the point of the map in its middle. */
 class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, internal val random: Random, val grid: Grid, val layers: List<TileMap>, private val indoors: Boolean, val town: Boolean = false) {
     /** In the order they were put down. */
@@ -69,18 +83,22 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     var home = false
     /** Off while the time runs fast. */
     var wearing = true
+    var hero: Walker? = null
     /** Nothing breaks while the player is in the middle of something. */
     var playerBusy = false
+        get() = hero?.let { it.activity != Walker.REST && it.activity != Walker.WALKING } ?: field
+    var keeper: Keeper? = null
+    internal fun keep(o: SceneObject) { keeper?.save(o) }
     /** Something has just broken or got dirty. */
     var troubled: (SceneObject) -> Unit = {}
     /** Writes the money of floating numbers, the middle of its top is given. */
     var drawAmount: (Frame, Int, Int, Int) -> Unit = { _, _, _, _ -> }
 
     /** Returns null for types that only exist in other kinds of places. [saved] is [SceneObject.toSave] of the last visit. */
-    fun put(type: Int, x: Int, y: Int, direction: Int, saved: Int = 0): SceneObject? {
+    fun put(type: Int, x: Int, y: Int, direction: Int, saved: Int = 0, number: Int = -1): SceneObject? {
         val of = types[type]
         if (!of.has(ObjectType.VISIBLE) && !(indoors && (type == 2 || type == 3))) return null
-        val o = SceneObject(type, x, y, direction, this, saved)
+        val o = SceneObject(type, x, y, direction, this, if (number != -1) keeper?.load(type, number) ?: saved else saved, number)
         o.settle()
         if (of.kind == ObjectType.KIND_FENCE) o.depth(-3)
         objects += o
@@ -97,13 +115,24 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         for (i in all.indices) all[(start + i) % all.size].let { if (it.of.kind == kind) return it }
         return null
     }
+    /** By chance too, one that people use for [use], in order and with nobody at it. */
+    fun useful(use: Int): SceneObject? {
+        val all = arranged(); val start = random.range(0, all.size - 1)
+        for (i in all.indices) all[(start + i) % all.size].let { if (it.of.uses and use != 0 && !it.marked(SceneObject.BROKEN or SceneObject.DIRTY) && it.unused) return it }
+        return null
+    }
+    /**
+     * One of a kind. The original looks for the nearest to a cell, but compares numbers of cells with coordinates,
+     * so it always finds the one nearest to the middle of the map.
+     */
+    fun nearest(kind: Int, cellX: Int, cellY: Int) = arranged().filter { it.of.kind == kind }.minByOrNull { abs(cellX - it.x) + abs(cellY - it.y) }
     fun somethingAt(x: Int, y: Int, kind: Int) = objects.any { it.of.kind == kind && Grid.cell(it.x) == Grid.cell(x) && Grid.cell(it.y) == Grid.cell(y) }
-    fun putInCell(type: Int, x: Int, y: Int, direction: Int) = put(type, Grid.middle(x), Grid.middle(y), direction)
+    fun putInCell(type: Int, x: Int, y: Int, direction: Int, number: Int = -1) = put(type, Grid.middle(x), Grid.middle(y), direction, number = number)
     /** Takes it away, its cells stay as they are. */
     fun forget(o: SceneObject) { objects -= o; changed = true }
     fun puff(x: Int, y: Int, animation: Int, height: Int) = put(5, x, y, 3)?.puff(animation, height)
     fun showAmount(x: Int, y: Int, money: Int) = put(6, x, y, 3)?.showAmount(money)
-    fun advance(ms: Int, real: Int = ms) { for (o in objects.toTypedArray()) if (!o.gone) o.advance(ms, real) }
+    fun advance(ms: Int, real: Int = ms) { for (o in arranged()) if (!o.gone) o.advance(ms, real) }
 
     /**
      * Neighbours are swapped until nothing changes. The rule is not a strict order, so the result depends on where the sorting starts:
@@ -149,15 +178,16 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
      * [furniture] is what stands in the house now, at first that of the plan.
      * [resolve] tells which type is shown for one of the list, or -1: some are bought step by step.
      */
-    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, furniture: FurnitureList = FurnitureList(plan.furniture), resolve: (Int) -> Int = { it }): Scene {
+    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, furniture: FurnitureList = FurnitureList(plan.furniture), keeper: Keeper? = null, home: Boolean = false, resolve: (Int) -> Int = { it }): Scene {
         val builder = HouseBuilder(styles, random)
         builder.build(plan)
         val scene = Scene(graphics, types, random, builder.grid,
             listOf(TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.ground, groundTiles), TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.walls, wallTiles)), false)
+        scene.keeper = keeper; scene.home = home
         var garden: Furniture? = null
         furniture.each { i, f ->
             val type = resolve(f.type)
-            if (type != -1) scene.putInCell(type, f.x, f.y, f.direction)?.number = i
+            if (type != -1) scene.putInCell(type, f.x, f.y, f.direction, i)
             if (garden == null && types[f.type].kind == ObjectType.KIND_PLOT) garden = f
         }
         garden?.let { builder.garden(it.x, it.y) }
@@ -167,7 +197,7 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
     }
 
     /** A district or the street. */
-    fun district(place: Place): Scene {
+    fun district(place: Place, keeper: Keeper? = null): Scene {
         val map = place.ground; val grid = Grid()
         for (column in 0 until map.columns) for (row in 0 until map.rows) {
             val solid = styles.has(34, map.tiles[column + row * map.columns].toInt())
@@ -175,7 +205,7 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
             val x = (if (!solid && column == map.columns - 1) column + 1 else column) shl 20
             grid.mark(Grid.cell(Ground.x(x, row shl 19)), Grid.cell(Ground.y(x, row shl 19)), Grid.ALL, Grid.BLOCKED)
         }
-        return Scene(graphics, types, random, grid, listOf(map), true).also { fill(it, place, true) }
+        return Scene(graphics, types, random, grid, listOf(map), true).also { it.keeper = keeper; fill(it, place, true) }
     }
 
     fun town(place: Place): Scene {
@@ -199,11 +229,11 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
     }
 
     private fun fill(scene: Scene, place: Place, toCells: Boolean) {
-        fun put(type: Int, p: Placed): SceneObject? {
+        fun put(type: Int, p: Placed, number: Int = -1): SceneObject? {
             val x = Ground.x(p.x shl 16, p.y shl 16); val y = Ground.y(p.x shl 16, p.y shl 16)
-            return if (toCells) scene.putInCell(type, Grid.cell(x), Grid.cell(y), 0) else scene.put(type, x, y, 0)
+            return if (toCells) scene.putInCell(type, Grid.cell(x), Grid.cell(y), 0, number) else scene.put(type, x, y, 0, number = number)
         }
-        for (p in place.objects) put(p.id, p)
+        for ((i, p) in place.objects.withIndex()) put(p.id, p, if (p.id == 65) i else -1)
         for (p in place.decorations) {
             val o = put(ObjectType.DECORATION, p)!!
             o.play(p.id)

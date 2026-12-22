@@ -22,6 +22,7 @@ class ThingDump {
         GameState.field(s.p, "a", rc).set(null, somebody);
         Field busy = GameState.field(rc, "c", I), fast = GameState.field(s.p, "I", I), real = GameState.field(s.p, "E", I), random = GameState.field(s.x, "f", long.class), place = GameState.field(s.y, "c", I);
         Field changed = GameState.field(s.p, "n", B), cameraX = GameState.field(s.y, "a", I), cameraY = GameState.field(s.y, "b", I);
+        Method list = GameState.method(s.p, "a", Array.newInstance(s.a, 0).getClass());
         Method put = GameState.method(s.p, "a", s.a, I, I, I, I, I), save = GameState.method(s.a, "F", V), keep = GameState.method(s.j, "b", V, I, I, I), kept = GameState.method(s.j, "o", I, I, I);
         Method advance = GameState.method(s.a, "d", V, I), draw = GameState.method(s.a, "C", V), left = GameState.method(s.y, "a", I), top = GameState.method(s.y, "b", I);
         Method mapX = GameState.method(s.y, "a", I, I, I), mapY = GameState.method(s.y, "b", I, I, I);
@@ -92,7 +93,7 @@ class ThingDump {
                             fast.set(null, stop ? 1 : 0); busy.set(somebody, doing);
                             int ms = r.nextInt(6) == 0 && type != 6 ? r.nextInt(5000) : r.nextInt(160), slow = r.nextInt(160);
                             real.set(null, slow);
-                            for (Object q : all.toArray()) advance.invoke(q, ms);
+                            for (Object q : ((Object[]) list.invoke(null)).clone()) advance.invoke(q, ms);
                             event = "time " + ms + " " + slow + " " + !stop + " " + (doing == 4);
                         }
                         save.invoke(o);

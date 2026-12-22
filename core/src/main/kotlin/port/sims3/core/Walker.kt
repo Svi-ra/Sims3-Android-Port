@@ -15,10 +15,35 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     interface Life {
         /** Does a step that the body cannot do. It has to end with [Walker.next] or [Walker.fail]. */
         fun step(who: Walker, step: Int, task: Task)
-        /** The task is over, [failed] if something was in the way. */
-        fun ended(who: Walker, task: Task, failed: Boolean) {}
+        /** The task is over, [failed] if something was in the way. [target] is the last one. */
+        fun ended(who: Walker, task: Task, target: SceneObject?, failed: Boolean) {}
         /** Called all the time while the person has nothing to do. */
         fun idle(who: Walker, ms: Int) {}
+        /** The step is over; [cut]: before its time. It can be told more than once. */
+        fun end(who: Walker, step: Int, task: Task, cut: Boolean) {}
+        /** The person gives up the task. */
+        fun givesUp(who: Walker) {}
+        /** This thing cannot be used now. */
+        fun refuses(who: Walker, thing: SceneObject) = false
+        /** The task could not be done; not called when the person was only stopped. */
+        fun failed(who: Walker, step: Int, task: Task) {}
+        /** What is shown over the head while the person says or does something, -1 is nothing. Null: there is nothing to do. */
+        fun speak(who: Walker, step: Int, task: Task): Int? = -1
+        /** Returns false if the person must not go there now and does something else. */
+        fun mayGo(who: Walker, x: Int, y: Int) = true
+        /** The person has opened the door from the street. */
+        fun cameIn(who: Walker, door: SceneObject) {}
+        /** Begins to change the posture to this one. */
+        fun moves(who: Walker, posture: Int) {}
+        /** While being busy: a new frame is shown. */
+        fun frame(who: Walker, frame: Int) {}
+        /** What the person waits for has come. */
+        fun enough(who: Walker) = false
+        fun busy(who: Walker) {}
+        /** The time of being busy or hidden has run out, and the next step has begun. */
+        fun wasBusy(who: Walker) {}
+        /** The clock of the game, in minutes. */
+        val now: Int get() = 0
     }
     var life: Life? = null
     /** Sheets with the colours of this person; until they are ready, nobody is seen. */
@@ -40,15 +65,19 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     var since = 0; private set
     private var facing: Int? = null
     var drives = false
+    /** What to do when the present task lets go: action, target and numbers. */
+    var later: Task? = null
 
     // the task
 
     var task = NOTHING; private set
+    /** Number of the step in the task. */
     private var place = 0
     var step = 0; private set
     /** The target can change while the task goes on. */
     var target: SceneObject? = null
-    private var failed = false
+    /** Something was in the way; stays until the end of a task, even when another one has begun meanwhile. */
+    private val failed get() = marked(FAILED)
     /** What the person has reserved, and which of its spots. */
     var reserved: SceneObject? = null; private set
     var spot = -1; private set
@@ -70,7 +99,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     }
 
     /** Some numbers mean any of several alike pictures. */
-    private fun setPose(number: Int) {
+    internal fun setPose(number: Int) {
         var n = number
         if (n < 0) {
             val front = direction < 2
@@ -152,6 +181,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         posture = to
         mark(LOOPED, false)
         setPose(pose)
+        life?.moves(this, to)
     }
     /** Gets up from a chair at a table: it is pushed back and the person comes to the side of it that is free. */
     private fun leaveTable(chair: SceneObject) {
@@ -168,8 +198,8 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     // tasks
 
     fun begin(task: Task) {
-        if (step != 0) end(step)
-        failed = false; mark(HURRIED or 0x40000, false)
+        if (step != 0) end(step, true)
+        mark(HURRIED or 0x40000, false)
         this.task = task; target = task.target
         if (target != null) reserve(target)
         place = 0
@@ -177,34 +207,37 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     }
     /** Goes on with the next step. */
     fun next() {
-        end(step)
+        end(step, false)
         if (place < task.steps.size - 1) { place++; run(task.steps[place]) } else finish()
     }
-    private fun finish() {
-        val done = task; val failed = failed
-        mark(4 or 8, false)
+    /** The task is done, whatever steps are left. */
+    fun finish() {
+        val done = task; val at = target; val failed = failed
+        mark(FAILED or 8, false)
         begin(NOTHING)
-        life?.ended(this, done, failed)
+        life?.ended(this, done, at, failed)
     }
-    /** Something is in the way of the task. */
-    fun fail() {
-        failed = true; mark(4, true)
+    /** Something is in the way of the task. [quiet]: the player need not be told. */
+    fun fail(quiet: Boolean = false) {
+        if (task.action == ACCIDENT) return
+        life?.givesUp(this)
+        mark(FAILED, true)
         when (step) {
-            WALK -> finish()
-            SAY, SAY_MORE, SAY_ONCE -> finish()
             16, 17, 18, 19 -> next()
-            else -> if (step in GIVEN_UP) finish()
+            in CUT -> { end(step, true); finish() }
+            in GIVEN_UP -> { if (!quiet) life?.failed(this, step, task); finish() }
         }
     }
     /** Somebody or something wants the person to stop: the task fails as soon as the body can. */
-    fun interrupt() { if (!marked(HURRIED)) { mark(HURRIED, true); fail() } }
-    private fun end(step: Int) {
+    fun interrupt() { if (!marked(HURRIED)) { mark(HURRIED, true); fail(true) } }
+    private fun end(step: Int, cut: Boolean) {
+        life?.end(this, step, task, cut)
         if (step == SAY || step == SAY_MORE || step == SAY_ONCE) { item = -1; ends = NEVER; left = -1; sign = -1; signFades = false }
     }
 
     private fun run(step: Int) {
         perform(step)
-        if (marked(HURRIED)) fail()
+        if (marked(HURRIED)) fail(true)
     }
     private fun perform(step: Int) {
         this.step = step
@@ -213,12 +246,17 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
             0 -> if (posture == 7 || posture == 6) { place--; run(STAND) } else activity(REST)
             WALK -> walk(at, task.p, task.q)
             2, 3 -> {
+                if (at != null && life?.refuses(this, at) == true) { fail(true); return finish() }
                 if (at != null) face(at) else face(task.p - x, task.q - y)
                 if (step == 3) turn(direction + 2 and 3)
                 next()
             }
             4 -> { turn(at!!.direction); next() }
-            SAY, SAY_MORE, SAY_ONCE -> beBusy(-1, if (step == SAY_ONCE) -1 else 2000, if (task.p != 0) SIGNS[task.p and 15] else -1, task.p != 0)
+            SAY, SAY_MORE, SAY_ONCE -> {
+                val sign = (life ?: Alone).speak(this, step, task)
+                val said = task.p != 0 && task.action !in P_IS_NO_SIGN
+                if (sign == null) next() else beBusy(-1, if (task.action == 17) 5000 else if (step == SAY_ONCE) -1 else 2000, if (said) SIGNS[task.p and 15] else sign, said)
+            }
             WAIT_FOR_SPOT -> activity(WAITING)
             in STAND..37 -> {
                 var s = step
@@ -235,8 +273,12 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         item = pose; left = ms; ends = if (ms >= 0) IN_TIME else NEVER; this.sign = sign; signFades = fades
         activity(BUSY)
     }
+    /** The same until a minute of the game. */
+    fun beBusyUntil(pose: Int, minute: Int) { beBusy(pose, minute); ends = AT_MINUTE }
     /** Is not seen for a while, e.g. behind the door of the bathroom. */
-    fun hide(ms: Int) { left = ms; activity(HIDDEN) }
+    fun hide(ms: Int) { left = ms; ends = IN_TIME; activity(HIDDEN) }
+    /** For as long as was left of the last thing, or until [next]. */
+    fun hide() = activity(HIDDEN)
     fun vanish() = activity(GONE)
 
     /** Takes a spot of the object instead of the one held now; null only gives that one back. */
@@ -264,6 +306,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         }
         gx = Grid.middle(Grid.cell(gx)); gy = Grid.middle(Grid.cell(gy))
         if ((gx != x || gy != y) && posture != STANDING) { place--; return run(STAND) }
+        if (life?.mayGo(this, gx, gy) == false) return
         val people = if (scene.town) emptyList() else scene.people.filter { it !== this }.take(10)
         val manner = if (scene.town) { if (drives) PathFinder.DRIVE else PathFinder.WALK_IN_TOWN } else PathFinder.STRAIGHT or if (scene.people.size > 1) PathFinder.AVOID_PEOPLE else 0
         way = scene.paths.find(x, y, gx, gy, manner, IntArray(people.size * 2) { val p = people[it / 2]; Grid.cell(if (it and 1 == 0) p.x else p.y) })
@@ -304,10 +347,10 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         face(dx, dy)
         move(nx, ny)
         if (!scene.town && before and Grid.WAY == 0 && grid[Grid.cell(nx), Grid.cell(ny)] and Grid.WAY != 0)
-            scene.any(ObjectType.KIND_DOOR)?.let { if (!it.marked(ON)) it.change(1) }
+            scene.any(ObjectType.KIND_DOOR)?.let { if (!it.marked(ON)) { it.change(1); life?.cameIn(this, it) } }
         animate(ms)
         if (nx != goalX || ny != goalY) return
-        if (!unused && type != 0) return fail()
+        if (!unused && type != 0) return fail(true)
         val at = target
         if (at != null && (at.x != targetX || at.y != targetY)) return walk(at, 0, 0)
         val rest = if (way.isEmpty()) 0 else way.size / 2 - passed
@@ -337,15 +380,19 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
             }
             WALKING -> goOn(ms)
             BUSY -> {
-                animate(ms); makeLayer(2).advance(ms)
-                val over = if (ends == IN_TIME) { left -= ms; left <= 0 } else !player.playing
-                if (over) { item = -1; left = -1; ends = IN_TIME; next() }
+                val frame = player.frame
+                animate(ms)
+                if (player.frame != frame) life?.frame(this, player.frame)
+                makeLayer(2).advance(ms)
+                val over = when (ends) { IN_TIME -> { left -= ms; left <= 0 }; AT_MINUTE -> left <= life!!.now; else -> !player.playing }
+                if (life?.enough(this) == true) next()
+                if (over) { item = -1; left = -1; ends = IN_TIME; next(); life?.wasBusy(this) } else life?.busy(this)
             }
             WAITING -> {
                 animate(ms)
                 if (since > 4000) fail() else if (reserve(target)) run(WALK)
             }
-            HIDDEN -> if (left > 0) { left -= ms; if (left <= 0) next() }
+            HIDDEN -> if (task.action == WORK) {} else if (ends == AT_MINUTE) { if (left <= life!!.now) next() } else if (left > 0) { left -= ms; if (left <= 0) { next(); life?.wasBusy(this) } }
             10 -> if (since > 500) next()
             else -> animate(ms)
         }
@@ -398,10 +445,18 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         const val STANDING = 0; const val SITTING = 1; const val LYING = 2; const val ASLEEP = 4
         /** Steps. */
         const val WALK = 1; const val SAY = 5; const val SAY_MORE = 6; const val SAY_ONCE = 7; const val WAIT_FOR_SPOT = 9; const val STAND = 29
-        private val GIVEN_UP = intArrayOf(8, 9, 11, 13, 14, 15, 20, 21, 22, 23, 24, 27, 47, 48, 12, 43, 44, 38, 39, 40)
-        private const val NEVER = 0; private const val IN_TIME = 1
+        private val CUT = intArrayOf(5, 6, 7, 8, 9, 11, 13, 14, 15, 20, 21, 22, 24, 27, 47, 48)
+        private val GIVEN_UP = intArrayOf(1, 12, 23, 38, 39, 40, 43, 44)
+        /** Nothing can stop this action. */
+        const val ACCIDENT = 4
+        /** Lasts until the time has been skipped. */
+        const val WORK = 183
+        /** For these actions the first number of the task is what to plant or whom to call. */
+        private val P_IS_NO_SIGN = intArrayOf(119, 143, 144)
+        private val Alone = object : Life { override fun step(who: Walker, step: Int, task: Task) = who.next() }
+        private const val NEVER = 0; private const val IN_TIME = 1; private const val AT_MINUTE = 2
         private const val TABLE_CHAIR = 6; private const val SHADOW = 109; private const val IN_STEAM = 45
-        private const val PUSH = 0x30000; private const val PUSHED = 0x20000; private const val HURRIED = 2
+        private const val PUSH = 0x30000; private const val PUSHED = 0x20000; private const val HURRIED = 2; private const val FAILED = 4
         private val STEP_X = intArrayOf(1, 0, -1, 0); private val STEP_Y = intArrayOf(0, 1, 0, -1)
         /** Pictures of what people talk about, and when each fits. */
         val TOPICS = intArrayOf(2, 5, 5, 9, 10, 1, 11, 289, 13, 321, 15, 1, 16, 289, 18, 257, 19, 261, 20, 257, 21, 257, 22, 1, 23, 513, 24, 257, 25, 257, 27, 257, 28, 305, 29, 1073, 30, 257, 359, 2)

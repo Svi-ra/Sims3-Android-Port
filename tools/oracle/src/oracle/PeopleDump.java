@@ -19,6 +19,7 @@ class PeopleDump {
         Field spot = GameState.field(rc, "v", I), reserved = GameState.field(rc, "c", s.a), seat = GameState.field(rc, "a", s.a), action = GameState.field(rc, "d", I), sheets = GameState.field(rc, "b", I), since = GameState.field(rc, "l", I);
         Field layers = GameState.field(s.a, "a", Array.newInstance(z, 0).getClass()), type = GameState.field(s.a, "b", I);
         Field[] layer = {GameState.field(z, "a", I), GameState.field(z, "b", I), GameState.field(z, "c", I), GameState.field(z, "d", I)};
+        Method list = GameState.method(s.p, "a", Array.newInstance(s.a, 0).getClass());
         Method put = GameState.method(s.p, "a", s.a, I, I, I, I, I), begin = GameState.method(rc, "a", V, I, s.a, I, I), stop = GameState.method(rc, "F", V), advance = GameState.method(s.a, "d", V, I), draw = GameState.method(s.y, "e", V);
         Method free = GameState.method(s.y, "b", B, I, I), spots = GameState.method(s.y, "f", I, I), drives = GameState.method(rc, "p", B), mark = GameState.method(s.a, "a", V, I), unmark = GameState.method(s.a, "b", V, I);
         byte[][] steps = (byte[][]) GameState.get(GameState.field(s.j, "a", byte[][].class), player); int[] flags = (int[]) GameState.get(GameState.field(s.j, "a", int[].class), player); short[] poses = (short[]) GameState.get(GameState.field(s.j, "f", short[].class), player);
@@ -90,7 +91,7 @@ class PeopleDump {
                     else if (chance == 2) { int v = r.nextBoolean() ? 2048 : 4096; unmark.invoke(o, 6144); if (r.nextBoolean()) mark.invoke(o, v); event = "marks " + who + " " + shown[10].get(o); }
                     else {
                         int ms = r.nextInt(5) == 0 ? r.nextInt(900) : 20 + r.nextInt(140);
-                        for (Object q : all.toArray()) if (all.contains(q)) advance.invoke(q, ms);
+                        for (Object q : ((Object[]) list.invoke(null)).clone()) if (all.contains(q)) advance.invoke(q, ms);
                         event = "time " + ms;
                     }
                     StringBuilder b = new StringBuilder(event + " =");

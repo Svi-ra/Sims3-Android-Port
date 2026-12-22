@@ -35,7 +35,7 @@ class Trait(val name: Int, val opposite: Int)
 /** Turns into another one when the scale passes the limit. */
 class Turn(val to: Int, val scale: Int, val limit: Int)
 class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>) {
-    companion object { const val LIKES = 1; const val ENEMY = 2; const val LOVER = 8; const val FRIEND = 16 }
+    companion object { const val LIKES = 1; const val ENEMY = 2; const val LOVER = 8; const val FRIEND = 16; const val CLOSE = 32 }
 }
 class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, val group: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
 
@@ -43,7 +43,9 @@ class Person(val name: Int, val character: Int, val look: Look, val home: Int, v
 class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,
     val friendship: Int, val love: Int, val newTalkMood: Int, val talkMoodBy: Int, val reply: Int)
 class Action(val name: Int, val label: Int, val flags: Int, /** of the body, for steps that have none of their own */ val pose: Int, val outcomes: List<Outcome>, val steps: IntArray) {
-    companion object { /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
+    companion object { /** Another action can begin at any time. */ const val CAN_BE_LEFT = 2
+        /** Others may mind when it is done before them. */ const val PRIVATE = 0x100000
+        /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
 }
 
 class Ending(val effect: Int, val text: Int)

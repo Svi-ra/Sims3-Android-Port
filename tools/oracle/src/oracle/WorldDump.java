@@ -34,6 +34,7 @@ class WorldDump {
         int[] px = screen.pixels();
         Random r = new Random(11);
 
+        if ("deeds".equals(System.getenv("CORE_PART"))) { DeedDump.write(s, out, all); return; }
         if ("people".equals(System.getenv("CORE_PART"))) { FurnishDump.write(s, out, screen, all); PeopleDump.write(s, out, screen, all); return; }
 
         try (PrintWriter w = new PrintWriter(out.resolve("scenes.txt").toFile())) {

@@ -11,13 +11,13 @@ fun readWorld(archive: Archive): World {
     fun code() = codes[r.i16()]
     val types = Array(r.i16()) {
         val kind = r.i8(); val name = code(); code()
-        val flags = r.i32(); code()
+        val flags = r.i32(); val uses = maxOf(code(), 0)
         val price = r.i16(); val resale = r.i16()
         val width = r.i8(); val depth = r.i8(); val animation = code()
         val states = IntArray(r.i8()) { r.i16() }
         val spots = IntArray(r.i8() * 2) { r.i8() }
-        repeat(r.i8()) { code() }
-        ObjectType(kind, name, flags, price, resale, width, depth, animation, states, spots)
+        val actions = IntArray(r.i8()) { code() }
+        ObjectType(kind, name, flags, price, resale, width, depth, animation, states, spots, uses, actions)
     }
     // the original keeps five pairs for a type, the count first: the fifth and the sixth spot are overwritten by the next type, and people go by that
     for (i in 0 until types.size - 1) {

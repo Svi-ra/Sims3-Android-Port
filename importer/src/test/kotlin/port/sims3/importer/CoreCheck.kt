@@ -20,9 +20,9 @@ internal fun compare(dir: File, name: String, lines: (List<String>) -> List<Stri
 }
 
 /** Writes down what the game tells, the way News.java does it with the original. */
-private class Told : News {
+private open class Told : News {
     val lines = ArrayList<String>()
-    private fun tell(s: String) { lines += s.replace('\n', '~').replace(';', ',') }
+    protected fun tell(s: String) { lines += s.replace('\n', '~').replace(';', ',') }
     override fun message(text: CharSequence, title: Int, picture: Int) = tell("window $text|$title|$picture")
     override fun line(text: CharSequence) = tell("line $text")
     override fun lesson(number: Int, title: Int, text: Int) = tell("lesson $number|$title|$text")
@@ -31,13 +31,40 @@ private class Told : News {
     override fun moodWent(mood: Int) = tell("went $mood")
     override fun fellAsleep() = tell("asleep")
     override fun accident() = tell("do 4")
-    override fun starved(text: CharSequence) = tell("end $text")
+    override fun died(text: CharSequence) = tell("end $text")
     override fun married(person: Int) = tell("married $person")
     override fun lateForWork() = tell("late")
     override fun wishCame(wish: Int) = tell("wish")
     override fun wishLeft(wish: Int) = tell("left $wish")
     override fun wishKept(place: Int) = tell("kept $place")
     override fun wishDone(wish: Int, place: Int) = tell("done $wish|$place")
+}
+
+/** Real actions: the news of the game act on the body of the player, and what the actions ask for is written down. */
+private class ToldOfDeeds : Told(), Errands {
+    var deeds: Deeds? = null
+    override fun moodCame(mood: Int) { deeds?.moodCame(mood) }
+    override fun moodWent(mood: Int) { deeds?.moodWent(mood) }
+    override fun fellAsleep() { deeds!!.fellAsleep() }
+    override fun accident() { deeds!!.accident() }
+    override fun wishDone(wish: Int, place: Int) { super.wishDone(wish, place); deeds?.wishCameTrue() }
+    private fun number(o: SceneObject?) = if (o == null) -1 else if (o is Walker) 1000 + o.id else o.type
+    override fun minigame(number: Int, at: SceneObject?) = tell("minigame $number|${number(at)}")
+    override fun shop(type: Int) = tell("shop $type")
+    override fun catalogue() = tell("catalogue")
+    override fun job(career: Int, position: Int) = tell("job $career|$position")
+    override fun quitJob() = tell("quit")
+    override fun phone(action: Int, person: Int) = tell("phone $action|$person")
+    override fun poster() = tell("poster")
+    override fun memory(number: Int) = tell("memory $number")
+    override fun goInto(place: SceneObject?) = tell("into ${number(place)}")
+    override fun town() = tell("town")
+    override fun knocks(person: Int) = tell("knock $person")
+    override fun skipTime() = tell("skip")
+    override fun watch(at: SceneObject) = tell("watch ${number(at)}")
+    override fun gathered(item: Int, many: Int) = tell("gathered $item|$many")
+    override fun fillHouse() = tell("fill")
+    override fun seen(what: Int, who: Walker, target: SceneObject?) = tell("seen $what|${number(who)}|${number(target)}")
 }
 
 /** args: directory with the resources of the original, directory written by CoreDump. */
@@ -253,7 +280,7 @@ fun main(args: Array<String>) {
                 "time" -> { game.atWork = yes(5); game.advance(n(1), n(2), yes(3), yes(4)); game.atWork = false }
                 "need" -> game.changeNeed(n(1), n(2))
                 "push" -> game.pushNeed(n(1), n(2))
-                "pay" -> if (p[1] == "day") game.finishDay() else game.pay(n(1), when (n(2)) { 0 -> Game.Purpose.GIFTS; 1 -> Game.Purpose.FOOD; 2 -> Game.Purpose.FURNITURE; 3 -> Game.Purpose.SALES; else -> null })
+                "pay" -> if (p[1] == "day") game.finishDay() else game.pay(n(1), when (n(2)) { 0 -> Game.Purpose.GIFTS; 1 -> Game.Purpose.FURNITURE; 2 -> Game.Purpose.FOOD; 3 -> Game.Purpose.SALES; else -> null })
                 "carry" -> game.carry(n(1), n(2))
                 "cook" -> game.cook(world.recipes[n(1)])
                 "inspire" -> game.inspired = true
@@ -296,6 +323,80 @@ fun main(args: Array<String>) {
             }
             val shown = when (result) { null, Unit -> "-"; is Boolean -> if (result) "1" else "0"; else -> result.toString() }
             ("${p.joinToString(" ")} = $shown [${told.lines.joinToString("") { "$it;" }}]${game.print()}").also { broken = it != line }
+        }
+    }
+    compare(dir, "deeds") { expected ->
+        val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
+        val data = readGameData(archive); val random = Random(0); texts.language = 0
+        lateinit var told: ToldOfDeeds; lateinit var game: Game; lateinit var scene: Scene; lateinit var deeds: Deeds; lateinit var list: FurnitureList
+        val known = ArrayList<SceneObject>(); val before = ArrayList<String>(); val people = ArrayList<Walker>(); var broken = false
+        fun know() { for (o in scene.objects) if (o !is Walker && o.type != 5 && o.type != 6 && known.none { it === o }) known += o }
+        expected.map { line ->
+            val p = line.substringBefore(" = ").split(' ')
+            fun n(i: Int) = p[i].toInt()
+            if (p[0] == "life") broken = false
+            if (broken) return@map line // one difference makes all that follows in the life different
+            when (p[0]) {
+                "life" -> {
+                    random.restore(n(1).toLong()); told = ToldOfDeeds(); game = Game(data, world.types, world.items, texts, random, told); game.playerName = "Zed"; game.character = n(2); game.begin()
+                    list = FurnitureList(world.houses[0].furniture)
+                    return@map line
+                }
+                "sleep" -> { told.deeds = null; deeds.sleepUntil(n(1)); game.hurry = false; return@map line }
+                "place" -> {
+                    random.restore(p[3].toLong()); known.clear(); before.clear(); people.clear(); told.deeds = null
+                    val house = if (p[1].startsWith("house")) p[1].drop(5).toInt() else 0
+                    game.place = if (p[1].startsWith("house")) Game.Place.HOUSE else Game.Place.BUILDING; game.map = n(2)
+                    val builder = SceneBuilder(g, world.types, world.styles, random); val keeper = KeptThings(game, house, told)
+                    val here = if (house == 0) list else FurnitureList(world.houses[house].furniture)
+                    scene = if (p[1].startsWith("house")) builder.house(world.houses[house], streetTiles, wallTiles, here, keeper, house == 0) { game.bought(it) } else builder.district(places.getValue(p[1]), keeper)
+                    deeds = Deeds(game, scene, house, list, world.items, world.recipes, texts, random, told, told); deeds.host = if (house > 0) house else -1
+                    game.arrive(); told.deeds = deeds
+                    return@map line
+                }
+                "random" -> { random.restore(p[1].toLong()); return@map line }
+                "put" -> { if (n(5) != -1) { val i = list.add(Furniture(n(1), Grid.cell(n(2)), Grid.cell(n(3)), n(4))); check(i == n(5)) { "$line: $i" } }; scene.put(n(1), n(2), n(3), n(4), number = n(5)); return@map line }
+                "person" -> {
+                    val who = scene.putPerson(n(1), data.people[n(1)].look, if (n(1) == 0) 0 else 1, n(2), n(3), n(4)); who.life = deeds; people += who
+                    if (n(1) == 0) deeds.enter(who)
+                    return@map "person ${n(1)} ${n(2)} ${n(3)} ${n(4)} ${who.figure}"
+                }
+            }
+            told.lines.clear(); know()
+            when (p[0]) {
+                "next" -> people[n(1)].next()
+                "begin" -> deeds.begin(people[n(1)], n(2), known.getOrNull(n(3)), n(4), n(5))
+                "ask" -> deeds.ask(people[n(1)], n(2), known.getOrNull(n(3)))
+                "stop" -> people[n(1)].interrupt()
+                "move" -> people[n(1)].move(n(2), n(3))
+                "carry" -> game.carry(n(1), n(2))
+                "need" -> game.changeNeed(n(1), n(2))
+                "pay" -> game.pay(n(1))
+                "job" -> game.takeJob(n(1), n(2))
+                "relation" -> game.setRelation(n(1), n(2))
+                "skill" -> game.skills[n(1)] = n(2)
+                "wishes" -> for (i in 0..3) game.keptWishes[i] = n(i + 1)
+                "mood" -> game.moods[n(1)] = n(2)
+                "on" -> known[n(1)].switch(true)
+                "break" -> known[n(1)].breakDown()
+                "dirty" -> known[n(1)].getDirty()
+                "time" -> repeat(n(2)) { t -> deeds.advance(n(1)); if (System.getenv("TRACE") != null) people[0].let { println("T ${n(1)} ${n(2)} $t ${it.task.action} ${it.step} ${it.poseNumber} ${it.player.animation},${it.player.frame},${it.player.time} ${random.state}") } }
+                else -> error(line)
+            }
+            know()
+            val b = StringBuilder("${p.joinToString(" ")} = [${told.lines.joinToString("") { "$it;" }}]")
+            for (q in people) {
+                b.append(" ${q.activity},${q.posture},${q.goal},${q.figure},${q.poseNumber},${q.step},${q.left},${q.x},${q.y},${q.direction},${q.marks},${q.spot},${q.task.action},${q.later?.action ?: -1},${q.trail},${known.indexOf(q.target)},${!q.gone}")
+                for (i in 0 until q.layerCount) q.layer(i)?.let { l -> b.append("/${l.animation},${l.frame},${l.time},${if (l.animation == -1) 0 else 1 + (if (l.playing) 2 else 0) + if (l.looped) 4 else 0},") }
+            }
+            b.append(" |")
+            for ((c, q) in known.withIndex()) {
+                val now = if (q.gone) "gone" else "${q.type},${q.x},${q.y},${q.direction},${q.marks},${q.state},${q.wear},${q.trail},${q.isTaken},${q.player.animation}"
+                if (c < before.size) { if (before[c] == now) continue; before[c] = now } else before += now
+                b.append(" $c:$now")
+            }
+            b.append(" | ${scene.objects.size} ${scene.grid.cells.contentHashCode()} ${ShortArray(list.size) { (list[it]?.type ?: -1).toShort() }.contentHashCode()} ${game.hurry} |${game.print()}")
+            b.toString().also { broken = it != line }
         }
     }
     compare(dir, "people") { expected ->

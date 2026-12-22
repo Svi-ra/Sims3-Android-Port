@@ -8,7 +8,7 @@ class Item(val name: Int, val icon: Int, val flags: Int, val price: Int, val res
     companion object { const val GIFT = 32; const val INGREDIENT = 1024 }
 }
 /** Something to cook out of [needs]. */
-class Recipe(val dish: Int, val second: Int, val needs: IntArray)
+class Recipe(val dish: Int, /** how much hunger it takes away */ val food: Int, val needs: IntArray)
 
 /** What the game tells while it goes on; the screens, the sound and the body of the player listen to it. Texts are ready to be shown. */
 interface News {
@@ -25,8 +25,8 @@ interface News {
     fun fellAsleep() {}
     /** Too late for the toilet. */
     fun accident() {}
-    /** The end: the player has starved. */
-    fun starved(text: CharSequence) {}
+    /** The end: of hunger, or of shame. */
+    fun died(text: CharSequence) {}
     fun married(person: Int) {}
     fun lateForWork() {}
     fun wishCame(wish: Int) {}
@@ -69,6 +69,9 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         }
     }
 
+    /** The player is busy with something long: the time goes faster. */
+    var hurry = false
+
     // money
 
     var money = 700; private set
@@ -76,7 +79,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     var spent = 0; private set
     /** By [Purpose]. */
     val sums = IntArray(4)
-    enum class Purpose { GIFTS, FOOD, FURNITURE, SALES }
+    enum class Purpose { GIFTS, FURNITURE, FOOD, SALES }
     fun pay(amount: Int, purpose: Purpose? = null) {
         money += amount
         if (amount < 0) spent -= amount
@@ -142,7 +145,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         if (mood != -1) {
             for (c in data.moods[mood].speeds) needSpeed[c.of] -= c.by
             when (mood) {
-                STUFFED -> endMood(8); 8 -> endMood(STUFFED)
+                SMELLY -> endMood(8); 8 -> endMood(SMELLY)
                 TIRED -> { endMood(RESTED); endMood(7); endMood(VERY_TIRED) }
                 VERY_TIRED -> endMood(TIRED)
                 RESTED -> { endMood(TIRED); endMood(7) }
@@ -151,7 +154,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
             when (mood) {
                 STARVING -> news.message(texts[816], 156)
                 HUNGRY -> news.lesson(11, 150, 922); VERY_TIRED -> news.lesson(12, 153, 933); EXHAUSTED -> news.lesson(13, 149, 913)
-                FULL_BLADDER -> news.lesson(14, 152, 930); STUFFED -> news.lesson(15, 154, 934); 11 -> news.lesson(16, 146, 900)
+                FULL_BLADDER -> news.lesson(14, 152, 930); SMELLY -> news.lesson(15, 154, 934); 11 -> news.lesson(16, 146, 900)
             }
         }
         feel()
@@ -175,7 +178,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
             if (m.next != -1) { setMood(i, m.next); continue }
             if (!hasCause(mood)) { endMood(mood); continue }
             when (mood) {
-                STARVING -> { pause(); news.starved(Texts.fill(texts[815], playerName)) }
+                STARVING -> { pause(); news.died(Texts.fill(texts[815], playerName)) }
                 EXHAUSTED -> { news.fellAsleep(); pause(); setMood(i, VERY_TIRED) }
                 FULL_BLADDER -> { changeNeed(TOILET, 50 * ONE); endMood(mood); if (place == Place.TOWN) changeNeed(HYGIENE, -FULL) else news.accident(); pause() }
                 else -> continue
@@ -184,7 +187,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         }
         return false
     }
-    /** [resting]: the player is asleep, and becomes rested instead of tired. */
+    /** [resting]: the player has a cup of coffee, and becomes rested instead of tired. */
     private fun comeMoods(resting: Boolean) {
         for (mood in data.moods.indices) {
             if (data.moods[mood].kind and Mood.ONLY_BY_DEEDS != 0 || !hasCause(mood)) continue
@@ -216,6 +219,13 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         inspired = false
         skills[skill] = minOf(skills[skill], ONE * (level + 1))
     }
+    /** Some furniture is only a place for the best thing of that sort the player has bought; -1: nothing is there yet. */
+    fun bought(type: Int): Int {
+        val (item, first) = when (type) { 17 -> 0 to 18; 21 -> 14 to 22; 25 -> 7 to 26; 29 -> 21 to 30; else -> return type }
+        return (2 downTo 0).firstOrNull { bag[item + it] > 0 }?.let { first + it } ?: -1
+    }
+    /** Without tools only beginners and masters can work. */
+    fun hasTools(skill: Int) = level(skill).let { it <= 1 || it == 5 } || data.skills[skill].tools.all { bag[it.item] > 0 }
     /** At the levels from the second to the fourth things are used up. */
     fun wearTools(skill: Int) {
         val level = level(skill)
@@ -309,6 +319,8 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     val worksToday get() = careers[0] != -1 && position(0).flags and (SUNDAY shl dayOfWeek) != 0
     /** The player can go to work now, [type] is the building or -1 for any. */
     fun canGoToWork(type: Int = -1) = (type == -1 || careers[0] != -1 && data.careers[careers[0]].place == type) && workTime(0) and (SOON or LATE) != 0
+    /** Nobody works now in the building of a career, and so the player may practise there; for one's own career these are the own hours. */
+    fun isFree(career: Int) = data.careers[career].positions[if (careers[0] == career) positions[0] else 0].let { between(minuteOfDay, it.to, it.from) }
     /** The position to begin with. */
     fun startingPosition(career: Int): Int { if (career == -1) return 0; if (reached[career] != 0) experienced = true; return maxOf(reached[career] - 1, 0) }
     /** What the player has of what a position wants. */
@@ -488,6 +500,8 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
 
     fun talkTo(person: Int) { partner = person; partnerTime = 0 }
     fun home(person: Int) = if (marked(person, AT_PLAYERS)) 0 else data.people[person].home
+    /** The player may be in the house without its people. */
+    fun welcome(house: Int) = place != Place.HOUSE || house == 0 || (1 until relations.size).any { home(it) == house && data.relations[relations[it]].flags and Relation.CLOSE != 0 }
     fun chooseTrait(trait: Int) {
         if (trait(0, trait) != -1) return
         val opposite = data.traits[trait].opposite
@@ -600,7 +614,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     fun forgetThing(house: Int, number: Int) { kept.remove(key(house, number)) }
 
     /**
-     * [real] is the time without the speeding up. [resting]: the player is asleep. [windowOpen]: no new moods while the player reads.
+     * [real] is the time without the speeding up. [resting]: after coffee. [windowOpen]: no new moods while the player reads.
      */
     fun advance(ms: Int, real: Int = ms, resting: Boolean = false, windowOpen: Boolean = false) {
         addTime(ms)
@@ -653,7 +667,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         const val DAY = 1440; private const val START = 840
         const val HUNGER = 0; const val SLEEP = 1; const val TOILET = 2; const val HYGIENE = 3; const val COMPANY = 4; const val FUN = 5
         const val HUNGRY = 1; const val STARVING = 2; const val TIRED = 3; const val VERY_TIRED = 4; const val EXHAUSTED = 5; const val RESTED = 6
-        const val STUFFED = 9; const val FULL_BLADDER = 10
+        const val SMELLY = 9; const val FULL_BLADDER = 10
         const val SOON = 1; const val LATE = 2; const val MISSED = 4; const val FREE = 8; const val NIGHT = 16
         private const val SUNDAY = 64
         private const val SLEEPYHEAD = 10; private const val EARLY_BIRD = 11
@@ -664,6 +678,8 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         private val SELDOM = listOf(Change(6, 10), Change(20, 11), Change(13, 8), Change(27, 7))
         /** A mark of people. */
         const val AT_PLAYERS = 2
+        /** Of the player: may go in and out of the house he or she visits. */
+        const val INVITED = 1
         val DAY_NAMES = intArrayOf(254, 259, 260, 257, 253, 255, 256)
         private val KNOWN_BY_CAREER = intArrayOf(17, 18, 19, 20)
         private val OUTFITS = intArrayOf(0, 14, 7, 21)

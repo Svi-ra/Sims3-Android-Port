@@ -1,0 +1,407 @@
+package port.sims3.core
+
+import kotlin.math.abs
+
+/** What the steps of actions ask of the screens and of other people. A minigame ends with [Walker.next] of the player. */
+interface Errands {
+    /** By number: painting, fashion, music, sport. */
+    fun minigame(number: Int, at: SceneObject?) {}
+    fun shop(type: Int) {}
+    fun catalogue() {}
+    fun job(career: Int, position: Int) {}
+    fun quitJob() {}
+    fun phone(action: Int, person: Int) {}
+    fun poster() {}
+    /** One of the scenes to remember, from 1. */
+    fun memory(number: Int) {}
+    /** A door or another person's house on the map; the map itself. */
+    fun goInto(place: SceneObject?) {}
+    fun town() {}
+    fun knocks(person: Int) {}
+    /** The player only waits: the hours can go by at once. */
+    fun skipTime() {}
+    /** The camera shows what the player is busy with. */
+    fun watch(at: SceneObject) {}
+    fun gathered(item: Int, many: Int) {}
+    /** The player comes home from work: other people are there now. */
+    fun fillHouse() {}
+    /** Others see it and may do something about it. */
+    fun seen(what: Int, who: Walker, target: SceneObject?) {}
+}
+
+/** Keeps the state of things of a place in the game. */
+class KeptThings(private val game: Game, private val house: Int, private val news: News) : Keeper {
+    override fun load(type: Int, number: Int): Int {
+        val state = game.thing(house, number)
+        if (type != DISPLAY || state and 0xFFFFFF == 0 || game.place == Game.Place.TOWN || game.place == Game.Place.HOUSE && house == 0) return state
+        // others put it in order again after a day
+        val since = game.thingKeptAt(house, number)
+        return if (since != -1 && game.minutes - since > Game.DAY) state and 0xFFFFFF.inv() else state
+    }
+    override fun save(o: SceneObject) = game.keepThing(house, o.number, o.toSave)
+    override fun spoilt(o: SceneObject, broken: Boolean) = if (broken) news.lesson(9, 931, 932) else news.lesson(10, 901, 902)
+    private companion object { const val DISPLAY = 65 }
+}
+
+/**
+ * What the actions of people do in a place: needs, money, things. Joins the bodies of a [Scene] with the rules of the [Game].
+ * [house] is the number of the house, 0 is that of the player. [list] is what stands in the house of the player, wherever the player is:
+ * the original writes puddles and plants of the houses of others there too, and so they appear at home.
+ */
+class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: FurnitureList, private val items: List<Item>, private val recipes: List<Recipe>,
+    private val texts: Texts, private val random: Random, private val news: News, private val errands: Errands) : Walker.Life {
+    private val data = game.data
+    private val atHouse get() = game.place == Game.Place.HOUSE
+    private val hero get() = scene.hero
+    /** The kitchen of others, a gym and the like: what the player is busy with, until it is over. */
+    private var special: SceneObject? = null
+    var timesWashed = 0; private set
+    var timesFainted = 0; private set
+    /** Whose house the player has come to. */
+    var host = -1
+    override val now get() = game.minutes
+
+    private fun chance() = random.range(0, 99)
+
+    // to begin and to put off
+
+    fun begin(who: Walker, action: Int, target: SceneObject? = null, p: Int = 0, q: Int = 0) {
+        val a = if (action == ON_TOILET && who.figure == Walker.MAN && chance() < 50) AT_TOILET else action
+        if (target == null && a == GO) who.reserve(null)
+        val of = data.actions[a]
+        who.begin(Task(a, if (of.flags and Action.COMMON_STEPS != 0) data.actions[Action.COMMON].steps else of.steps, of.pose, target, p, q, topicsOf(a)))
+    }
+    /** Can leave the present task at once. */
+    fun free(who: Walker) = resting(who) || who.step == 8 || who.step == Walker.WAIT_FOR_SPOT || who.step == Walker.WALK
+    private fun resting(who: Walker) = data.actions[who.task.action].flags and Action.CAN_BE_LEFT != 0
+    /** Begins now or as soon as the person is free. */
+    fun ask(who: Walker, action: Int, target: SceneObject?) { if (free(who)) begin(who, action, target) else who.later = Task(action, NO_STEPS, 0, target) }
+
+    // the moods of the player on the body
+
+    fun moodCame(mood: Int) { when (mood) { 9 -> hero?.smell(true); 6 -> speed(SceneObject.QUICK, true); 4, 5, 7 -> speed(SceneObject.SLOW, true) } }
+    fun moodWent(mood: Int) { when (mood) { 9 -> hero?.smell(false); 6 -> speed(SceneObject.QUICK, false); 4, 5, 7 -> speed(SceneObject.SLOW, false) } }
+    private fun speed(mark: Int, on: Boolean) { hero?.let { it.marks = if (on) it.marks or mark else it.marks and mark.inv() } }
+    fun fellAsleep() { begin(hero!!, 6); errands.skipTime(); timesFainted++ }
+    fun wishCameTrue() = ask(hero!!, 9, null)
+    fun accident() { val who = hero!!; if (!free(who)) who.interrupt(); ask(who, Walker.ACCIDENT, null) }
+    /** The player appears in the place. */
+    fun enter(who: Walker) { scene.hero = who; for (m in game.moods) if (m != -1) moodCame(m) }
+
+    /** The hours until then go by at once. */
+    fun sleepUntil(minute: Int) { game.atWork = hero?.step == LEAVE; game.sleepUntil(minute) }
+    /** One tick for things, people and the rules. */
+    fun advance(ms: Int, windowOpen: Boolean = false) {
+        scene.advance(if (game.hurry) ms * 4 else ms, ms)
+        game.atWork = hero?.step == LEAVE
+        game.advance(if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
+    }
+
+    // the steps
+
+    private fun Walker.isHero() = id == 0
+    private fun push(who: Walker, need: Int, by: Int) { if (who.isHero()) game.pushNeed(need, by) }
+    /** The time goes faster while the player does this. */
+    private fun long(who: Walker, yes: Boolean = true) { if (who.isHero()) game.hurry = yes }
+    private fun seen(who: Walker, action: Int) { if (who.isHero() && data.actions[action].flags and Action.PRIVATE != 0) errands.seen(22, who, who.target) }
+
+    override fun speak(who: Walker, step: Int, task: Task): Int? {
+        val a = task.action
+        if (a == KNOCK && scene.any(ObjectType.KIND_DOOR)?.marked(SceneObject.ON) == true) return null
+        var sign = -1
+        if (step == Walker.SAY && who.isHero()) {
+            sign = if (who.direction == 3 || who.direction == 0) 749 else 750
+            news.sound((if (who.look.male) MAN_SAYS else WOMAN_SAYS)[random.range(0, 2)])
+        }
+        when (a) { TIDY -> push(who, Game.HYGIENE, -15 * ONE); 15, 16 -> push(who, Game.FUN, 48 * ONE); 17 -> push(who, Game.FUN, 64 * ONE) }
+        seen(who, a)
+        return sign
+    }
+
+    override fun step(who: Walker, step: Int, task: Task) {
+        val at = who.target; val me = who.isHero(); val kind = at?.of?.kind ?: -1
+        when (step) {
+            COOK -> if (me && game.cook(recipes[task.p]) && kind == STOVE) { at!!.change(1); who.beBusy(4, 7500); game.hurry = true } else who.fail()
+            CLEAN, REPAIR -> { who.beBusy(4, 7500); game.hurry = true }
+            EAT -> {
+                if (at!!.marked(SceneObject.BROKEN)) return who.fail()
+                push(who, Game.HUNGER, if (me && task.action == DINE) recipes[task.p].food * ONE else if (kind == FRIDGE) 50 * ONE else 100 * ONE)
+                long(who)
+                if (kind == FRIDGE) at.busy(true)
+                who.beBusy(if (who.posture == Walker.SITTING || who.posture == Walker.LYING) 55 else 4, if (kind == FRIDGE) 7000 else 5000)
+                seen(who, task.action)
+            }
+            WASH -> {
+                if (at!!.marked(SceneObject.DIRTY)) return who.fail()
+                when (kind) {
+                    BATH -> { push(who, Game.HYGIENE, 100 * ONE); long(who); if (me) timesWashed++; at.change(1); who.hide(15000); seen(who, task.action) }
+                    SHOWER -> { at.startSteam(); at.receive(who); long(who); who.beBusy(4, 8000); seen(who, task.action) }
+                    SINK -> { long(who); if (!who.marked(SceneObject.SMELLS)) push(who, Game.HYGIENE, 100 * ONE); at.change(1); who.beBusy(4, 8000) }
+                }
+            }
+            RELIEVE -> { push(who, Game.TOILET, 75 * ONE); long(who); who.beBusy(if (task.action == ON_TOILET) 23 else 24, 2000) }
+            NAP, SLEEP -> {
+                val wakes = game.wakesAt(who.id).let { if (step == NAP) minOf(it, now + 120) else it }
+                long(who); push(who, Game.SLEEP, 50 * ONE)
+                who.noSign(); who.trail = if (who.direction == 0) 111 else 110
+                who.beBusyUntil(15, wakes)
+                seen(who, task.action)
+            }
+            SWITCH_ON -> if (at!!.marked(SceneObject.BROKEN)) who.fail() else { at.switch(true); who.next() }
+            SWITCH_OFF -> { at!!.switch(false); who.next() }
+            SIT_NEAR -> {
+                // a sofa in the same room that is turned another way, from there the television is seen
+                val sofa = scene.nearest(8, Grid.cell(at!!.x), Grid.cell(at.y))
+                fun room(o: SceneObject) = scene.grid[Grid.cell(o.x), Grid.cell(o.y)] and 15
+                if (sofa != null && room(at) == room(sofa) && abs(sofa.direction - at.direction) != 0) begin(who, SIT, sofa) else begin(who, GO, at)
+            }
+            FIND_SEAT -> {
+                fun seat(): SceneObject? { for (i in 0 until 10) scene.useful(SEATS)?.let { return it }; return null }
+                val chair = if (COOK in task.steps) (0 until 10).firstNotNullOfOrNull { scene.useful(SEATS)?.takeIf { it.type == CHAIR } } else null
+                val found = chair ?: seat() ?: return who.fail()
+                who.target = found; who.next()
+            }
+            READ -> { push(who, Game.FUN, 48 * ONE); long(who); who.beBusy(53, 10000) }
+            LEAVE -> if (me) { who.hide(); game.talkTo(-1); errands.skipTime() } else {
+                if (scene.people.size == 2 && house == game.home(who.id) && !game.welcome(house)) news.message(texts[507], data.people[who.id].name, 1)
+                who.vanish()
+            }
+            PHONE -> { errands.phone(task.action, task.p); who.next() }
+            FIND_WORK -> { if (me) { val career = data.careers.indexOfFirst { it.place == at!!.type }; errands.job(career, game.startingPosition(career)) }; who.next() }
+            28 -> { if (atHouse && host == game.home(who.id) && house != 0) news.message(texts[503], 420, 1); who.next() }
+            PAY -> when {
+                task.action == SNACK && kind == FRIDGE && at!!.marked(SceneObject.BROKEN) -> who.fail(true)
+                !me -> who.next()
+                else -> {
+                    val price = priceOf(task.action)
+                    if (game.money < price) return who.fail()
+                    game.pay(-price, if (task.action == SNACK || task.action == DINE_OUT) Game.Purpose.FOOD else null)
+                    scene.showAmount(who.x, who.y, price)
+                    who.next()
+                }
+            }
+            LET_IN -> if (me && scene.people.size <= 1 && !game.welcome(house)) who.fail() else who.next()
+            BE_IN_MOOD -> if (me && (game.hasMood(12) || game.hasMood(11))) begin(who, if (chance() < 50) 14 else 7, at) else who.next()
+            SHOP -> { errands.shop(at!!.type); who.next() }
+            CATALOGUE -> { errands.catalogue(); who.next() }
+            PLANT -> if (game.bag[task.p] > 0) { game.carry(task.p, -1); at!!.plant(task.p); list.become(at.number, at.type); who.next() } else who.fail()
+            WATER -> if (game.bag[CAN] > 0 && game.bag[FERTILIZER] > 0) { game.carry(FERTILIZER, -1); at!!.tend(); who.next() } else who.fail()
+            GATHER -> {
+                val item = CROPS.getValue(at!!.type); val many = at.gather()
+                game.wishDone(44)
+                errands.gathered(item, game.carry(item, many))
+                list.become(at.number, at.type); who.next()
+            }
+            UPROOT -> { at!!.uproot(); list.become(at.number, at.type); who.next() }
+            BREW -> { at!!.change(1); who.beBusy(0, 60000); seen(who, task.action) }
+            DRINK -> { push(who, Game.TOILET, -15 * ONE); push(who, Game.SLEEP, 15 * ONE); long(who); who.beBusy(4, 2000) }
+            USE -> use(who, at!!)
+            in 51..54 -> minigame(who, step - 51, task.action)
+            POSTER -> if (me) { errands.poster(); who.next() }
+            MEMORY -> if (at!!.type in 33..36) { errands.memory(at.type - 32); who.finish() }
+            8, 10, 11 -> who.next() // of two people, they come with the talks
+        }
+    }
+
+    private fun use(who: Walker, at: SceneObject) {
+        if (who.isHero()) special = at
+        fun lucky() { if (chance() < 10) game.inspired = true }
+        when (at.type) {
+            EASEL -> { who.beBusy(12, 3000); lucky(); at.busy(true) }
+            136 -> { who.hide(4800); at.busyFor(14000) }
+            120 -> { who.beBusy(19, 10700); lucky(); at.busyFor(10700) }
+            127 -> { who.beBusy(28, 9600); at.busyFor(9600) }
+            151 -> { who.beBusy(-4, 7650); at.busyFor(7650) }
+            149 -> { who.beBusy(28, 5200); at.busyFor(5200) }
+            163 -> { who.beBusy(14, 10000); lucky(); at.busyFor(10000) }
+            164 -> { who.beBusy(13, 12000); at.busyFor(12000) }
+        }
+        errands.watch(at)
+    }
+    override fun wasBusy(who: Walker) {
+        if (!who.isHero()) return
+        val at = special ?: return
+        if (!at.timed) at.busy(false)
+        fun idea(text: Int) { if (game.inspired) news.message(texts[text], text + 1) }
+        when (at.type) {
+            EASEL -> { game.pushNeed(Game.FUN, 120 * ONE); idea(370) }
+            136 -> game.pushNeed(Game.HYGIENE, -75 * ONE)
+            120 -> idea(966)
+            151 -> { game.pushNeed(Game.FUN, 120 * ONE); idea(1061) }
+            164 -> game.pushNeed(Game.FUN, 120 * ONE)
+            163 -> { game.pushNeed(Game.FUN, 120 * ONE); idea(1067) }
+        }
+        special = null
+    }
+    /** The person stays at this step until the minigame is over. */
+    private fun minigame(who: Walker, number: Int, action: Int) {
+        val g = MINIGAMES[number]
+        val no = if (!game.hasTools(g.skill)) g.noTools else if (action == g.atWork && game.place == Game.Place.BUILDING && !game.isFree(g.skill)) g.closed else return errands.minigame(number, who.target)
+        news.message(texts[no], g.title); who.next()
+    }
+
+    override fun end(who: Walker, step: Int, task: Task, cut: Boolean) {
+        val at = who.target; val kind = at?.of?.kind ?: -1
+        fun over(vararg needs: Int) { for (n in needs) push(who, n, 0); long(who, false) }
+        when (step) {
+            EAT -> { over(Game.HUNGER); if (kind == FRIDGE) { at!!.busy(false); at.wearOut(15) } }
+            READ -> over(Game.FUN)
+            COOK -> if (!cut && kind == STOVE) { at!!.change(0); game.hurry = false; game.wishDone(15) }
+            CLEAN -> { if (!cut) at!!.clean(); game.hurry = false }
+            REPAIR -> { if (!cut) at!!.repair(); game.hurry = false }
+            NAP, SLEEP -> {
+                over(Game.SLEEP)
+                if (who.isHero() && step == NAP && game.place == Game.Place.BUILDING && kind == 8) game.wishDone(2)
+                who.trail = -1
+                if (who.marked(SceneObject.SMELLS)) who.smell(true)
+            }
+            WASH -> {
+                over(Game.HYGIENE)
+                when (kind) { BATH -> { at!!.wearOut(15); at.change(0) }; SINK -> at!!.change(0); SHOWER -> { at!!.endSteam(); at.dismiss(who) } }
+            }
+            USE -> WISHES_OF_THINGS[at!!.type]?.let { game.wishDone(it) }
+            RELIEVE -> over(Game.TOILET)
+            Walker.SAY, Walker.SAY_MORE, Walker.SAY_ONCE -> when (task.action) { TIDY -> push(who, Game.HYGIENE, 0); 15, 16, 17 -> push(who, Game.FUN, 0) }
+            BREW -> at?.change(0)
+            DRINK -> over(Game.TOILET, Game.SLEEP)
+            LEAVE -> if (who.isHero()) { for (o in scene.people) if (o.type != 0) o.remove(); errands.fillHouse() }
+        }
+    }
+
+    override fun givesUp(who: Walker) = long(who, false)
+    override fun refuses(who: Walker, thing: SceneObject) = thing.marked(SceneObject.DIRTY) && (who.task.action == ON_TOILET || who.task.action == AT_TOILET)
+    override fun failed(who: Walker, step: Int, task: Task) {
+        if (step == COOK) who.target?.change(0)
+        if (!who.isHero()) return
+        val (text, title) = when (step) {
+            Walker.WALK -> 138 to 139
+            FIND_SEAT -> (if (task.action == READ_BOOK) 135 else 132) to 139
+            COOK -> 512 to items[recipes[task.p].dish].name
+            PLANT -> 134 to 139; WATER -> 136 to 139; PAY -> 133 to 139; LET_IN -> 131 to 139
+            else -> 137 to 139
+        }
+        news.message(texts[text], title)
+    }
+
+    // while a step goes on
+
+    override fun busy(who: Walker) {
+        if (who.isHero() && who.step == SLEEP && who.since > 4000 && who.left - now > 60 && who.unused && scene.wearing) errands.skipTime()
+        if (who.step == WASH && who.target!!.of.kind == SHOWER && who.poseNumber != 45 && who.target!!.state == 1) { push(who, Game.HYGIENE, 100 * ONE); who.setPose(45) }
+    }
+    override fun enough(who: Walker) = who.step == BREW && who.target!!.state == 2
+    override fun frame(who: Walker, frame: Int) {
+        if (who.task.action == KICK && frame == 2) {
+            val at = who.target!!
+            if (at.type == DISPLAY) { if (atHouse) errands.seen(21, who, at); at.face(who); at.turn(at.direction + 2 and 3); at.change(2) }
+            if (at.type == 142) at.busyFor(15200)
+        }
+        if (who.task.action == Walker.ACCIDENT && frame == 15 && chance() < 5) news.died(Texts.fill(texts[806], game.playerName))
+    }
+    /** The sleep of the player is helped by anybody who only lies down: so it is in the original. */
+    override fun moves(who: Walker, posture: Int) { if (posture == 5) game.pushNeed(Game.SLEEP, 25 * ONE) }
+
+    // doors of others
+
+    override fun mayGo(who: Walker, x: Int, y: Int): Boolean {
+        if (atHouse && who.isHero() && house != 0 && who.task.action != ENTER && !who.marked(LET_INSIDE) && !game.marked(0, Game.INVITED)) {
+            fun inside(x: Int, y: Int) = scene.grid[Grid.cell(x), Grid.cell(y)] and Grid.ROOM != 0
+            if (!inside(who.x, who.y) && inside(x, y)) {
+                who.later = Task(who.task.action, NO_STEPS, 0, who.target, who.task.p, who.task.q)
+                who.marks = who.marks or GOING_IN
+                begin(who, ENTER, scene.any(ObjectType.KIND_DOOR))
+                return false
+            }
+        }
+        who.marks = who.marks and LET_INSIDE.inv()
+        return true
+    }
+    private fun broughtIn(who: Walker, door: SceneObject) { if (who.isHero() && !game.marked(0, Game.INVITED)) { game.mark(0, Game.INVITED); errands.seen(23, who, door) } }
+    override fun cameIn(who: Walker, door: SceneObject) = broughtIn(who, door)
+
+    // the end of an action
+
+    override fun ended(who: Walker, task: Task, target: SceneObject?, failed: Boolean) {
+        val me = who.isHero(); val at = target; val action = task.action
+        if (at !is Walker && !failed) when (action) {
+            171, 172, 184 -> errands.goInto(at)
+            116 -> errands.town()
+            148 -> errands.quitJob()
+            Walker.ACCIDENT -> {
+                if (me) game.changeNeed(Game.HYGIENE, -100 * ONE)
+                if (!scene.somethingAt(who.x, who.y, 1)) {
+                    val number = if (atHouse) list.add(Furniture(PUDDLE, Grid.cell(who.x), Grid.cell(who.y), who.direction)) else -1
+                    scene.put(PUDDLE, who.x, who.y, who.direction, number = number)
+                }
+            }
+            KNOCK -> if (!me) errands.knocks(who.id)
+            DINE_OUT -> game.changeNeed(Game.HUNGER, ONE)
+        }
+        if (action == ENTER) {
+            who.marks = who.marks and GOING_IN.inv()
+            if (failed) who.later = null else who.marks = who.marks or LET_INSIDE
+        }
+        if (at != null && at !is Walker && !failed) { effect(who, action, at); if (me) game.visit(at.type) }
+        val next = who.later
+        if (next != null && resting(who)) { who.later = null; begin(who, next.action, next.target, next.p, next.q) }
+    }
+    /** What is left of an action on the thing. */
+    private fun effect(who: Walker, action: Int, at: SceneObject) {
+        when {
+            at.type == DISPLAY -> if (action == TIDY) at.change(0)
+            at.type == PUDDLE -> if (action == WIPE) { if (at.number != -1) { list.remove(at.number); game.forgetThing(0, at.number) }; at.remove() }
+            at.of.kind == ObjectType.KIND_DOOR -> when (action) {
+                155, ENTER -> { at.change(1); broughtIn(who, at) }
+                156 -> if (!scene.somethingAt(at.x, at.y, 0)) at.change(0)
+                KNOCK -> if (who.isHero()) errands.seen(24, who, at)
+            }
+            at.of.kind == TELEVISION -> if (action == 137 || action == 138) at.chooseMusic(action == 137)
+        }
+    }
+
+    // when there is nothing to do
+
+    override fun idle(who: Walker, ms: Int) {
+        if (who.type == 0) {
+            if (who.since > 3000 && game.hasMood(Game.FULL_BLADDER)) return begin(who, 3)
+            if (who.since > 3500 && who.posture == Walker.STANDING) {
+                if (game.feelingStrength > 75 * ONE) return begin(who, 5)
+                if (game.feelingStrength < -50 * ONE) return begin(who, 6)
+            }
+        }
+        if (who.posture == Walker.SITTING && who.seat!!.of.kind == 8) {
+            val set = scene.any(TELEVISION)
+            if (set != null && set.marked(SceneObject.ON) && who.since > 1000) return begin(who, if (set.marked(SceneObject.MUSIC_2)) 15 else 16)
+        }
+        if (who.posture == Walker.STANDING && who.since > 5000) {
+            val music = scene.any(17)
+            if (music != null && music.marked(SceneObject.ON) && abs(Grid.cell(who.x) - Grid.cell(music.x)) + abs(Grid.cell(who.y) - Grid.cell(music.y)) < 8) return begin(who, 17)
+        }
+    }
+
+    private class Minigame(val skill: Int, val atWork: Int, val closed: Int, val noTools: Int, val title: Int)
+    companion object {
+        private const val ONE = 65536
+        private val NO_STEPS = IntArray(0)
+        /** Steps. */
+        const val COOK = 12; const val CLEAN = 13; const val REPAIR = 14; const val EAT = 15; const val WASH = 16; const val RELIEVE = 17; const val NAP = 18; const val SLEEP = 19
+        const val SWITCH_ON = 20; const val SWITCH_OFF = 21; const val SIT_NEAR = 22; const val FIND_SEAT = 23; const val READ = 24; const val LEAVE = 25; const val PHONE = 26; const val FIND_WORK = 27
+        const val PAY = 38; const val LET_IN = 39; const val BE_IN_MOOD = 40; const val SHOP = 41; const val CATALOGUE = 42; const val PLANT = 43; const val WATER = 44; const val GATHER = 45; const val UPROOT = 46
+        const val BREW = 47; const val DRINK = 48; const val USE = 50; const val POSTER = 55; const val MEMORY = 56
+        /** Actions. */
+        const val GO = 111; const val ON_TOILET = 126; const val AT_TOILET = 127; const val SNACK = 132; const val DINE = 133; const val SIT = 149; const val READ_BOOK = 151; const val KICK = 152
+        const val TIDY = 153; const val WIPE = 154; const val KNOCK = 157; const val ENTER = 158; const val DINE_OUT = 174
+        /** Kinds and types of things. */
+        private const val SINK = 2; private const val SHOWER = 3; private const val FRIDGE = 12; private const val BATH = 16; private const val STOVE = 18; private const val TELEVISION = 21
+        private const val CHAIR = 50; private const val DISPLAY = 65; private const val PUDDLE = 7; private const val EASEL = 134; private const val SEATS = 128
+        private const val CAN = 28; private const val FERTILIZER = 29
+        private const val GOING_IN = 16; private const val LET_INSIDE = 32
+        private val CROPS = mapOf(42 to 36, 45 to 37, 43 to 54, 46 to 46, 44 to 35)
+        private val WISHES_OF_THINGS = mapOf(120 to 9, 127 to 11, 134 to 4, 136 to 10, 151 to 31, 149 to 33)
+        private val MINIGAMES = listOf(Minigame(0, 159, 460, 461, 819), Minigame(2, 160, 462, 463, 826), Minigame(1, 161, 464, 465, 833), Minigame(3, 162, 470, 471, 840))
+        private val MAN_SAYS = intArrayOf(8, 18, 20); private val WOMAN_SAYS = intArrayOf(9, 19, 21)
+        /** Bits of [Walker.TOPICS]. */
+        fun topicsOf(action: Int) = when (action) { 19, 20, 28, in 95..97 -> 16; 65 -> 4; 66 -> 64; 145 -> 256; in 81..83 -> 32; 99 -> 8; else -> 1 }
+        fun priceOf(action: Int) = when (action) { SNACK -> 10; DINE_OUT -> 30; 175 -> 2; 177 -> 4; else -> 0 }
+    }
+}
