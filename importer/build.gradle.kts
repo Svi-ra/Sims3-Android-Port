@@ -21,3 +21,10 @@ tasks.register<JavaExec>("uiPreview") {
     mainClass = "port.sims3.importer.UiPreviewKt"
     args(rootProject.file("work/oracle/res").path, rootProject.file("work/preview").path)
 }
+// Plays the whole game over the core without a phone: pictures of a short script, then random keys and touches. -Pseeds=8 -Psteps=100000
+tasks.register<JavaExec>("play") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "port.sims3.importer.PlayCheckKt"
+    args(rootProject.file("work/oracle/res").path, rootProject.file("work/preview").path, findProperty("seeds") ?: 8, findProperty("steps") ?: 60000)
+    jvmArgs("-Dstdout.encoding=UTF-8")
+}

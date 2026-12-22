@@ -37,7 +37,7 @@ python tools/anim_render.py
 в `original/game.jar`.
 
 ```bash
-./gradlew :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:assembleRelease      # app/build/outputs/apk/{original,own}/release/app-{original,own}-release.apk
 ```
 
 APK содержит материалы EA и подписан отладочным ключом: он только для личного использования.
@@ -45,7 +45,7 @@ APK содержит материалы EA и подписан отладочн�
 Проверка, что Android рисует то же, что ПК (нужен подключённый телефон или эмулятор и отладочная сборка):
 
 ```bash
-./gradlew :app:installDebug
+./gradlew :app:installOriginalDebug
 bash tools/oracle/run.sh town $(cat tools/oracle/scripts/new-game-to-town.txt)
 bash tools/android-check.sh town new-game-to-town
 ```

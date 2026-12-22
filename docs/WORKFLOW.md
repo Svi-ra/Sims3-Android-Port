@@ -15,11 +15,14 @@
 ```bash
 bash tools/core-check.sh                      # всё: сборка эталона, запись, сравнение
 CORE_ONLY=ui ./gradlew -q :importer:coreCheck  # одна часть (или несколько через запятую), эталон уже записан; результат ядра при ошибке в work/oracle/core/ui.core.txt
+./gradlew -q :importer:play -Pseeds=18 -Psteps=60000  # вся игра на своём ядре без телефона, картинки в work/preview
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
 COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
 python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
 ```
+
+Пока идёт `core-check.sh`, ничего не собирать: сборка подменяет классы под ним, и он падает с `NoClassDefFoundError`.
 
 Часть эталона отдельно: `CORE_PART=menu`, `people` (люди и мебель), `life` (правила жизни, нужны ещё классы из `work/oracle/life-classes`), `scenes` (места и предметы) `deeds` (действия, классы из `work/oracle/deeds-classes`), `screens` (экраны работы и торговли, классы из `work/oracle/screens-classes`) или `rest` (всё остальное); `core-check.sh` запускает
 их все, кроме `scenes`, одновременно, каждую в своей папке.
@@ -48,6 +51,7 @@ Redmi Note 12 (23021RAA2Y), Android 15, 1080×2400. Экран разблоки�
 
 ```bash
 export PHONE=<серийный номер из adb devices>
+# для сборки на своём ядре добавить APP=port.sims3.core
 python tools/phone.py work/q.png kr w2000 s t104,166 w1000 s
 ```
 

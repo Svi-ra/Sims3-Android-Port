@@ -8,7 +8,6 @@ import android.graphics.Rect
 import android.util.SparseArray
 import android.view.MotionEvent
 import android.view.View
-import j2me.Phone
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -18,8 +17,8 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
         set(value) { releaseAll(); field = value; place(); invalidate() }
     var clickMs = Vibration.DEFAULT_CLICK_MS
 
-    private val frame = IntArray(Phone.W * Phone.H)
-    private val screen = Bitmap.createBitmap(Phone.W, Phone.H, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) }
+    private val frame = IntArray(Game.W * Game.H)
+    private val screen = Bitmap.createBitmap(Game.W, Game.H, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) }
     private val paint = Paint().apply { isFilterBitmap = false; isAntiAlias = false; isDither = false }
     private val framePaint = Paint()
     private val whole = Rect()
@@ -39,7 +38,7 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
     private val repeat = object : Runnable {
         override fun run() {
             var any = false
-            for (i in 0 until held.size()) (held.valueAt(i) as? Skin.Key)?.let { if (it.code != Skin.MENU) { any = true; game.input { Phone.keyRepeat(it.code) } } }
+            for (i in 0 until held.size()) (held.valueAt(i) as? Skin.Key)?.let { if (it.code != Skin.MENU) { any = true; game.keyRepeat(it.code) } }
             if (any) postDelayed(this, REPEAT_MS)
         }
     }
@@ -58,11 +57,11 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
         val h = (s.height * scale).roundToInt()
         bodyLeft = (width - w) / 2
         bodyTop = (height - h) / 2
-        gameScale = maxOf(1, minOf(s.screen.width() * scale / Phone.W, s.screen.height() * scale / Phone.H).toInt())
+        gameScale = maxOf(1, minOf(s.screen.width() * scale / Game.W, s.screen.height() * scale / Game.H).toInt())
         target(s.screen)
-        val left = dst.centerX() - Phone.W * gameScale / 2
-        val top = dst.centerY() - Phone.H * gameScale / 2
-        gameRect.set(left, top, left + Phone.W * gameScale, top + Phone.H * gameScale)
+        val left = dst.centerX() - Game.W * gameScale / 2
+        val top = dst.centerY() - Game.H * gameScale / 2
+        gameRect.set(left, top, left + Game.W * gameScale, top + Game.H * gameScale)
         up = if (s.smooth) Bitmap.createScaledBitmap(s.up, w, h, true) else s.up
         down = if (s.smooth) Bitmap.createScaledBitmap(s.down, w, h, true) else s.down
     }
@@ -81,7 +80,7 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
         drawBody(canvas, s, up, whole.apply { set(0, 0, s.width, s.height) })
         for (i in 0 until held.size()) (held.valueAt(i) as? Skin.Key)?.let { drawBody(canvas, s, down, it.rect) }
         game.copyFrame(frame)
-        screen.setPixels(frame, 0, Phone.W, 0, 0, Phone.W, Phone.H)
+        screen.setPixels(frame, 0, Game.W, 0, 0, Game.W, Game.H)
         if (s.frame != 0) {
             val b = (2 * scale).roundToInt()
             framePaint.color = s.frame
@@ -100,14 +99,14 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
                 val i = e.actionIndex
                 val x = bodyX(e.getX(i)); val y = bodyY(e.getY(i))
                 if (gameRect.contains(e.getX(i).toInt(), e.getY(i).toInt())) {
-                    if (held.indexOfValue(Screen) < 0) { held.put(e.getPointerId(i), Screen); pointer(Phone.DOWN, e.getX(i), e.getY(i)) }
+                    if (held.indexOfValue(Screen) < 0) { held.put(e.getPointerId(i), Screen); pointer(Game.DOWN, e.getX(i), e.getY(i)) }
                 } else s.keyAt(x, y)?.let { press(e.getPointerId(i), it) }
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
                 val id = e.getPointerId(i)
                 val x = bodyX(e.getX(i)); val y = bodyY(e.getY(i))
                 when (val h = held.get(id)) {
-                    Screen -> pointer(Phone.MOVE, e.getX(i), e.getY(i))
+                    Screen -> pointer(Game.MOVE, e.getX(i), e.getY(i))
                     // a finger may slide from key to key, e.g. around the joystick
                     is Skin.Key -> if (!h.rect.contains(x, y)) s.keys.find { it.rect.contains(x, y) && it.code != Skin.MENU }?.let { release(id); press(id, it) }
                 }
@@ -116,7 +115,7 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
                 val i = e.actionIndex
                 val id = e.getPointerId(i)
                 val h = held.get(id)
-                if (h === Screen) { held.remove(id); pointer(Phone.UP, e.getX(i), e.getY(i)) } else if (h != null) {
+                if (h === Screen) { held.remove(id); pointer(Game.UP, e.getX(i), e.getY(i)) } else if (h != null) {
                     release(id)
                     if ((h as Skin.Key).code == Skin.MENU) onMenu()
                 }
@@ -131,15 +130,15 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
     private var lastY = 0
     private fun pointer(action: Int, x: Float, y: Float) {
         val px = Math.floorDiv(x.toInt() - gameRect.left, gameScale); val py = Math.floorDiv(y.toInt() - gameRect.top, gameScale)
-        if (action == Phone.MOVE && px == lastX && py == lastY) return
+        if (action == Game.MOVE && px == lastX && py == lastY) return
         lastX = px; lastY = py
-        game.input { Phone.pointer(action, px, py) }
+        game.pointer(action, px, py)
     }
     private fun press(id: Int, key: Skin.Key) {
         held.put(id, key)
         game.vibration.click(clickMs)
         if (key.code != Skin.MENU) {
-            game.input { Phone.key(key.code, true) }
+            game.key(key.code, true)
             removeCallbacks(repeat)
             postDelayed(repeat, REPEAT_DELAY_MS)
         }
@@ -148,12 +147,12 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
     private fun release(id: Int) {
         val key = held.get(id) as? Skin.Key ?: return
         held.remove(id)
-        if (key.code != Skin.MENU) game.input { Phone.key(key.code, false) }
+        if (key.code != Skin.MENU) game.key(key.code, false)
         invalidate()
     }
     fun releaseAll() {
         for (i in held.size() - 1 downTo 0) {
-            if (held.valueAt(i) === Screen) { held.removeAt(i); game.input { Phone.pointer(Phone.UP, lastX, lastY) } } else release(held.keyAt(i))
+            if (held.valueAt(i) === Screen) { held.removeAt(i); game.pointer(Game.UP, lastX, lastY) } else release(held.keyAt(i))
         }
         removeCallbacks(repeat)
     }

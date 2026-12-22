@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Sims 3 Ядро</string>
+    <string name="exit_message">Жизнь персонажа пока не сохраняется: останутся только сами персонажи и настройки.</string>
+    <string name="start_failed">Игра остановилась из-за ошибки</string>
+</resources>

@@ -97,6 +97,14 @@ class Cursor(private val graphics: Graphics) {
         if (found != null) { attach(found); rest = REST }
     }
 
+    /** A finger touches the map: the cursor goes there. True when it was there already, then the touch means "choose". */
+    fun touch(scene: Scene, toX: Int, toY: Int): Boolean {
+        fun far(ox: Int, oy: Int) = maxOf(abs(ox - toX), abs(oy - toY)) shr 16
+        val found = scene.arranged().filter { it.has(mask) && !it.marked(SceneObject.LIFTED) && far(it.pointX(), it.pointY()) <= FINGER }.minByOrNull { far(it.pointX(), it.pointY()) }
+        if (arrived && (if (found != null) found === target else target == null && far(x, y) <= FINGER / 2)) return true
+        if (found != null) attach(found) else glideTo(toX, toY)
+        return false
+    }
     /** left and top: where the map begins on the screen. [name] is the text for the target, null when it has none. */
     fun draw(ui: Ui, out: Frame, left: Int, top: Int, name: CharSequence?) {
         val px = (x shr 16) + left; val py = (y shr 16) + top
@@ -115,7 +123,7 @@ class Cursor(private val graphics: Graphics) {
         const val LEFT = 8 or 128 or 512; const val RIGHT = 16 or 256 or 1024; const val UP = 32 or 128 or 256; const val DOWN = 64 or 512 or 1024
         const val GLIDE = 19660; const val WALK = 13107
         const val REST = 200; const val NAME_TIME = 1000
-        const val CONE = 51472
+        const val CONE = 51472; const val FINGER = 18
         const val EDGE = 983040; const val EDGE_TOP = 982980
         const val VIEW_WIDTH = 240 shl 16; const val VIEW_HEIGHT = 265 shl 16
         const val FREE = 683; const val OVER = 684

@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
 import android.util.Log
-import j2me.Phone
 import java.io.File
 import java.io.InputStream
 import org.json.JSONArray
@@ -27,7 +26,7 @@ class Skin private constructor(val id: String, json: JSONObject, open: (String) 
     /** The place for the game: the picture is centred here at the largest whole scale. */
     val screen = json.getJSONObject("screen").let { s ->
         val x = s.getInt("x"); val y = s.getInt("y")
-        Rect(x, y, x + s.optInt("width", Phone.W), y + s.optInt("height", Phone.H))
+        Rect(x, y, x + s.optInt("width", Game.W), y + s.optInt("height", Game.H))
     }
     /** Colour of the frame around the game, 0 for none. */
     val frame = json.getJSONObject("screen").optString("frame").let { if (it.isEmpty()) 0 else Color.parseColor(it) }
@@ -37,8 +36,8 @@ class Skin private constructor(val id: String, json: JSONObject, open: (String) 
     val down: Bitmap
 
     init {
-        require(width in Phone.W..1000 && height in Phone.H..2000) { "size" }
-        require(screen.width() >= Phone.W && screen.height() >= Phone.H && Rect(0, 0, width, height).contains(screen)) { "screen is outside the body" }
+        require(width in Game.W..1000 && height in Game.H..2000) { "size" }
+        require(screen.width() >= Game.W && screen.height() >= Game.H && Rect(0, 0, width, height).contains(screen)) { "screen is outside the body" }
         val list = json.getJSONArray("keys").objects()
         keys = list.map { Key(if (it.get("code") == "menu") MENU else it.getInt("code"), it.getJSONArray("rect").rect()) }
         fun image(field: String) = json.optString(field).takeIf { it.isNotEmpty() }?.let { file ->

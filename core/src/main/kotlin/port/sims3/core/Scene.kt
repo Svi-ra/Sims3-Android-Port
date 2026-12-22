@@ -15,6 +15,8 @@ class ObjectType(
     val uses: Int = 0,
     /** Actions that can be done with it. */
     val actions: IntArray = IntArray(0),
+    /** For the list of what the player is going to do. */
+    val icon: Int = NO_ANIMATION,
 ) {
     fun has(flag: Int) = flags and flag != 0
     val spotCount get() = spots.size / 2

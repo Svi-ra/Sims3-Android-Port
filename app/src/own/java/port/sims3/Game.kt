@@ -1,0 +1,112 @@
+package port.sims3
+
+import android.content.Context
+import android.os.SystemClock
+import android.util.AtomicFile
+import android.util.Log
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.util.concurrent.ConcurrentLinkedQueue
+import port.sims3.core.Random
+import port.sims3.core.Session
+import port.sims3.importer.readContent
+
+/** The game over the own core, on its own thread. The same members as in the "original" build. */
+class Game private constructor(private val app: Context) {
+    /** Called on the game thread when a new frame is ready. */
+    @Volatile var onFrame: (() -> Unit)? = null
+    /** Called on the game thread. */
+    @Volatile var onExit: (() -> Unit)? = null
+    @Volatile var startError: Throwable? = null
+        private set
+    val vibration = Vibration(app)
+
+    private val front = IntArray(W * H)
+    private val people = AtomicFile(File(app.filesDir, "people.txt"))
+    private val events = ConcurrentLinkedQueue<(Session) -> Unit>()
+    private val lock = Object()
+    private var paused = true
+
+    private fun run() {
+        try {
+            var stored = try { people.readFully().toString(Charsets.UTF_8) } catch (e: FileNotFoundException) { null }
+            val started = SystemClock.elapsedRealtime()
+            val session = Session(readContent { name -> app.assets.open("game/$name").use { it.readBytes() } }, Random(System.currentTimeMillis()), "0.6", stored)
+            Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - started} ms")
+            var last = SystemClock.elapsedRealtime(); var sinceStored = 0L; var steps = 0; var work = 0L; var longest = 0L
+            while (!session.quit) {
+                val stopped = synchronized(lock) { paused }
+                if (stopped || sinceStored > 2000) {
+                    sinceStored = 0
+                    val now = session.store()
+                    if (now != stored) { save(now); stored = now }
+                }
+                if (stopped) {
+                    synchronized(lock) { while (paused) lock.wait() }
+                    last = SystemClock.elapsedRealtime()
+                }
+                while (true) (events.poll() ?: break)(session)
+                val begin = SystemClock.elapsedRealtime()
+                val ms = begin - last; last = begin; sinceStored += ms
+                session.step(ms.toInt().coerceIn(1, 1000))
+                synchronized(front) { session.frame.pixels.copyInto(front) }
+                onFrame?.invoke()
+                val spent = SystemClock.elapsedRealtime() - begin
+                work += spent; longest = maxOf(longest, spent)
+                if (++steps == 1000) { Log.i(TAG, "1000 steps: $work ms, the longest $longest ms"); steps = 0; work = 0; longest = 0 }
+                if (spent < STEP) Thread.sleep(STEP - spent)
+            }
+            save(session.store())
+            onExit?.invoke()
+        } catch (e: Exception) {
+            Log.e(TAG, "the game stopped", e)
+            startError = e
+            onFrame?.invoke()
+        }
+    }
+    private fun save(text: String) {
+        val out = try { people.startWrite() } catch (e: IOException) { Log.w(TAG, "save", e); return }
+        try { out.write(text.toByteArray()); people.finishWrite(out) } catch (e: IOException) { people.failWrite(out); Log.w(TAG, "save", e) }
+    }
+
+    /** Copies the last finished frame. */
+    fun copyFrame(out: IntArray) = synchronized(front) { front.copyInto(out) }
+
+    fun key(code: Int, down: Boolean) { val mask = mask(code); if (mask != 0) events += { it.key(mask, down) } }
+    /** The core counts the time of held keys itself. */
+    fun keyRepeat(code: Int) {}
+    fun pointer(action: Int, x: Int, y: Int) {
+        val px = x.coerceIn(0, W - 1); val py = y.coerceIn(0, H - 1)
+        events += { when (action) { DOWN -> it.press(px, py); MOVE -> it.drag(py); else -> it.release(px, py) } }
+    }
+    fun pause() = synchronized(lock) { paused = true }
+    fun resume() = synchronized(lock) { paused = false; lock.notifyAll() }
+
+    /** Codes of the phone keys to the keys of the core. */
+    private fun mask(code: Int) = when (code) {
+        -1, '2'.code -> 32
+        -2, '8'.code -> 64
+        -3, '4'.code -> 8
+        -4, '6'.code -> 16
+        -5, '5'.code -> 1
+        -6 -> 2048
+        -7 -> 4096
+        '1'.code -> 128
+        '3'.code -> 256
+        '7'.code -> 512
+        '9'.code -> 1024
+        else -> 0
+    }
+
+    companion object {
+        const val W = 240; const val H = 320
+        const val DOWN = 0; const val MOVE = 1; const val UP = 2
+        private const val TAG = "Game"
+        /** About 40 steps in a second, as the original on a fast phone. */
+        private const val STEP = 25L
+        private var instance: Game? = null
+        /** Main thread only. */
+        fun get(context: Context) = instance ?: Game(context.applicationContext).also { instance = it; Thread(it::run, "game").start() }
+    }
+}

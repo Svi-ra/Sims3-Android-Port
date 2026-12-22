@@ -36,8 +36,8 @@ android {
         applicationId = "port.sims3"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -45,13 +45,20 @@ android {
     }
     // Personal builds only: the package contains EA material and must not be published.
     buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
+    // "original": the original bytecode on our J2ME. "own": the new core. Different applications, so both can stay on one phone.
+    flavorDimensions += "engine"
+    productFlavors {
+        create("original") { dimension = "engine" }
+        create("own") { dimension = "engine"; applicationIdSuffix = ".core"; versionNameSuffix = "-core" }
+    }
     // Frame-by-frame comparison with the PC, debug builds only.
-    sourceSets.getByName("debug").java.directories.add("../j2me/src/scripted/java")
+    sourceSets.maybeCreate("originalDebug").java.directories.add("../j2me/src/scripted/java")
 }
 
 androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(patchGame, PatchGame::assetsDir) } }
 
 dependencies {
-    implementation(project(":j2me"))
-    implementation(files(patchGame.flatMap { it.classesJar }))
+    "ownImplementation"(project(":importer"))
+    "originalImplementation"(project(":j2me"))
+    "originalImplementation"(files(patchGame.flatMap { it.classesJar }))
 }

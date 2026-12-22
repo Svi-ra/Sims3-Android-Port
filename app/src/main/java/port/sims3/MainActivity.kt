@@ -15,7 +15,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import j2me.Phone
 
 class MainActivity : Activity() {
     private lateinit var game: Game
@@ -151,13 +150,13 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val k = gameKey(keyCode)
         if (k == 0) return super.onKeyDown(keyCode, event)
-        game.input { if (event.repeatCount == 0) Phone.key(k, true) else Phone.keyRepeat(k) }
+        if (event.repeatCount == 0) game.key(k, true) else game.keyRepeat(k)
         return true
     }
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         val k = gameKey(keyCode)
         if (k == 0) return super.onKeyUp(keyCode, event)
-        game.input { Phone.key(k, false) }
+        game.key(k, false)
         return true
     }
     @Deprecated("Used before Android 13") override fun onBackPressed() = showMenu()

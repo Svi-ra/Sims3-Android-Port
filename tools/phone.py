@@ -1,16 +1,17 @@
 """phone.py out.png token... : kNAME press, hNAME,ms hold, wMS wait, tX,Y touch the game (240x320), s shot. Stops when the game is not in front."""
 import subprocess, sys, io, json, os, time
 from PIL import Image
+APP = os.environ.get('APP', 'port.sims3')  # port.sims3.core: the build over the own core
 A = [os.environ.get('ANDROID_HOME', 'D:/Android/Sdk') + '/platform-tools/adb.exe', '-s', os.environ['PHONE']]
 sk = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/../app/src/main/assets/skins/0-nokia/skin.json', encoding='utf8'))
 S = 2400 / 864; L = (1080 - round(372 * S)) // 2; GX, GY = 180, 378
 N = {'up': -1, 'down': -2, 'left': -3, 'right': -4, 'ok': -5, 'l': -6, 'r': -7, 'menu': 'menu', '*': 42, '#': 35, **{str(i): 48 + i for i in range(10)}}
 def sh(c): return subprocess.run(A + ['shell', c], capture_output=True).stdout.decode('utf8', 'replace')
 def front():
-    if 'port.sims3/' not in next((l for l in sh('dumpsys activity activities').splitlines() if 'ResumedActivity' in l), ''): sys.exit('STOP: the game is not in front')
+    if APP + '/' not in next((l for l in sh('dumpsys activity activities').splitlines() if 'ResumedActivity' in l), ''): sys.exit('STOP: the game is not in front')
 def press(c):
     # checked on the phone right before the press, so nothing lands in another app
-    if 'OK' not in sh('dumpsys activity activities | grep ResumedActivity | grep -q port.sims3/ && ' + c + ' && echo OK'): sys.exit('STOP: the game is not in front')
+    if 'OK' not in sh('dumpsys activity activities | grep ResumedActivity | grep -q ' + APP + '/ && ' + c + ' && echo OK'): sys.exit('STOP: the game is not in front')
 def at(name):
     x, y, w, h = next(k['rect'] for k in sk['keys'] if k['code'] == N[name]); return int(L + (x + w / 2) * S), int((y + h / 2) * S)
 def shot():

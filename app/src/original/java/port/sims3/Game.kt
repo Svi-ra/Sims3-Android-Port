@@ -48,9 +48,12 @@ class Game private constructor(private val app: Context) : Host {
     fun copyFrame(out: IntArray) = synchronized(front) { front.copyInto(out) }
 
     /** Runs an input callback of the game; like a real phone, an error in it must not close the application. */
-    inline fun input(action: () -> Unit) {
+    private inline fun input(action: () -> Unit) {
         try { action() } catch (e: RuntimeException) { Log.w("Game", "input", e) }
     }
+    fun key(code: Int, down: Boolean) = input { Phone.key(code, down) }
+    fun keyRepeat(code: Int) = input { Phone.keyRepeat(code) }
+    fun pointer(action: Int, x: Int, y: Int) = input { Phone.pointer(action, x, y) }
     fun pause() { input { Phone.pause() }; audio.pause() }
     fun resume() { audio.resume(); input { Phone.resume() } }
 
@@ -76,6 +79,8 @@ class Game private constructor(private val app: Context) : Host {
     override fun log(message: String) { Log.i(TAG, message) }
 
     companion object {
+        const val W = Phone.W; const val H = Phone.H
+        const val DOWN = Phone.DOWN; const val MOVE = Phone.MOVE; const val UP = Phone.UP
         private const val TAG = "Game"
         private var instance: Game? = null
         /** Main thread only. */
