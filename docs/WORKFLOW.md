@@ -17,11 +17,15 @@ bash tools/core-check.sh                      # всё: сборка этало�
 CORE_ONLY=ui ./gradlew -q :importer:coreCheck  # одна часть (или несколько через запятую), эталон уже записан; результат ядра при ошибке в work/oracle/core/ui.core.txt
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
+COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
 python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
 ```
 
-Часть эталона отдельно: `CORE_PART=menu`, `people` (люди и мебель), `life` (правила жизни, нужны ещё классы из `work/oracle/life-classes`), `scenes` (места и предметы) или `rest` (всё, кроме меню и людей); `core-check.sh` запускает
-`menu`, `people`, `life` и `rest` одновременно, каждую в своей папке.
+Часть эталона отдельно: `CORE_PART=menu`, `people` (люди и мебель), `life` (правила жизни, нужны ещё классы из `work/oracle/life-classes`), `scenes` (места и предметы) `deeds` (действия, классы из `work/oracle/deeds-classes`), `screens` (экраны работы и торговли, классы из `work/oracle/screens-classes`) или `rest` (всё остальное); `core-check.sh` запускает
+их все, кроме `scenes`, одновременно, каждую в своей папке.
+
+Файл поломок для `core_breaks.py` задаёт `P='screens'` (какие части сверять) и `R=[('Screens.kt', 'было', 'стало'), …]`; строка «было» должна встречаться в файле один раз.
+Перед запуском эталон этих частей должен быть уже записан.
 
 Эталон пишет `tools/oracle/src/oracle/*Dump.java` в `work/oracle/core`, сравнивает
 `importer/src/test/kotlin/port/sims3/importer/CoreCheck.kt`. Члены оригинала ищутся по имени, типу и параметрам

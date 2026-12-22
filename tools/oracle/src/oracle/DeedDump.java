@@ -209,7 +209,7 @@ class DeedDump {
     private static void know(List<Object> all, List<Object> known, Class<?> person, Field type) throws Exception {
         for (Object o : all) if (!person.isInstance(o) && type.getInt(o) != 5 && type.getInt(o) != 6) { boolean old = false; for (Object k : known) old |= k == o; if (!old) known.add(o); }
     }
-    private static boolean spot(Random r, Method free, Object world, Method cell, int[] at, boolean inside) throws Exception {
+    static boolean spot(Random r, Method free, Object world, Method cell, int[] at, boolean inside) throws Exception {
         for (int tries = 0; tries < 4000; tries++) {
             int cx = r.nextInt(34) - 14, cy = r.nextInt(34) - 14; // away from the edge: big things must fit
             at[0] = (cx << 19) + (1 << 18); at[1] = (cy << 19) + (1 << 18);

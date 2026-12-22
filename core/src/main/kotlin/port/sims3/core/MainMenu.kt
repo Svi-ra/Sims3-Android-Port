@@ -85,8 +85,7 @@ class MainMenu(
     }
     fun loaded() { loaded = true }
 
-    private fun softKeys(right: Int, left: Int) { rightKey = right; leftKey = left; soft.show(phraseOf(left), phraseOf(right)) }
-    private fun phraseOf(key: Int) = if (key == 0) Ui.NONE else KEY_NAMES[Integer.numberOfTrailingZeros(key)]
+    private fun softKeys(right: Int, left: Int) { rightKey = right; leftKey = left; soft.choose(right, left) }
     private fun ok(k: Keys) = k.pressed(Keys.LEFT_SOFT) && leftKey != 0
     private fun cancel(k: Keys) = k.pressed(Keys.RIGHT_SOFT) && rightKey != 0 || k.pressed(Keys.BACK)
     private fun yes(k: Keys) = k.pressed(Keys.OK) || ok(k)
@@ -597,8 +596,6 @@ class MainMenu(
         private val PARTS = intArrayOf(500, 1000, 3000, 600, 500, 600, 300, 750, 700, 600, 600, 300, 750, 750, 500, 750, 1000, 500, 0)
         private val HELP = intArrayOf(923, 1023, 1025, 1027, 1031, 1029, 1034, 898, 914, 928, 935, 903, 901, 916, 931)
         private val HELP_TEXTS = intArrayOf(924, 1022, 1024, 1026, 1030, 1028, 1032, 899, 915, 929, 936, 904, 902, 917, 932)
-        /** Names of the keys under the screen by the number of the bit. */
-        private val KEY_NAMES = intArrayOf(624, 529, 144, 619, 789, 262, 161, 364, 946, 530, 458, 644, 159, 792, 1, 2)
         private val ZONE_KEYS = intArrayOf(0, 8, 16, 32, 64, 128, 256, 512, 1024, 1, 2048, 4096)
         private val NOTHING = Touch(0, 0)
     }

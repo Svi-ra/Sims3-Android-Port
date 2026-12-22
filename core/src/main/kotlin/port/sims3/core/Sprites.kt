@@ -50,8 +50,11 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
 
     fun width(animation: Int, frame: Int = 0) = extent(animation, frame, 0)
     fun height(animation: Int, frame: Int = 0) = extent(animation, frame, 1)
+    /** Where the frame begins, seen from its own zero point. */
+    fun left(animation: Int, frame: Int = 0) = extent(animation, frame, 0, true)
+    fun top(animation: Int, frame: Int = 0) = extent(animation, frame, 1, true)
     /** side: 0 across, 1 down. Points count too. */
-    private fun extent(animation: Int, frame: Int, side: Int): Int {
+    private fun extent(animation: Int, frame: Int, side: Int, start: Boolean = false): Int {
         val a = this[animation]; val c = a.commands
         if (a.start(frame) == a.end(frame)) return 0
         var low = Int.MAX_VALUE; var high = Int.MIN_VALUE
@@ -67,7 +70,7 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
             }
             low = minOf(low, from); high = maxOf(high, from + size)
         }
-        return high - low
+        return if (start) low else high - low
     }
     /** The [index]-th AREA of the first frame: x, y, width, height. */
     fun area(animation: Int, index: Int): IntArray {

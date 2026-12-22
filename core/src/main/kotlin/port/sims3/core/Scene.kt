@@ -33,6 +33,8 @@ class ObjectType(
         const val VISIBLE = 0x2000
         /** A place where furniture can be put, takes no cells. */
         const val PLACEMARK = 4
+        /** Can be moved and sold. */
+        const val FURNITURE = 2
         /** The game remembers whether the player has ever used such a thing. */
         const val VISITED = 32
         /** Stands on a table. */
@@ -61,6 +63,12 @@ class ObjectType(
 class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ private val poses: List<IntArray>) {
     operator fun get(type: Int) = types[type]
     fun picture(state: Int, direction: Int) = directions[state * 4 + direction]
+    /** What the thing looks like in the catalogue. */
+    fun portrait(type: Int): Int {
+        val of = types[type]; val first = of.states.firstOrNull() ?: 0
+        if (of.animation != ObjectType.NO_ANIMATION || first == 0) return of.animation
+        return picture(first, 1).let { if (it == ObjectType.NO_ANIMATION) picture(first, 2) else it }
+    }
     fun person(figure: Int, pose: Int, over: Boolean): Int { val p = poses[figure]; val i = pose * 2 + if (over) 1 else 0; return if (i < p.size) p[i] else if (over) 0 else p[0] }
 }
 

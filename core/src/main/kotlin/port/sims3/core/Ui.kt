@@ -45,6 +45,8 @@ class Marquee {
 
 /** Names of the two keys under the screen; a new name rises from below. */
 class SoftKeys {
+    /** Keys by the bits of what they mean, 0 is no key. */
+    fun choose(right: Int, left: Int) = show(name(left), name(right))
     var left = Ui.NONE; private set
     var right = Ui.NONE; private set
     private var leftTime = 0; private var rightTime = 0
@@ -80,7 +82,12 @@ class SoftKeys {
         ui.text(out, text, Ui.BOLD, middle, y - 12, Align.CENTER or Align.MIDDLE)
     }
     private fun sunk(time: Int) = if (time >= RISE) 0 else 25 + (Motion.spring(time, RISE / 2) * -25 shr 16)
-    private companion object { const val RISE = 400 }
+    companion object {
+        private const val RISE = 400
+        /** Names of the keys by the number of the bit. */
+        private val NAMES = intArrayOf(624, 529, 144, 619, 789, 262, 161, 364, 946, 530, 458, 644, 159, 792, 1, 2)
+        fun name(key: Int) = if (key == 0) Ui.NONE else NAMES[Integer.numberOfTrailingZeros(key)]
+    }
 }
 
 /** Pieces all screens are made of. Numbers of animations and colours are those of the original. */
@@ -100,6 +107,9 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
     val lineHeight get() = fonts[PLAIN].lineHeight
     val scrollBarWidth = graphics.width(722) + 6
 
+    /** Arrows beside the thing that is counted, their middles lie in these points. */
+    fun arrows(out: Frame, left: Int, right: Int, y: Int) { previous.draw(out, left, y); next.draw(out, right, y) }
+    fun advanceOrnament(ms: Int) { ornament.advance(ms) }
     fun advance(ms: Int) { previous.advance(ms); next.advance(ms); ornament.advance(ms); marquee.advance(ms) }
 
     fun phrase(id: Int): CharSequence? = when {

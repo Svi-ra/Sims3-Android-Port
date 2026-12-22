@@ -31,6 +31,8 @@ class Cursor(private val graphics: Graphics) {
         gliding = o != null
         if (o != null) { aim(o); timeOver = 0 } else { goalX = x; goalY = y }
     }
+    /** Goes to a point where no object is (any more). */
+    fun glideTo(x: Int, y: Int) { target = null; goalX = x; goalY = y; gliding = true }
     private fun aim(o: SceneObject) { goalX = o.pointX(); goalY = o.pointY() }
 
     /** With [sticky] the cursor rests a little on every object it comes to. */

@@ -193,3 +193,12 @@ j	boolean_e(int n2, int n3)	Game.notice	игрок узнаёт черту жи�
 j	void_h(int n2)	Game.doFavour	просьба выполнена	точно	сверено в core
 j	void_g()	Game.bringHome	вещь с работы	точно	сверено в core
 j	void_d()	Game.arrive	приход в новое место	точно	сверено в core
+p	u()	Screen.step	шаг экрана: клавиши, время, показ	точно	сверено в core
+p	f(a a2)	Shop	вход в магазин	точно	сверено в core
+p	h(int n2)	Shop.choose	сколько штук купить или продать	точно	сверено в core
+p	q(int n2)	Catalogue.go	страница каталога мебели	точно	сверено в core
+p	r(int n2)	Game.boughtFurniture	траты на мебель и желания	точно	сверено в core
+p	f(int n2, int n3)	JobOffer	предложение работы	точно	сверено в core
+p	g(int n2, int n3)	JobOffer.refused	отказ и чего не хватает	точно	сверено в core
+p	q()	QuitJob	увольнение по своей воле	точно	сверено в core
+p	b(int n2, int n3, int n4, int n5)	Catalogue.list	строки каталога	точно	сверено в core

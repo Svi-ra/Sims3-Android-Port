@@ -5,7 +5,8 @@ import kotlin.math.abs
 /** Things of the bag. [limit] is how many of them can be carried. */
 class Item(val name: Int, val icon: Int, val flags: Int, val price: Int, val resale: Int, val limit: Int) {
     fun has(flag: Int) = flags and flag != 0
-    companion object { const val GIFT = 32; const val INGREDIENT = 1024 }
+    companion object { const val GIFT = 32; const val INGREDIENT = 1024; const val MADE = 0x800; const val FOR_WORK = 0x1000
+        /** The first of four flags: what was made, by careers. */ const val OF_CAREER = 0x4000 }
 }
 /** Something to cook out of [needs]. */
 class Recipe(val dish: Int, /** how much hunger it takes away */ val food: Int, val needs: IntArray)
@@ -95,6 +96,41 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         bag[item] = (bag[item] + n).toByte()
         return n
     }
+    /** For wishes: money spent on furniture and on things for work, and how many things of every career were sold. Saved with the game. */
+    var spentOnFurniture = 0; var spentOnTools = 0
+    val sold = IntArray(4)
+    /** Things of the own career are cheaper; [shop] is the flag of the shop. */
+    fun price(item: Int, shop: Int): Int {
+        val career = if (careers[0] == -1) 0 else position(0).flags
+        val own = (3 downTo 0).firstOrNull { career and (1 shl it) != 0 }?.let { OWN_SHOPS[it] } ?: 0
+        return if (shop and own != 0) items[item].price * 80 / 100 else items[item].price
+    }
+    /** The player pays [price] for each. */
+    fun buy(item: Int, many: Int, price: Int) {
+        val i = items[item]
+        carry(item, many)
+        if (i.has(Item.GIFT)) wishDone(42)
+        if (i.has(Item.INGREDIENT)) wishDone(3)
+        if (i.has(Item.FOR_WORK)) {
+            spentOnTools += many * price
+            if (spentOnTools >= 2000) wishDone(53)
+            if (BEST_THINGS.all { bag[it] > 0 }) wishDone(55)
+        }
+        pay(-many * price)
+    }
+    fun sell(item: Int, many: Int) {
+        val i = items[item]
+        carry(item, -many)
+        val made = i.has(Item.MADE)
+        if (made) for (c in 0..3) if (i.has(Item.OF_CAREER shl c)) {
+            sold[c] += many
+            if (sold[c] >= 10) wishDone(TEN_SOLD[c])
+            if (item == MASTERPIECES[c]) wishDone(MASTERPIECE_SOLD[c])
+        }
+        pay(many * i.resale, if (made) Purpose.SALES else null)
+    }
+    fun boughtFurniture(price: Int) { pay(-price); wishDone(43); spentOnFurniture += price; if (spentOnFurniture >= 5000) wishDone(54) }
+
     fun cook(recipe: Recipe): Boolean {
         if (recipe.needs.any { bag[it] < 1 }) return false
         for (i in recipe.needs) carry(i, -1)
@@ -265,9 +301,23 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         val text = Texts.fill(texts[if (before != career) 418 else if (higher) 648 else 266], texts[if ((minutes + DAY) / DAY % 7 == day) 258 else DAY_NAMES[day]], Texts.clock(p.from), texts[types[c.place].nameText])
         if (higher) {
             wishDone(18)
-            if (position == c.positions.size - 1 && character == career) wishDone(intArrayOf(19, 25, 36, 48)[career])
+            if (position == c.positions.size - 1 && character == career) wishDone(TOP_WISHES[career])
         }
         news.message(text, p.name, if (before != career) 3 else if (higher) 4 else 0)
+    }
+    /** The player says yes to a better position or to a new job. */
+    fun acceptJob(career: Int, position: Int) {
+        takeJob(career, position)
+        if (position <= 0) return
+        wishDone(18); promotions++
+        if (position == data.careers[career].positions.size - 1 && character == career) wishDone(TOP_WISHES[career])
+    }
+    /** Leaving by oneself; the boss does not like it. */
+    fun quitJob(): Int {
+        val boss = data.careers[careers[0]].boss
+        takeJob(-1, 0)
+        turnTalk(boss, 2, 120, false); changeFeelings(boss, -2, 0)
+        return boss
     }
     /** The pay of a day. */
     fun finishDay(): Int {
@@ -669,7 +719,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         const val HUNGRY = 1; const val STARVING = 2; const val TIRED = 3; const val VERY_TIRED = 4; const val EXHAUSTED = 5; const val RESTED = 6
         const val SMELLY = 9; const val FULL_BLADDER = 10
         const val SOON = 1; const val LATE = 2; const val MISSED = 4; const val FREE = 8; const val NIGHT = 16
-        private const val SUNDAY = 64
+        const val SUNDAY = 64
         private const val SLEEPYHEAD = 10; private const val EARLY_BIRD = 11
         private const val MARRIED = 12
         /** Positions with this flag bring things home: what and how often, by careers. */
@@ -681,6 +731,11 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         /** Of the player: may go in and out of the house he or she visits. */
         const val INVITED = 1
         val DAY_NAMES = intArrayOf(254, 259, 260, 257, 253, 255, 256)
+        private val TOP_WISHES = intArrayOf(19, 25, 36, 48)
+        /** By careers: the flag of the shop, what ten sold things and the best thing sold bring, and the best thing itself. */
+        private val OWN_SHOPS = intArrayOf(0x4000, 0x8000, 0x10000, 0x20000)
+        private val TEN_SOLD = intArrayOf(21, 38, 27, 50); private val MASTERPIECE_SOLD = intArrayOf(13, 35, 12, 47); private val MASTERPIECES = intArrayOf(5, 12, 19, 26)
+        private val BEST_THINGS = intArrayOf(2, 9, 16, 23)
         private val KNOWN_BY_CAREER = intArrayOf(17, 18, 19, 20)
         private val OUTFITS = intArrayOf(0, 14, 7, 21)
         private val FIRST_WISHES = listOf(intArrayOf(8, 0, 14), intArrayOf(7, 1, 2), intArrayOf(32, 30, 31), intArrayOf(45, 41, 46))

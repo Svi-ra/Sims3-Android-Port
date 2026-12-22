@@ -53,6 +53,7 @@ public class CoreDump {
         GameState.method(l, "a", V, Object.class).invoke(graphics, screen.getGraphics());
         GameState.field(s.x, "b", l).set(null, graphics);
         if ("life".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.write(s, out, graphics, screen); System.out.flush(); Runtime.getRuntime().halt(0); }
+        if ("screens".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.prepare(s); WorldDump.write(s, out, screen, graphics); System.out.flush(); Runtime.getRuntime().halt(0); }
         if ("deeds".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.prepare(s); WorldDump.write(s, out, screen, graphics); System.out.flush(); Runtime.getRuntime().halt(0); }
         Method color = GameState.method(l, "a", V, I), draw = GameState.method(s.x, "a", V, I, I, I, I), frames = GameState.method(s.x, "a", I, I);
         int[] px = screen.pixels();

@@ -19,6 +19,8 @@ object Element {
     /** Takes a share of the free height too. value tells what the list shows. */
     const val LIST = 27
     const val SCROLL_PAGE = 28; const val FORM = 29
+    /** Stands at the right side and leaves the rest of the width to what follows. */
+    const val ASIDE = 37
     /** From here on the game draws the element itself. */
     const val OWN = 30
 }
@@ -154,6 +156,8 @@ class Forms(private val ui: Ui, private val forms: List<Form>) {
             Element.SPACE -> { y += value; taken = value }
             Element.LIST -> if (out != null) { list(out, value, x, y, w, h); taken = h; y += h }
             Element.FORM -> { lay(out, forms[value], b); taken = b.h; y += taken }
+            // takes all the height but does not move what follows down; when measured it counts as high as the element before it, as in the original
+            Element.ASIDE -> { content.own(out, element, value, b); w = b.w; taken = h }
             else -> if (element in Element.OWN..38) { taken = content.own(out, element, value, b); y += taken }
         }
         b.x = x; b.y = y; b.w = w; b.h = taken
@@ -176,26 +180,27 @@ class Forms(private val ui: Ui, private val forms: List<Form>) {
         ui.scrollBar(out, x + wide, y, h, list.first, list.visible, list.count, framed = true, exact = exactScroll)
         out.inside(x + 2, y + 2, wide - 3, h - 3) { content.list(out, kind, x + 2, y + 2, wide - 3, h - 3, list) }
     }
+    /** The ground of a line; the ends of the list have round corners. */
+    fun highlight(out: Frame, x: Int, top: Int, w: Int, row: Int, bottom: Int, color: Int, first: Boolean) {
+        val tall = if (!first && top + row >= bottom) bottom - top else row
+        when {
+            first -> { ui.fill(out, color, x + 1, top, w - 2, 1); ui.fill(out, color, x, top + 1, w, tall - 1) }
+            top + row >= bottom -> { ui.fill(out, color, x, top + 1, w, tall - 2); ui.fill(out, color, x + 1, top + tall - 1, w - 2, 1) }
+            else -> ui.fill(out, color, x, top + 1, w, tall - 1)
+        }
+    }
     /** Lines of 32 pixels; chosen(i) is the one in use, the selected one is under the cursor. */
     fun rows(out: Frame, x: Int, y: Int, w: Int, h: Int, text: (Int) -> CharSequence?, chosen: (Int) -> Boolean) {
         var top = y; val bottom = y + h
         for (i in list.first until list.count) {
             if (top >= bottom) break
-            val color = if (i == list.selected) 53 else if (chosen(i)) 46 else -1
-            if (color != -1) {
-                // the ends of the list have round corners
-                val tall = if (i != list.first && top + ROW >= bottom) bottom - top else ROW
-                when {
-                    i == list.first -> { ui.fill(out, color, x + 1, top, w - 2, 1); ui.fill(out, color, x, top + 1, w, tall - 1) }
-                    top + ROW >= bottom -> { ui.fill(out, color, x, top + 1, w, tall - 2); ui.fill(out, color, x + 1, top + tall - 1, w - 2, 1) }
-                    else -> ui.fill(out, color, x, top + 1, w, tall - 1)
-                }
-            }
+            val color = if (i == list.selected) SELECTED else if (chosen(i)) 46 else -1
+            if (color != -1) highlight(out, x, top, w, ROW, bottom, color, i == list.first)
             ui.text(out, text(i), if (chosen(i)) Ui.BOLD else Ui.PLAIN, x + (w shr 1), top + 17, Align.CENTER or Align.MIDDLE)
             ui.zones[Zones.ROWS + i, x, top, w] = ROW
             top += ROW
             ui.fill(out, 46, x, top, w, 1)
         }
     }
-    companion object { const val LONG = 18; const val ROW = 32 }
+    companion object { const val LONG = 18; const val ROW = 32; const val SELECTED = 53 }
 }
