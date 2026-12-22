@@ -34,6 +34,8 @@ class MainMenu(
     private val ui: Ui, private val forms: Forms, private val data: GameData, private val wardrobe: Wardrobe, private val random: Random,
     val slots: List<Slot>, val settings: Settings, private val version: String, private val otherGames: Boolean = false,
 ) {
+    /** Repeats what is corrected here, for the comparison with the original. */
+    var uncorrected = false
     enum class Leave { PLAY, QUIT, OTHER_GAMES }
 
     private val g = ui.graphics
@@ -511,7 +513,9 @@ class MainMenu(
             val job = texts[if (person.career == -1) 204 else data.careers[person.career].name]
             val long = ui.width(texts[162], Ui.PLAIN) + ui.width(job, Ui.PLAIN) > 142
             ui.text(out, texts[162], Ui.PLAIN, 74, y); ui.text(out, job, Ui.PLAIN, 233, if (long) y + line else y, Align.RIGHT)
-            ui.text(out, texts.money(person.money), Ui.PLAIN, 74, if (long) y + 2 * line - 1 else y + line)
+            // a long name of the job takes the row of the money; the original then wrote the money under the box
+            if (long && !uncorrected) ui.text(out, texts.money(person.money), Ui.PLAIN, 233, bottom + 5, Align.RIGHT)
+            else ui.text(out, texts.money(person.money), Ui.PLAIN, 74, if (long) y + 2 * line - 1 else y + line)
         }
         if (choosing) { ui.button(out, 70, 273, 167, 19, onDelete, texts[264]); ui.zones[Zones.ROWS + 3, 70, 273, 167] = 19 }
         soft.draw(ui, out, 0, curtain.moving)

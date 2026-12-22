@@ -144,6 +144,7 @@ internal fun compareMenu(dir: File, g: Graphics, archive: Archive, texts: Texts,
             order.forEachIndexed { i, id -> settings.switches[id] = p[from + 4 + i].toBoolean() }
             ui.marquee.clear()
             menu = MainMenu(ui, forms, data, wardrobe, Random(p[2].toLong()), slots, settings, "9.8.7")
+            menu.uncorrected = true
             menu.open(p[1].toInt())
             return@mapIndexed line
         }

@@ -28,4 +28,17 @@ fun main(args: Array<String>) {
     fun press(key: Int) { editor.keys(Keys(key, 0)); editor.advance(1000); editor.advance(1000) }
     save("ui_editor1", 624, 1) { press(Keys.LEFT); editor.draw(it) }
     save("ui_editor2", 624, 1) { press(Keys.RIGHT); repeat(6) { press(Keys.DOWN) }; editor.draw(it) }
+    // the longest job and a lot of money
+    val data = readGameData(archive); val wardrobe = readWardrobe(archive)
+    for (l in 0..1) {
+        texts.language = l
+        val room = data.characters.maxOf { ui.width(texts[it.name], Ui.PLAIN) }
+        println("${texts.languages[l]}: dream $room + money ${ui.width(texts.money(9999999), Ui.PLAIN)} of 159")
+        val slot = Slot().apply { used = true; name = "ZOE"; character = data.characters.indices.maxBy { ui.width(texts[data.characters[it].name], Ui.PLAIN) }; career = data.careers.indices.maxBy { ui.width(texts[data.careers[it].name], Ui.PLAIN) }; money = 9999999; traits.indices.forEach { traits[it] = it } }
+        val menu = MainMenu(ui, forms, data, wardrobe, Random(1), listOf(slot, Slot(), Slot()), Settings().apply { language = l }, "1")
+        menu.open(MainMenu.GAMES); menu.loaded()
+        val f = Frame(240, 320)
+        repeat(8) { menu.step(Keys(0, 0), 100); menu.draw(f) }
+        ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, f.pixels, 0, 240) }, "png", File(out, "ui_games$l.png"))
+    }
 }
