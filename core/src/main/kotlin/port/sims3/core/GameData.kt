@@ -22,14 +22,21 @@ class Character(val name: Int, val about: Int, val picture: Int, val mask: Int)
 class Wish(val text: Int, val mask: Int)
 
 class Need(val name: Int, val atStart: Int, /** change in a minute */ val change: Int, val bit: Int, val low: Int, val whenLow: Int, val whenHigh: Int)
-/** A state of the player. Comes when a need passes a limit: above a positive one or below a negative one. */
-class Mood(val name: Int, val lasts: Int, val blockedBy: Int, val kind: Int, val causes: List<Change>, val effects: List<Change>, val relief: List<Change>)
+/**
+ * A state of the player. Comes when a need passes a limit: above a positive one or below a negative one. After [lasts] seconds it turns into [next].
+ * [speeds] tells how much slower needs change.
+ */
+class Mood(val name: Int, val lasts: Int, val next: Int, val kind: Int, val causes: List<Change>, val effects: List<Change>, val speeds: List<Change>) {
+    companion object { const val STAYS = 2; const val ONLY_BY_DEEDS = 8 }
+}
 class Change(val of: Int, val by: Int)
 class Trait(val name: Int, val opposite: Int)
 
 /** Turns into another one when the scale passes the limit. */
 class Turn(val to: Int, val scale: Int, val limit: Int)
-class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>)
+class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>) {
+    companion object { const val LIKES = 1; const val ENEMY = 2; const val LOVER = 8; const val FRIEND = 16 }
+}
 class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, val group: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
 
 /** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */

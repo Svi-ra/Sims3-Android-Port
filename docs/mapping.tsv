@@ -174,3 +174,22 @@ a	D()	Furnishing.turn	повернуть вещь	точно	сверено в c
 a	int_l()	Furnishing.nextDirection	следующая возможная сторона	точно	сверено в core
 a	boolean_k()	Furnishing.inUse	вещь занята, трогать нельзя	точно	сверено в core
 j	boolean_a(int n2)	Furnishing.deliver	доставка вещи из магазина домой	точно	сверено в core
+j	void_h()	newGame	состояние новой игры	точно	сверено в core
+j	void_k(int n2)	Game.advance	ход времени: потребности, состояния, люди, желания	точно	сверено в core
+j	void_a(int n2, int n3)	Game.pay	деньги с назначением траты	точно	сверено в core
+j	int_a(int n2, int n3)	Game.carry	положить в багаж или вынуть	точно	сверено в core
+j	boolean_b(int n2)	Game.cook	взять продукты рецепта	точно	сверено в core
+j	void_c(int n2)	Game.learn	урок навыка	точно	сверено в core
+j	void_b(int n2)	Game.wearTools	износ инструментов навыка	точно	сверено в core
+j	void_b(int n2, int n3)	Game.takeJob	должность: приём, повышение, понижение	точно	сверено в core
+j	int_i()	Game.finishDay	оплата дня	точно	сверено в core
+j	void_b()	Game.late	опоздание, на третьем увольнение	точно	сверено в core
+j	int_d(int var1_2, int var2_3)	Game.workTime	время относительно работы и сна	точно	сверено в core
+j	boolean_a(int n2, int n3)	Game.fits	выполнены ли требования должности	точно	сверено в core
+j	void_d(int n2)	Game.wishDone	желание исполнилось	точно	сверено в core
+j	void_i(int n2, int n3)	Game.setMood	начало и конец состояния	точно	сверено в core
+j	void_j(int n2, int n3)	Game.setRelation	новое отношение с жителем	точно	сверено в core
+j	boolean_e(int n2, int n3)	Game.notice	игрок узнаёт черту жителя	точно	сверено в core
+j	void_h(int n2)	Game.doFavour	просьба выполнена	точно	сверено в core
+j	void_g()	Game.bringHome	вещь с работы	точно	сверено в core
+j	void_d()	Game.arrive	приход в новое место	точно	сверено в core

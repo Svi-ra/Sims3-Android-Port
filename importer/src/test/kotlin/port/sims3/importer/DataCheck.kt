@@ -19,8 +19,8 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
     each(d.wishes, { it.text }, { it.mask })
     all += d.needs.size; each(d.needs, { it.name }, { it.atStart }, { it.change }, { it.bit }, { it.low }, { it.whenLow }, { it.whenHigh })
     all += d.moods.size
-    each(d.moods, { it.name }, { it.lasts }, { it.blockedBy }, { it.kind }, { it.causes.map { c -> c.of } }, { it.causes.map { c -> c.by } }, { it.effects.map { c -> c.of } },
-        { it.effects.map { c -> c.by } }, { it.relief.map { c -> c.of } }, { it.relief.map { c -> c.by } })
+    each(d.moods, { it.name }, { it.lasts }, { it.next }, { it.kind }, { it.causes.map { c -> c.of } }, { it.causes.map { c -> c.by } }, { it.effects.map { c -> c.of } },
+        { it.effects.map { c -> c.by } }, { it.speeds.map { c -> c.of } }, { it.speeds.map { c -> c.by } })
     each(d.traits, { it.name }, { it.opposite })
     all += d.relationScales
     each(d.relations, { it.name }, { it.flags }, { it.news }, { it.about }, { it.turns.map { t -> t.to } }, { it.turns.map { t -> t.scale } }, { it.turns.map { t -> t.limit } })

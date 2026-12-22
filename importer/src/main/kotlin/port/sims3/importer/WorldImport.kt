@@ -2,9 +2,9 @@ package port.sims3.importer
 
 import port.sims3.core.*
 
-class World(val types: ObjectTypes, val styles: WallStyles, val houses: List<HousePlan>)
+class World(val types: ObjectTypes, val styles: WallStyles, val houses: List<HousePlan>, val items: List<Item>, val recipes: List<Recipe>)
 
-/** simsworld.bin up to the wall tiles, and simshouses.bin. */
+/** simsworld.bin and simshouses.bin. */
 fun readWorld(archive: Archive): World {
     val codes = codeTables.getValue("world"); val houseCodes = codeTables.getValue("houses")
     val r = Reader(archive.read("simsworld.bin"))
@@ -29,6 +29,9 @@ fun readWorld(archive: Archive): World {
     val poses = List(r.i8()) { IntArray(r.i8() * 2) { r.i16() } }
     r.i8(); r.i8()
     val styles = WallStyles(Array(r.i8()) { IntArray(r.i8()) { r.i8() } })
+    val items = List(r.i8()) { Item(code(), code(), r.i32(), r.i16(), r.i16(), r.i8()) }
+    val recipes = List(r.i8()) { Recipe(r.i8(), r.i8(), IntArray(r.i8()) { r.i8() }) }
+    r.end()
 
     val h = Reader(archive.read("simshouses.bin"))
     fun houseCode() = houseCodes[h.i16()]
@@ -40,5 +43,5 @@ fun readWorld(archive: Archive): World {
         HousePlan(id, rooms, doorways, furniture)
     }
     h.end()
-    return World(ObjectTypes(types, directions, poses), styles, houses)
+    return World(ObjectTypes(types, directions, poses), styles, houses, items, recipes)
 }

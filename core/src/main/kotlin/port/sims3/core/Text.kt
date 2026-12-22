@@ -108,6 +108,7 @@ class Texts(val languages: List<String>, private val strings: List<Array<String>
 
     companion object {
         /** Puts values in place of \0, \1 ...; \\ is a backslash. */
+        fun clock(minute: Int) = "${minute / 600}${minute / 60 % 10}:${minute % 60 / 10}${minute % 60 % 10}"
         fun fill(template: String, vararg values: CharSequence): String {
             val out = StringBuilder(template.length)
             var i = 0

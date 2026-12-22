@@ -52,6 +52,7 @@ public class CoreDump {
         Object graphics = Arrays.stream(l.getDeclaredConstructors()).findFirst().map(k -> { k.setAccessible(true); try { return k.newInstance(); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }).get();
         GameState.method(l, "a", V, Object.class).invoke(graphics, screen.getGraphics());
         GameState.field(s.x, "b", l).set(null, graphics);
+        if ("life".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.write(s, out, graphics, screen); System.out.flush(); Runtime.getRuntime().halt(0); }
         Method color = GameState.method(l, "a", V, I), draw = GameState.method(s.x, "a", V, I, I, I, I), frames = GameState.method(s.x, "a", I, I);
         int[] px = screen.pixels();
         try (PrintWriter w = new PrintWriter(out.resolve("animations.txt").toFile())) {

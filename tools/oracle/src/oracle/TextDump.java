@@ -28,6 +28,7 @@ class TextDump {
         GameState.method(n, "a", V, l).invoke(null, graphics);
         GameState.method(s.x, "r", V).invoke(null);
         GameState.method(s.x, "q", V).invoke(null);
+        if ("life".equals(System.getenv("CORE_PART"))) return; // needs only that texts can be read
         Object[] fonts = (Object[]) GameState.get(GameState.field(s.x, "a", Object[].class), null);
         Method language = GameState.method(n, "a", boolean.class, I), block = GameState.method(n, "a", I, I);
         Method common = GameState.method(n, "a", b, I, I, b), phrase = GameState.method(n, "a", b, I, b);

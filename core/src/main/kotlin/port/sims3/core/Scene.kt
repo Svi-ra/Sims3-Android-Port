@@ -27,6 +27,8 @@ class ObjectType(
         const val VISIBLE = 0x2000
         /** A place where furniture can be put, takes no cells. */
         const val PLACEMARK = 4
+        /** The game remembers whether the player has ever used such a thing. */
+        const val VISITED = 32
         /** Stands on a table. */
         const val SMALL = 0x40000
         const val TABLE = 0x20000

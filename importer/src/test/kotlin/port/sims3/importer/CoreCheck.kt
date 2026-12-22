@@ -19,6 +19,27 @@ internal fun compare(dir: File, name: String, lines: (List<String>) -> List<Stri
     if (!same) { failed = true; File(dir, "$name.core.txt").writeText(actual.joinToString("\n")) }
 }
 
+/** Writes down what the game tells, the way News.java does it with the original. */
+private class Told : News {
+    val lines = ArrayList<String>()
+    private fun tell(s: String) { lines += s.replace('\n', '~').replace(';', ',') }
+    override fun message(text: CharSequence, title: Int, picture: Int) = tell("window $text|$title|$picture")
+    override fun line(text: CharSequence) = tell("line $text")
+    override fun lesson(number: Int, title: Int, text: Int) = tell("lesson $number|$title|$text")
+    override fun sound(number: Int) = tell("sound $number")
+    override fun moodCame(mood: Int) = tell("came $mood")
+    override fun moodWent(mood: Int) = tell("went $mood")
+    override fun fellAsleep() = tell("asleep")
+    override fun accident() = tell("do 4")
+    override fun starved(text: CharSequence) = tell("end $text")
+    override fun married(person: Int) = tell("married $person")
+    override fun lateForWork() = tell("late")
+    override fun wishCame(wish: Int) = tell("wish")
+    override fun wishLeft(wish: Int) = tell("left $wish")
+    override fun wishKept(place: Int) = tell("kept $place")
+    override fun wishDone(wish: Int, place: Int) = tell("done $wish|$place")
+}
+
 /** args: directory with the resources of the original, directory written by CoreDump. */
 /** People of the check only do what the body can; step 48 is to be busy for two seconds. */
 private object Quiet : Walker.Life {
@@ -213,6 +234,68 @@ fun main(args: Array<String>) {
             scene.draw(frame, at[0].toInt(), at[1].toInt(), 0, 0, 240, 265)
             "$shown = ${scene.objects.size} $hash $rows ${scene.grid.cells.contentHashCode()} ${random.state} ${at[0]} ${at[1]} ${frame.pixels.contentHashCode()}"
             } catch (e: IndexOutOfBoundsException) { "$line, but $e" } // after a difference the numbers of things are others
+        }
+    }
+    compare(dir, "life") { expected ->
+        val data = readGameData(archive); val random = Random(0); texts.language = 0
+        val told = Told(); lateinit var game: Game; var broken = false
+        expected.map { line ->
+            val p = line.substringBefore(" = ").split(' ')
+            fun n(i: Int) = p[i].toInt()
+            fun yes(i: Int) = p[i].toBoolean()
+            if (p[0] == "life") broken = false
+            if (broken) return@map line // one difference makes all that follows different
+            told.lines.clear()
+            val result: Any? = when (p[0]) {
+                "life" -> { random.restore(p[2].toLong()); game = Game(data, world.types, world.items, texts, random, told); game.playerName = "Zed"; game.wishesEver = p[3].toLong(); null }
+                "begin" -> { game.character = n(1); game.begin() }
+                "trait" -> game.chooseTrait(n(1))
+                "time" -> { game.atWork = yes(5); game.advance(n(1), n(2), yes(3), yes(4)); game.atWork = false }
+                "need" -> game.changeNeed(n(1), n(2))
+                "push" -> game.pushNeed(n(1), n(2))
+                "pay" -> if (p[1] == "day") game.finishDay() else game.pay(n(1), when (n(2)) { 0 -> Game.Purpose.GIFTS; 1 -> Game.Purpose.FOOD; 2 -> Game.Purpose.FURNITURE; 3 -> Game.Purpose.SALES; else -> null })
+                "carry" -> game.carry(n(1), n(2))
+                "cook" -> game.cook(world.recipes[n(1)])
+                "inspire" -> game.inspired = true
+                "learn" -> game.learn(n(1))
+                "wear" -> game.wearTools(n(1))
+                "start" -> game.startingPosition(n(1))
+                "fits" -> game.fits(n(1), n(2))
+                "job" -> game.takeJob(n(1), n(2))
+                "has" -> game.has(n(1), n(2))
+                "work" -> { game.atWork = true; game.work(); game.atWork = false }
+                "bring" -> game.bringHome()
+                "ask" -> game.workEvent()
+                "answer" -> game.workEnding(n(1), yes(2))
+                "ending" -> game.applyWorkEnding(n(1), n(2))
+                "when" -> game.workTime(n(1), n(2))
+                "can" -> game.canGoToWork()
+                "today" -> game.worksToday
+                "wakes" -> game.wakesAt(n(1))
+                "sleep" -> game.sleepUntil(n(1))
+                "keep" -> game.keepWish()
+                "done" -> game.wishDone(n(1))
+                "go" -> game.wentOn = true
+                "meet" -> game.meet(n(1))
+                "talk" -> game.talkTo(n(1))
+                "relation" -> game.setRelation(n(1), n(2))
+                "feel" -> game.changeFeelings(n(1), n(2), n(3))
+                "turn" -> game.turnTalk(n(1), n(2), n(3), yes(4))
+                "notice" -> game.notice(n(1), n(2))
+                "arrive" -> { game.place = Game.Place.entries[n(1)]; game.map = n(2); game.arrive() }
+                "mark" -> game.mark(n(1), n(2))
+                "favour" -> game.favourBy[n(1)] = n(2)
+                "did" -> game.doFavour(n(1))
+                "put" -> game.keepThing(n(1), n(2), n(3))
+                "forget" -> game.forgetThing(n(1), n(2))
+                "thing" -> "${game.thing(n(1), n(2))},${game.thingKeptAt(n(1), n(2))}"
+                "visit" -> game.visit(n(1))
+                "visited" -> game.hasVisited(n(1))
+                "play" -> game.playMinigame()
+                else -> error(line)
+            }
+            val shown = when (result) { null, Unit -> "-"; is Boolean -> if (result) "1" else "0"; else -> result.toString() }
+            ("${p.joinToString(" ")} = $shown [${told.lines.joinToString("") { "$it;" }}]${game.print()}").also { broken = it != line }
         }
     }
     compare(dir, "people") { expected ->
