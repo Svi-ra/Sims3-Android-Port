@@ -17,7 +17,9 @@ class Session(private val content: Content, private val random: Random, private 
     private var used = 0
 
     init {
-        try { if (stored != null) restore(stored) } catch (_: IllegalArgumentException) {} catch (_: IndexOutOfBoundsException) {}
+        try { if (stored != null) Stored.read(stored, settings, slots) } catch (_: IllegalArgumentException) {} catch (_: IndexOutOfBoundsException) {}
+        // the menu shows what is in a life, so a damaged one is found before that
+        for (s in slots) { s.safe = s.safe?.takeIf(::whole); s.life = s.life?.takeIf(::whole) ?: s.safe; s.life?.let { s.show(it) } }
         openMenu(if (settings.language == -1) MainMenu.LANGUAGE else MainMenu.SPLASH)
     }
     private fun openMenu(at: Int) {
@@ -42,7 +44,7 @@ class Session(private val content: Content, private val random: Random, private 
         val p = play
         if (p != null) {
             p.step(keys, time)
-            if (p.over) openMenu(MainMenu.MAIN) else p.draw(frame)
+            if (p.over) { keep(true); openMenu(MainMenu.MAIN) } else p.draw(frame)
         }
         val m = menu
         if (play == null && m != null) {
@@ -51,34 +53,36 @@ class Session(private val content: Content, private val random: Random, private 
             m.step(keys, time)
             if (m.keysUsed) used = held
             when (m.leaving) {
-                MainMenu.Leave.PLAY -> { menu = null; content.ui.marquee.clear(); used = held; play = Play(content, slots[m.slot], settings, random).also { it.step(Keys(0, 0), 0); it.draw(frame) } }
+                MainMenu.Leave.PLAY -> { menu = null; content.ui.marquee.clear(); used = held; slot = m.slot; play = Play(content, slots[slot], settings, random, slots[slot].life).also { it.step(Keys(0, 0), 0); it.draw(frame) } }
                 MainMenu.Leave.QUIT -> quit = true
                 else -> m.draw(frame)
             }
         }
     }
 
-    /** The people and the settings; a life itself is not kept yet. */
-    fun store() = buildString {
-        append(FORMAT).append('\n')
-        append(settings.language).append(' ').append(settings.wishesGiven).append(' ').append(settings.wishesDone)
-        for ((k, v) in settings.switches.toSortedMap()) append(' ').append(k).append('=').append(v)
-        for (s in slots) append('\n').append(s.used).append(' ').append(s.name).append(' ').append(s.character).append(' ').append(s.look.values.joinToString(",")).append(' ').append(s.traits.joinToString(","))
+    /** Which person is played. */
+    private var slot = 0
+    /** Whether a life can be gone on with; it is tried on a game that nobody plays. */
+    private fun whole(life: Saved) = try {
+        val game = Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}); game.load(life)
+        life["home"]?.let { FurnitureList(emptyList()).load(it, content.types) }
+        life["feeling"] = intArrayOf(game.feeling)
+        true
+    } catch (_: IllegalArgumentException) { false } catch (_: IndexOutOfBoundsException) { false }
+    /**
+     * Writes the present life down. The original does so only when the player leaves; here the phone may stop the program at any time, so it is done often.
+     * That could keep a life one step before its end, therefore an older one is kept too, not older than a day of the game while all is well.
+     */
+    private fun keep(leaving: Boolean = false) {
+        val p = play ?: return; val s = slots[slot]
+        if (p.died) { s.life = s.safe; s.life?.let { s.show(it) }; return }
+        settings.wishesGiven = settings.wishesGiven or p.game.wishesSeen; settings.wishesDone = settings.wishesDone or p.game.wishesEver
+        val now = p.save(); s.life = now; s.show(now)
+        val since = s.safe?.let { p.game.minutes - it.number("minutes", 0) }
+        if (since == null || p.game.safe && (leaving || since >= Game.DAY)) s.safe = now
     }
-    private fun restore(text: String) {
-        val lines = text.lines()
-        require(lines[0] == FORMAT)
-        fun numbers(t: String) = t.split(',').map { it.toInt() }.toIntArray()
-        val s = lines[1].split(' ')
-        for ((i, slot) in slots.withIndex()) {
-            val p = lines[i + 2].split(' ')
-            val look = numbers(p[3]); val traits = numbers(p[4])
-            require(look.size == Look.SIZE && traits.size == slot.traits.size)
-            slot.name = p[1]; slot.character = p[2].toInt(); slot.look = Look(look); traits.copyInto(slot.traits); slot.used = p[0].toBoolean()
-        }
-        settings.wishesGiven = s[1].toLong(); settings.wishesDone = s[2].toLong()
-        for (w in s.drop(3)) settings.switches[w.substringBefore('=').toInt()] = w.substringAfter('=').toBoolean()
-        settings.language = s[0].toInt()
-    }
-    private companion object { const val LONGEST = 150; const val FORMAT = "sims3-port people 1" }
+
+    /** The people, their lives and the settings. */
+    fun store(): String { keep(); return Stored.write(settings, slots) }
+    private companion object { const val LONGEST = 150 }
 }

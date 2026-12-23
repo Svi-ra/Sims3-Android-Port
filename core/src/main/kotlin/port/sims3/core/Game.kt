@@ -817,6 +817,49 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         visit(100)
     }
 
+    // the saved game
+
+    /** For the summary of a life: posters read, baths taken, and how often the player fell asleep on the spot. */
+    var postersRead = 0; var timesWashed = 0; var timesFainted = 0
+
+    private fun exchange(x: Exchange) {
+        val people = data.people.size; val wishes = -1 until data.wishes.size
+        x.number("fraction", ::fraction); x.number("minutes", ::minutes, 0..Int.MAX_VALUE); x.number("pause", ::pause)
+        x.number("money", ::money); x.number("spent", ::spent); x.list("sums", sums); x.list("bag", bag)
+        x.number("spentOnFurniture", ::spentOnFurniture); x.number("spentOnTools", ::spentOnTools); x.list("sold", sold)
+        x.list("needs", needs); x.number("needTime", ::needTime); x.list("moods", moods, -1 until data.moods.size); x.list("moodTime", moodTime)
+        x.list("skills", skills, 0..5 * ONE); for (i in worn.indices) x.list("worn.$i", worn[i]); x.flag("inspired", ::inspired)
+        x.one("career", careers, 0, -1 until data.careers.size); x.one("position", positions, 0, 0..if (careers[0] == -1) 0 else data.careers[careers[0]].positions.size - 1)
+        x.number("firstDay", ::firstDay); x.number("daysWorked", ::daysWorked); x.number("timesLate", ::timesLate); x.list("reached", reached); x.flag("experienced", ::experienced)
+        x.number("promotions", ::promotions); x.number("dismissals", ::dismissals); x.number("gifts", ::gifts)
+        x.number("character", ::character, -1 until data.characters.size); x.list("traits", traits, -1 until data.traits.size)
+        x.number("wish", ::wish, wishes); x.list("keptWishes", keptWishes, wishes); x.number("wishTime", ::wishTime); x.number("wishesDone", ::wishesDone)
+        x.flag("dreamCameTrue", ::dreamCameTrue); x.flag("wentOn", ::wentOn); x.flag("rewarded", ::rewarded)
+        x.list("relations", relations, data.relations.indices); x.list("marks", marks)
+        for (i in 1 until people) { x.list("scales.$i", scales[i]); x.list("known.$i", known[i]) }
+        x.number("talkTime", ::talkTime); x.number("visitsFrom", ::visitsFrom); x.number("kisses", ::kisses); x.number("fights", ::fights)
+        x.list("favourBy", favourBy, -1 until people); x.list("favourAt", favourAt)
+        x.number("visits", ::visits); x.number("gamesWon", ::gamesWon); x.number("gamesInRow", ::gamesInRow); x.list("played", played)
+        x.number("postersRead", ::postersRead); x.number("timesWashed", ::timesWashed); x.number("timesFainted", ::timesFainted)
+    }
+    fun save(to: Saved) {
+        exchange(Exchange(to, false))
+        to["feeling"] = intArrayOf(feeling)
+        to["things"] = kept.flatMap { (k, v) -> listOf(k, v[0], v[1]) }.toIntArray()
+    }
+    /** Instead of [begin]. Throws [IllegalArgumentException] if this cannot be a life. */
+    fun load(from: Saved) {
+        exchange(Exchange(from, true))
+        // the original forgets how the moods change the speed of needs
+        needSpeed.fill(ONE)
+        for (m in moods) if (m != -1) for (c in data.moods[m].speeds) needSpeed[c.of] -= c.by
+        feel()
+        kept.clear()
+        from["things"]?.let { for (i in 0 until it.size / 3) kept[it[i * 3]] = intArrayOf(it[i * 3 + 1], it[i * 3 + 2]) }
+    }
+    /** A life that is not about to end soon: there is still time to eat. */
+    val safe get() = !hasMood(STARVING) && needs[HUNGER] >= 20 * ONE
+
     fun printTalks() = "$visitsFrom k$kisses,$fights ${Array(said.size - 1) { k -> ShortArray(10) { said[k + 1][it].toShort() } }.contentDeepHashCode()}"
     /** All that changes in a life, for comparing two of them. */
     fun print(): String {

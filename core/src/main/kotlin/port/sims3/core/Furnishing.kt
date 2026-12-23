@@ -13,6 +13,16 @@ class FurnitureList(things: List<Furniture> = emptyList(), private val capacity:
     fun add(thing: Furniture): Int { val i = places.indexOf(null); if (i != -1) places[i] = thing; return i }
     fun remove(number: Int) { places[number] = null }
     fun put(number: Int, x: Int, y: Int, direction: Int) { places[number] = Furniture(places[number]!!.type, x, y, direction) }
+    /** Five numbers for each thing: its own, the type, the place and the direction. */
+    fun save(): IntArray { val all = ArrayList<Int>(); each { i, f -> all += listOf(i, f.type, f.x, f.y, f.direction) }; return all.toIntArray() }
+    fun load(from: IntArray, types: ObjectTypes) {
+        places.fill(null)
+        for (i in 0 until from.size / 5) {
+            val (number, type, x, y, direction) = List(5) { from[i * 5 + it] }
+            require(number in places.indices && type in types.types.indices && direction in 0..3) { "thing $number $type $direction" }
+            places[number] = Furniture(type, x, y, direction)
+        }
+    }
     /** A plot is another thing with what grows on it. */
     fun become(number: Int, type: Int) { get(number)?.let { places[number] = Furniture(type, it.x, it.y, it.direction) } }
     inline fun each(action: (Int, Furniture) -> Unit) { for (i in 0 until size) get(i)?.let { action(i, it) } }

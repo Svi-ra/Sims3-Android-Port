@@ -37,7 +37,7 @@ class Game private constructor(private val app: Context) {
             var last = SystemClock.elapsedRealtime(); var sinceStored = 0L; var steps = 0; var work = 0L; var longest = 0L
             while (!session.quit) {
                 val stopped = synchronized(lock) { paused }
-                if (stopped || sinceStored > 2000) {
+                if (stopped || sinceStored > SAVE) {
                     sinceStored = 0
                     val now = session.store()
                     if (now != stored) { save(now); stored = now }
@@ -106,6 +106,8 @@ class Game private constructor(private val app: Context) {
         private const val TAG = "Game"
         /** About 40 steps in a second, as the original on a fast phone. */
         private const val STEP = 25L
+        /** How often the life is written down while the player plays, ms; it is also written whenever the game is left. */
+        private const val SAVE = 20000L
         private var instance: Game? = null
         /** Main thread only. */
         fun get(context: Context) = instance ?: Game(context.applicationContext).also { instance = it; Thread(it::run, "game").start() }

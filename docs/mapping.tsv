@@ -207,3 +207,9 @@ p	var_a_arr_a	thingsInOrder	вещи места в порядке рисован
 p	var_byte_arr_a	peopleHere	шесть мест для других людей	точно	сверено в talks
 a	var_boolean_a	isThing	предмет, а не человек	точно	конструкторы a и r
 x	var_int_J	partner	номер друга, с которым идёт мини-игра, или -1	точно	сверено в minigames
+x	aC	lessonsShown	биты показанных подсказок, по одному на номер	точно	сохранение, сверено в core
+j	var_int_arr_l	unusedTen	десять чисел, всегда −1, только сохраняются	точно	код
+p	var_int_j	postersRead	прочитано афиш	точно	код
+x	boolean_g()	saveSettings	запись настроек, запись 1 хранилища	точно	сверено в core
+x	boolean_h()	saveLife	запись жизни	точно	сверено в core
+x	p()	loadLife	чтение жизни; при ошибке новая	точно	сверено в core

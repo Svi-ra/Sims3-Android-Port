@@ -17,6 +17,11 @@ public class Main extends ScriptHost {
         try { return new ByteArrayInputStream(Files.readAllBytes(res.resolve(n.substring(1)))); } catch (IOException e) { return null; }
     }
     @Override public void log(String m) { System.out.println("[" + elapsed() + "] " + m); }
+    /** The records of the game as they are now: used to check the reading of them, see OriginalSave. */
+    @Override public void save(String name, byte[] data) {
+        super.save(name, data);
+        try { Files.write(out.resolve(name + ".rms"), data); } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
     @Override protected void screenshot(String name, int[] px) throws IOException {
         BufferedImage im = new BufferedImage(Phone.W, Phone.H, BufferedImage.TYPE_INT_RGB);
         im.setRGB(0, 0, Phone.W, Phone.H, px, 0, Phone.W);

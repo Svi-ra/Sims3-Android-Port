@@ -94,6 +94,7 @@ class LifeDump {
         for (int k = 0; k < 7; k++) { int t = n(traits); call("i", V, t); state("trait " + t, null); }
         boolean calm = number % 3 == 0, dreamer = number % 5 == 4, lazy = number % 8 == 5; int next = 0; // the lazy one keeps a job and does not go there; some keep their needs up, some have all their wishes come true
         for (int k = 0; k < 1500; k++) {
+            if (k % 97 == 96) saved(number, r.nextInt(2) == 0);
             int career = b("b")[0], position = b("l")[0], person = 1 + n(people - 1), skill = n(skills), item = n(items), what = n(100);
             if (n(6) == 0) { // a few people are met often, so that something comes of it
                 person = 1 + n(3); }
@@ -141,6 +142,33 @@ class LifeDump {
                 thing = n(10); state("thing " + house + " " + thing, call("o", I, house, thing) + "," + call("p", I, house, thing));
             } else { int t = n(types); call("e", V, t); state("visit " + t, null); t = n(types); state("visited " + t, call("d", B, t)); for (int q = n(3) == 0 ? 11 : 1; q > 0; q--) state("play", call("e", B)); }
         }
+    }
+
+    /** Saves the life, forgets it and goes on with what was saved. What the original does not save it is given back, as the core does save it: see "again". */
+    private void saved(int number, boolean fromOriginal) throws Exception {
+        for (Object[] c : COUNTERS) ((Field) c[0]).set(null, r.nextInt(2) == 0 ? r.nextInt(100) : (Integer) c[1]);
+        for (String c : new String[] {"k", "l"}) f(c, I).set(j, r.nextInt(50));
+        byte[] look = ((byte[][]) v("h", byte[][].class))[0]; for (int k = 0; k < look.length; k++) look[k] = (byte) r.nextInt(3);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream(); java.io.DataOutputStream out = new java.io.DataOutputStream(bytes);
+        GameState.method(J, "a", V, java.io.DataOutputStream.class).invoke(j, out);
+        String[] ints = {"m", "n", "A", "C"}; Object[] kept = new Object[ints.length]; for (int k = 0; k < ints.length; k++) kept[k] = v(ints[k], I);
+        boolean experienced = (Boolean) v("d", B), idea = inspired.getBoolean(null); int[] speeds = ((int[]) v("o", Is)).clone();
+        call("h", V); inspired.set(null, false); f("j", I).set(j, 0); f("B", I).set(j, 0);
+        for (String c : new String[] {"m", "n"}) f(c, I).set(j, 0); f("d", B).set(j, false);
+        for (int[] a : (int[][]) v("i", int[][].class)) if (a != null) Arrays.fill(a, 0);
+        GameState.method(J, "a", V, java.io.DataInputStream.class).invoke(j, new java.io.DataInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray())));
+        System.arraycopy(speeds, 0, (int[]) v("o", Is), 0, speeds.length); // the original forgets them, an error
+        StringBuilder hex = new StringBuilder(); for (byte b : bytes.toByteArray()) hex.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
+        if (!fromOriginal) { for (int k = 0; k < ints.length; k++) f(ints[k], I).set(j, kept[k]); f("d", B).set(j, experienced); inspired.set(null, idea); }
+        StringBuilder counters = new StringBuilder(); for (Object[] c : COUNTERS) counters.append(((Field) c[0]).get(null)).append(','); counters.append(i("k")).append(',').append(i("l"));
+        state((fromOriginal ? "original " : "again ") + hex + " " + counters, null);
+    }
+    private static final Object[][] COUNTERS = new Object[9][];
+    static {
+        try {
+            Class<?> p = Class.forName("p"), x = Class.forName("x"); String[] names = {"xK", "xL", "pl", "ps", "po", "pp", "pq", "pr", "pj"};
+            for (int k = 0; k < names.length; k++) COUNTERS[k] = new Object[] {GameState.field(names[k].charAt(0) == 'x' ? x : p, names[k].substring(1), I), 0};
+        } catch (Exception e) { throw new ExceptionInInitializerError(e); }
     }
 
     /** What the rules need of the loading. */

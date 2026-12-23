@@ -13,7 +13,7 @@ import port.sims3.core.*
 private const val STORED = "sims3-port people 1\n1 0 0 142=true 780=true 847=true 937=true 938=true\n" +
     "true ZED 0 0,2,1,3,0,6,0,1,2,5 0,1,2,3,4\ntrue ANN 2 1,1,2,2,0,3,1,2,1,2 5,6,7,8,9\ntrue BOB 3 0,0,0,0,0,0,0,0,0,0 1,3,5,7,9"
 
-private class Player(private val content: Content, seed: Long, stored: String? = STORED) {
+internal class Player(private val content: Content, seed: Long, stored: String? = STORED) {
     val session = Session(content, Random(seed), "1", stored)
     fun wait(ms: Int) { repeat(ms / 25) { session.step(25) } }
     fun tap(key: Int, ms: Int = 100) { session.key(key, true); session.step(25); session.key(key, false); wait(ms) }
@@ -52,11 +52,13 @@ private fun firstStart(content: Content, save: (String, Session) -> Unit): Boole
     }
     val stored = p.session.store(); val begun = p.session.play != null
     val again = Player(content, 9, stored); again.enter(); again.messages()
-    val same = again.session.store() == stored && again.session.play!!.game.playerName == p.session.play?.game?.playerName
+    // the clock goes on, all the rest is as it was
+    fun kept(text: String) = text.lines().run { take(5) + filter { l -> listOf("money=", "home=", "traits=", "look=", "skills=").any { l.startsWith(it) } } }
+    val same = kept(again.session.store()) == kept(stored) && kept(stored).size == 15 && again.session.play!!.game.playerName == p.session.play?.game?.playerName
     // a broken file must not stop the program
     val broken = listOf("", "x", stored.dropLast(9), stored.replace("true", "?"), stored.lines().first()).all { val b = Player(content, 1, it); b.wait(500); !b.session.quit }
     println("${if (begun && same && broken) "PASS" else "FAIL"} first start: begun $begun after $i, again $same, broken files $broken")
-    println(stored)
+    println(stored.lines().take(5).joinToString("\n"))
     return begun && same && broken
 }
 
@@ -254,6 +256,8 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
 fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
     fun content() = readContent { File(args[0], it).readBytes() }
+    val original = File(args[0]).resolveSibling("save-load/sdk.rms")
+    if (System.getenv("PLAY_ONLY") == "lives") exitProcess(if (lives(content(), original) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "minigames") exitProcess(if (minigames(::content) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     Player(content(), 5).run {
         fun save(name: String) = ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, session.frame.pixels, 0, 240) }, "png", File(out, "play_$name.png"))
@@ -278,7 +282,7 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
@@ -313,6 +317,7 @@ fun main(args: Array<String>) {
                         for (name in listOf("${q.game.place} ${if (q.game.place == Game.Place.BUILDING) q.game.map else ""}", "screen ${q.shown}", "action ${q.hero.task.action}")) seen.getOrPut(name) { AtomicInteger() }.incrementAndGet()
                     } ?: seen.getOrPut("menu") { AtomicInteger() }.incrementAndGet()
                 }
+                checkStored(content, s, seed % 3)
             } catch (e: Throwable) {
                 failed.incrementAndGet()
                 synchronized(seen) { println("seed $seed step $i after $last: $e"); e.stackTrace.filter { "port.sims3" in it.className }.take(9).forEach { println("    $it") } }

@@ -7,7 +7,7 @@ def copy(n):
     for d in ('core','importer','j2me','app'):
         if d in('j2me','app'):
             os.makedirs(f'{w}/{d}',exist_ok=True); continue
-        shutil.rmtree(f'{w}/{d}/src',ignore_errors=True); shutil.copytree(f'{d}/src',f'{w}/{d}/src'); shutil.copy(f'{d}/build.gradle.kts',f'{w}/{d}/')
+        shutil.copytree(f'{d}/src',f'{w}/{d}/src',dirs_exist_ok=True); shutil.copy(f'{d}/build.gradle.kts',f'{w}/{d}/')
     for f in ('gradlew.bat','settings.gradle.kts','build.gradle.kts','gradle.properties','local.properties'):
         if os.path.exists(f): shutil.copy(f,w)
     shutil.copytree('gradle',w+'/gradle',dirs_exist_ok=True)

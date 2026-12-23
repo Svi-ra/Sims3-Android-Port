@@ -8,11 +8,18 @@ class Slot {
     /** What the person dreams of, a place in [GameData.characters]. */
     var character = -1
     val traits = IntArray(5) { -1 }
+    /** The life as it was left, and as it was when it was last surely all right: after a death that one goes on. */
+    var life: Saved? = null; var safe: Saved? = null
     var career = -1
     var money = 700
     /** Phrase that names the mood. */
     var mood = 479
 
+    /** What the menu shows of a life. */
+    fun show(life: Saved) {
+        money = life.number("money", 700); career = life.number("career", -1); mood = life.number("feeling", 479); character = life.number("character", character)
+        life["traits"]?.copyInto(traits, endIndex = minOf(5, life["traits"]!!.size))
+    }
     fun set(from: Slot) { look = from.look.copy(); character = from.character; from.traits.copyInto(traits); career = from.career; money = from.money; mood = from.mood }
     fun startAgain() { look = Look(); character = -1; traits.fill(-1); career = -1; money = 700; mood = 479 }
 }
@@ -144,7 +151,7 @@ class MainMenu(
     }
     private fun dress() { figure.stand(person.look, false); figure.dress(person.look) }
     private fun choose(n: Int) { slot = n; if (slots[n].used) person.set(slots[n]) }
-    private fun forget(n: Int) { slots[n].name = "A"; slots[n].used = false }
+    private fun forget(n: Int) { slots[n].name = "A"; slots[n].used = false; slots[n].life = null; slots[n].safe = null }
 
     /** One step of the game; [draw] shows its result. */
     fun step(keys: Keys, ms: Int) {
@@ -251,7 +258,7 @@ class MainMenu(
         val s = slots[slot]
         val mask = data.characters[person.character].mask
         for ((i, w) in data.wishes.withIndex()) if (w.mask and mask != 0) settings.wishesGiven = settings.wishesGiven or (1L shl i)
-        s.set(person); s.name = name.toString(); s.used = true
+        s.set(person); s.name = name.toString(); s.used = true; s.life = null; s.safe = null
         leaving = Leave.PLAY
     }
 

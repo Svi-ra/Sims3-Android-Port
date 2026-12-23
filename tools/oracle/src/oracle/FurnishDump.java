@@ -126,6 +126,9 @@ class FurnishDump {
                     draw.invoke(world); Arrays.fill(px, 0xFF405060); draw.invoke(world);
                     w.println(event + " = " + all.size() + " " + hash + " " + rows + " " + Arrays.hashCode((byte[]) GameState.get(GameState.field(s.y, "l", byte[].class), world)) + " " + random.get(null) + " " + cx + " " + cy + " " + Arrays.hashCode(px));
                 }
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream(); GameState.method(s.y, "a", V, java.io.DataOutputStream.class).invoke(world, new java.io.DataOutputStream(bytes));
+                StringBuilder hex = new StringBuilder("saved "); for (byte q : bytes.toByteArray()) hex.append(Character.forDigit(q >> 4 & 15, 16)).append(Character.forDigit(q & 15, 16));
+                w.println(hex);
             }
         }
         start.invoke(world);

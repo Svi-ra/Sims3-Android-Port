@@ -17,7 +17,7 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
         { it.positions.map { p -> p.to } }, { it.positions.map { p -> p.requirements.flatMap { r -> listOf(r.kind, r.amount) } } })
     all += d.characters.size; each(d.characters, { it.name }, { it.about }, { it.picture }, { it.mask })
     each(d.wishes, { it.text }, { it.mask })
-    all += d.needs.size; each(d.needs, { it.name }, { it.atStart }, { it.change }, { it.bit }, { it.low }, { it.whenLow }, { it.whenHigh })
+    all += d.needs.size; each(d.needs, { it.name }, { it.atStart }, { it.change }, { it.bit }, { it.low }, { it.whenHigh }, { it.whenLow })
     all += d.moods.size
     each(d.moods, { it.name }, { it.lasts }, { it.next }, { it.kind }, { it.causes.map { c -> c.of } }, { it.causes.map { c -> c.by } }, { it.effects.map { c -> c.of } },
         { it.effects.map { c -> c.by } }, { it.speeds.map { c -> c.of } }, { it.speeds.map { c -> c.by } })

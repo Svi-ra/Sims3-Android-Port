@@ -49,6 +49,8 @@ class KeptThings(private val game: Game, private val house: Int, private val new
 class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: FurnitureList, private val items: List<Item>, private val recipes: List<Recipe>,
     private val texts: Texts, private val random: Random, private val news: News, private val errands: Errands) : Walker.Life {
     private val data = game.data
+    /** Whose house [list] is; the original always writes into that of the player. */
+    var listOf = 0
     private val atHouse get() = game.place == Game.Place.HOUSE
     private val hero get() = scene.hero
     /** The kitchen of others, a gym and the like: what the player is busy with, until it is over. */
@@ -56,8 +58,6 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     /** The player cannot be spoken to. */
     val absorbed get() = special != null
     val company = Company(this, texts, random, news, errands)
-    var timesWashed = 0; private set
-    var timesFainted = 0; private set
     /** Whose house the player has come to. */
     var host = -1
     override val now get() = game.minutes
@@ -86,7 +86,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     fun moodCame(mood: Int) { when (mood) { 9 -> hero?.smell(true); 6 -> speed(SceneObject.QUICK, true); 4, 5, 7 -> speed(SceneObject.SLOW, true) } }
     fun moodWent(mood: Int) { when (mood) { 9 -> hero?.smell(false); 6 -> speed(SceneObject.QUICK, false); 4, 5, 7 -> speed(SceneObject.SLOW, false) } }
     private fun speed(mark: Int, on: Boolean) { hero?.let { it.marks = if (on) it.marks or mark else it.marks and mark.inv() } }
-    fun fellAsleep() { begin(hero!!, 6); errands.skipTime(); timesFainted++ }
+    fun fellAsleep() { begin(hero!!, 6); errands.skipTime(); game.timesFainted++ }
     fun wishCameTrue() = ask(hero!!, 9, null)
     fun accident() { val who = hero!!; if (!free(who)) who.interrupt(); ask(who, Walker.ACCIDENT, null) }
     /** The player appears in the place. */
@@ -141,7 +141,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             WASH -> {
                 if (at!!.marked(SceneObject.DIRTY)) return who.fail()
                 when (kind) {
-                    BATH -> { push(who, Game.HYGIENE, 100 * ONE); long(who); if (me) timesWashed++; at.change(1); who.hide(15000); seen(who, task.action) }
+                    BATH -> { push(who, Game.HYGIENE, 100 * ONE); long(who); if (me) game.timesWashed++; at.change(1); who.hide(15000); seen(who, task.action) }
                     SHOWER -> { at.startSteam(); at.receive(who); long(who); who.beBusy(4, 8000); seen(who, task.action) }
                     SINK -> { long(who); if (!who.marked(SceneObject.SMELLS)) push(who, Game.HYGIENE, 100 * ONE); at.change(1); who.beBusy(4, 8000) }
                 }
@@ -414,7 +414,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     private fun effect(who: Walker, action: Int, at: SceneObject) {
         when {
             at.type == DISPLAY -> if (action == TIDY) at.change(0)
-            at.type == PUDDLE -> if (action == WIPE) { if (at.number != -1) { list.remove(at.number); game.forgetThing(0, at.number) }; at.remove() }
+            at.type == PUDDLE -> if (action == WIPE) { if (at.number != -1) { list.remove(at.number); game.forgetThing(listOf, at.number) }; at.remove() }
             at.of.kind == ObjectType.KIND_DOOR -> when (action) {
                 155, ENTER -> { at.change(1); broughtIn(who, at) }
                 156 -> if (!scene.somethingAt(at.x, at.y, 0)) at.change(0)

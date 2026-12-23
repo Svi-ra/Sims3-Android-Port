@@ -21,7 +21,7 @@ class Career(val name: Int, val icon: Int, val place: Int, val boss: Int, val mi
 class Character(val name: Int, val about: Int, val picture: Int, val mask: Int)
 class Wish(val text: Int, val mask: Int)
 
-class Need(val name: Int, val atStart: Int, /** change in a minute */ val change: Int, val bit: Int, val low: Int, val whenLow: Int, val whenHigh: Int)
+class Need(val name: Int, val atStart: Int, /** change in a minute */ val change: Int, val bit: Int, val low: Int, val whenHigh: Int, val whenLow: Int)
 /**
  * A state of the player. Comes when a need passes a limit: above a positive one or below a negative one. After [lasts] seconds it turns into [next].
  * [speeds] tells how much slower needs change.

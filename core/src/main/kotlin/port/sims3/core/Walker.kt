@@ -450,12 +450,11 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
 
     override fun hold() = if (graphics.points(player.animation, player.frame) > 0) graphics.point(player.animation, player.frame, 0) else intArrayOf(0, if (scene.town) -7 else -38)
 
-    /** Where the head is on the screen after drawing, for the mark over the player. */
-    var headX = 0; private set
-    var headY = 0; private set
+    /** Draws the mark over the player when the place of the head is known. */
+    var crystal: ((Frame, Int, Int) -> Unit)? = null
     private fun figure(out: Frame, animation: Int, frame: Int, sx: Int, sy: Int, sheets: Array<out Sheet?>) {
         val at = graphics.drawPerson(out, animation, frame, sx, sy, if (figure == MAN) 601 else 499, look[Look.HAIR], sheets)
-        if (at != null) { headX = at[0]; headY = at[1] }
+        if (at != null) crystal?.invoke(out, at[0], at[1])
     }
 
     override fun draw(out: Frame, sx: Int, sy: Int) {
@@ -463,7 +462,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         if (activity == HIDDEN) return
         if (poseNumber != IN_STEAM) {
             if (!scene.town && (goal == STANDING || goal == 6)) graphics.draw(out, SHADOW, 0, sx, sy)
-            if (scene.town) { player.draw(out, sx, sy, sheets); headX = sx; headY = sy - 16 } else figure(out, player.animation, player.frame, sx, sy, sheets)
+            if (scene.town) { player.draw(out, sx, sy, sheets); crystal?.invoke(out, sx, sy - 16) } else figure(out, player.animation, player.frame, sx, sy, sheets)
             (target as? Walker)?.let { if (it.seat == null) it.drawOver(out, sx - screenX, sy - screenY) }
         }
         val over = makeLayer(2)

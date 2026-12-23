@@ -6,19 +6,19 @@ class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wa
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
- * [slot] is the person. Saved lives are not here yet.
+ * [slot] is the person. A [life] goes on at home, as in the original, wherever it was left; without it a new one begins.
  */
-class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random) : News, Errands {
+class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null) : News, Errands {
     private val ui = content.ui; private val g = ui.graphics; private val texts = ui.texts; private val data = content.data; private val types = content.types
     val game = Game(data, types, content.items, texts, random, this).apply {
         playerName = slot.name; character = slot.character; slot.traits.copyInto(traits); wishesSeen = settings.wishesGiven; wishesEver = settings.wishesDone
-        begin()
+        if (life != null) load(life) else begin()
     }
     private val desk = Desk(ui, content.forms, game, types)
     private val look = slot.look.copy()
     private val figure = Figure(g, content.wardrobe).also { it.dress(look) }
     private val clothes = Array<Sheet?>(g.sheets.size) { i -> val s = g.sheets[i]; if (OF_PEOPLE.matches(s.id)) content.wardrobe.dress(look, s) else s }
-    private val home = FurnitureList(content.houses[0].furniture)
+    private val home = FurnitureList(content.houses[0].furniture).also { list -> life?.get("home")?.let { list.load(it, types) } }
     /** Clothes of others, made when they are seen for the first time. */
     private val wardrobes = HashMap<Int, Array<Sheet?>>()
     override fun dress(who: Walker) {
@@ -30,6 +30,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     /** The player goes back to the main menu. */
     var over = false; private set
+    /** The player is dead, and this life is not to be saved. */
+    var died = false; private set
+    fun save() = Saved().also { if (game.allReached) game.rewarded = true; game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
 
     // the place
 
@@ -46,16 +49,17 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private var next: (() -> Unit)? = null
 
     private fun builder() = SceneBuilder(g, types, content.styles, random)
-    private fun show(scene: Scene, x: Int, y: Int, direction: Int) {
+    private fun show(scene: Scene, x: Int, y: Int, direction: Int, list: FurnitureList = home) {
         this.scene = scene
         scene.drawAmount = { out, money, ax, ay -> ui.text(out, texts.money(money), Ui.BOLD, ax, ay, Align.CENTER) }
         deeds = null
-        val now = Deeds(game, scene, house, home, content.items, content.recipes, texts, random, this, this)
+        val now = Deeds(game, scene, house, list, content.items, content.recipes, texts, random, this, this)
+        if (list !== home) now.listOf = house
         now.host = if (game.place == Game.Place.HOUSE && house > 0) house else -1
         now.company.houseType = { content.houses[it].id }
         game.arrive()
         deeds = now
-        hero = scene.putPerson(0, look, 0, x, y, direction).also { it.life = now; it.sheets = clothes }
+        hero = scene.putPerson(0, look, 0, x, y, direction).also { it.life = now; it.sheets = clothes; it.crystal = { out, hx, hy -> if (!died) crystal.draw(out, hx, hy) } }
         now.enter(hero)
         queue.clear(); closeMenus(); watched = null; ticker = null
         cursor.place(Ground.mapX(x, y), Ground.mapY(x, y)); cursor.stop(); cursor.choose(ANYTHING)
@@ -64,10 +68,12 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun openHouse(number: Int, fromHouse: Boolean) {
         game.place = Game.Place.HOUSE; house = number
         val plan = content.houses[number]; val list = if (number == 0) home else FurnitureList(plan.furniture)
+        // puddles made there on the last visit are gone
+        if (number != 0) for (i in plan.furniture.size until list.size) game.forgetThing(number, i)
         val built = builder().house(plan, content.streetTiles, content.wallTiles, list, KeptThings(game, number, this), number == 0) { game.bought(it) }
         // hidden things show where people come in: at home inside, else from the street
         val from = plan.furniture.first { it.type == if (number == 0 || fromHouse) INSIDE else STREET }
-        show(built, Grid.middle(from.x), Grid.middle(from.y), from.direction)
+        show(built, Grid.middle(from.x), Grid.middle(from.y), from.direction, list)
         company.fillHouse(number == 0 || fromHouse)
     }
     private val company get() = deeds!!.company
@@ -258,7 +264,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val messages = ArrayList<Message>()
     private var screen: Screen? = null
     private var wishCame = false
-    private val lessons = HashSet<Int>()
+    private val lessons = HashSet<Int>().also { set -> life?.get("lessons")?.let { set += it.toList() } }
     private fun tell(text: Int, title: Int) = message(texts[text], title)
     private fun open(s: Screen) { closeMenus(); watched = null; screen = s }
     private fun sold(o: SceneObject) { hero.reserve(null); queue.filter { it.target === o }.forEach(::cancel) }
@@ -384,8 +390,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (cursor.target?.gone == true) cursor.attach(null)
         follow(ms); ticker?.advance(ms)
         clock.play(if (stopped) CLOCK_STANDS else if (game.hurry) CLOCK_RUNS else CLOCK_GOES, true); clock.advance(ms)
-        good.advance(ms); bad.advance(ms)
-        for (i in wishes.indices) { wishes[i].advance(ms); if (!wishes[i].playing || wishes[i].animation != WISH_KEPT && game.keptWishes[i] == -1) wishes[i].play(WISH, true) }
+        if (!stopped) { good.advance(ms); bad.advance(ms); crystal.advance(ms) }
+        for (i in wishes.indices) { wishes[i].advance(ms); if (!wishes[i].playing && (wishes[i].animation == WISH_KEPT || game.keptWishes[i] != -1)) wishes[i].play(WISH, true) }
         val feeling = game.feelingStrength; val rest = feeling - shownFeeling
         val by = rest / 256 * ms / 2
         shownFeeling += if (kotlin.math.abs(by) >= kotlin.math.abs(rest) || by == 0) rest else by
@@ -436,7 +442,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val clock = AnimationPlayer(g).apply { play(CLOCK_GOES, true) }
     private val good = AnimationPlayer(g).apply { play(725, true) }
     private val bad = AnimationPlayer(g).apply { play(724, true) }
-    private val wishes = Array(4) { AnimationPlayer(g).apply { play(WISH, true) } }
+    private val crystal = AnimationPlayer(g).apply { play(702, true) }
+    private val wishes = Array(4) { AnimationPlayer(g) }
     private var shownFeeling = 0
 
     fun draw(out: Frame) {
@@ -520,7 +527,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             if (line.time >= 1000 || line.time and 511 <= 255) ui.text(out, line.text, Ui.BOLD, at[0] - (line.shift shr 16), y + at[1])
         }
         val kept = g.area(708, 0); val needs = g.area(708, 1)
-        for (i in wishes.indices) wishes[i].draw(out, 120 + kept[0] + i * (g.width(WISH) + 3), 295 + kept[1])
+        for (i in wishes.indices) if (wishes[i].playing) wishes[i].draw(out, 120 + kept[0] + i * (g.width(WISH) + 3), 295 + kept[1])
         // the needs that want something from the right, then those that are full
         val wide = g.width(data.needs[0].whenLow); val from = 120 + needs[0] - (wide shr 1)
         var x = from + needs[2]; val y = 295 + needs[1] + (needs[3] shr 1)
@@ -543,7 +550,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     override fun moodWent(mood: Int) { deeds?.moodWent(mood) }
     override fun fellAsleep() { deeds?.fellAsleep() }
     override fun accident() { deeds?.accident() }
-    override fun died(text: CharSequence) { messages.add(0, Message(text, Ui.EMPTY) { over = true }) }
+    override fun died(text: CharSequence) { died = true; messages.add(0, Message(text, Ui.EMPTY) { over = true }) }
     override fun wishCame(wish: Int) { wishCame = wish != -1 }
     override fun wishLeft(wish: Int) = line("${texts[620]} ${texts[data.wishes[wish].text]}")
     override fun wishKept(place: Int) { wishes[place].play(WISH_KEPT, false, true) }
@@ -580,7 +587,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     override fun poster() {
         val first = 425 + 8 * intArrayOf(79, 80, 81, 82).indexOf(game.map)
-        if (first >= 425) tell(random.range(first, first + 7), 985)
+        if (first >= 425) { tell(random.range(first, first + 7), 985); game.postersRead++ }
     }
     override fun goInto(place: SceneObject?) {
         if (place is Walker) return travel(0) { openStreet(place) }

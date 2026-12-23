@@ -222,7 +222,7 @@ fun main(args: Array<String>) {
     val world = readWorld(archive)
     compare(dir, "furnish") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
-        val data = readGameData(archive); val random = Random(0); var people = 0
+        val data = readGameData(archive); val homes = OriginalSave(data, world.items.size); val random = Random(0); var people = 0
         lateinit var scene: Scene; lateinit var f: Furnishing; var lifted: SceneObject? = null
         expected.map { line -> try {
             val p = line.split(' ')
@@ -237,6 +237,16 @@ fun main(args: Array<String>) {
                     f = Furnishing(scene, list)
                     random.restore(p[3].toLong())
                     return@map line
+                }
+                "saved" -> {
+                    // the end of a record; the beginning is that of no life in particular
+                    val again = FurnitureList(emptyList()); again.load(f.list.save(), world.types); val empty = homes.write(Saved()).dropLast(1000).toByteArray()
+                    val whole = homes.write(Saved().also { it["home"] = again.save() }).drop(empty.size)
+                    val theirs = ByteArray(1000) { p[1].substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+                    val back = homes.read(empty + theirs)["home"]!!
+                    // in places without a thing the original leaves where the last one stood
+                    for (i in 0 until 1000 step 5) if (theirs[i] == (-1).toByte()) theirs.fill(0, i + 2, i + 5)
+                    return@map if (back contentEquals f.list.save() && whole == theirs.toList()) line else "saved in another way"
                 }
                 "where" -> return@map "where ${p[1]}" + (2 until p.size step 3).joinToString("") { " ${p[it]} ${p[it + 1]} ${f.directions(n(1), n(it), n(it + 1))}" }
                 "menu" -> { val o = thing(); val used = f.inUse(o)
@@ -264,7 +274,7 @@ fun main(args: Array<String>) {
         }
     }
     compare(dir, "life") { expected ->
-        val data = readGameData(archive); val random = Random(0); texts.language = 0
+        val records = OriginalSave(readGameData(archive), world.items.size); val data = readGameData(archive); val random = Random(0); texts.language = 0
         val told = Told(); lateinit var game: Game; var broken = false
         expected.map { line ->
             val p = line.substringBefore(" = ").split(' ')
@@ -319,6 +329,26 @@ fun main(args: Array<String>) {
                 "visit" -> game.visit(n(1))
                 "visited" -> game.hasVisited(n(1))
                 "play" -> game.playMinigame()
+                // saved, forgotten and read again: from the record of the original, or by the own text; both must be the same life
+                "original", "again" -> {
+                    val c = p[2].split(',').map { it.toInt() }; val bytes = ByteArray(p[1].length / 2) { p[1].substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+                    val record = ByteArray(8).also { it[3] = 5 } + bytes + ByteArray(200 * 5) { if (it % 5 < 2) -1 else 0 }
+                    val theirs = records.read(record)
+                    val own = Saved(); game.save(own)
+                    // these are not of the life in this record: chance gave them
+                    for ((i, n) in listOf("gamesInRow", "gamesWon", "spentOnFurniture", "spentOnTools").withIndex()) own[n] = intArrayOf(c[i])
+                    own["sold"] = c.subList(4, 8).toIntArray(); own["postersRead"] = intArrayOf(c[8]); own["kisses"] = intArrayOf(c[9]); own["fights"] = intArrayOf(c[10])
+                    own["look"] = theirs["look"]!!; for (n in listOf("timesWashed", "timesFainted")) own[n] = theirs[n]!!
+                    fun things(s: Saved) { s["things"] = s["things"]!!.toList().chunked(3).sortedBy { it[0] }.flatten().toIntArray() }
+                    things(own); things(theirs)
+                    val names = theirs.names.filter { !(theirs[it] contentEquals (own[it] ?: IntArray(0))) } - setOf("lessons", "home")
+                    val written = records.write(own); val same = names.isEmpty() && written contentEquals records.write(theirs) && (theirs["things"]!!.isNotEmpty() || written contentEquals record)
+                    if (!same) return@map "a life is saved in another way: $names".also { broken = true }
+                    val seen = game.wishesSeen; val ever = game.wishesEver; val all = game.allReached; val at = game.place; val on = game.map
+                    game = Game(data, world.types, world.items, texts, random, told); game.playerName = "Zed"; game.wishesSeen = seen; game.wishesEver = ever; game.allReached = all; game.place = at; game.map = on
+                    game.load(if (p[0] == "original") theirs else Saved.read(own.write().trimEnd().lines()))
+                    null
+                }
                 else -> error(line)
             }
             val shown = when (result) { null, Unit -> "-"; is Boolean -> if (result) "1" else "0"; else -> result.toString() }
