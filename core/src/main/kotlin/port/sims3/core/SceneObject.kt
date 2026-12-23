@@ -134,6 +134,20 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     fun leave(spot: Int) { taken = if (has(ObjectType.FOR_MANY)) taken and (1 shl spot).inv() else 0 }
     fun spotX(spot: Int) = Grid.middle(Grid.cell(x) + of.spotX(spot, direction))
     fun spotY(spot: Int) = Grid.middle(Grid.cell(y) + of.spotY(spot, direction))
+    /**
+     * Where somebody who has just come stands: the first spot that is free. When there is none the original reads on in its table, that has a count
+     * and four spots for every type, and takes what is there for a spot. This happens often in districts, so it is kept. Null if the table ends.
+     */
+    fun standing(grid: Grid): Pair<Int, Int>? {
+        for (n in type * TABLE_ROW + 1 until scene.types.types.size * TABLE_ROW) {
+            val row = scene.types[n / TABLE_ROW]; val i = n % TABLE_ROW - 1
+            val sx: Int; val sy: Int
+            if (i < 0) { sx = row.spotCount; sy = row.spotCount } else { sx = row.spots.getOrElse(i * 2) { 0 }; sy = row.spots.getOrElse(i * 2 + 1) { 0 } }
+            val cx = Grid.cell(x) + of.turnedX(sx, sy, direction); val cy = Grid.cell(y) + of.turnedY(sx, sy, direction)
+            if (grid.free(cx, cy)) return Grid.middle(cx) to Grid.middle(cy)
+        }
+        return null
+    }
     /** The nearest spot that can be reached, or -1. [vacant]: only one that is not taken; [occupied] tells whether somebody stands in a cell. */
     fun nearestSpot(grid: Grid, fromX: Int, fromY: Int, vacant: Boolean, occupied: (Int, Int) -> Boolean = { _, _ -> false }): Int {
         var best = -1; var least = Int.MAX_VALUE
@@ -356,6 +370,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     }
 
     companion object {
+        private const val TABLE_ROW = 5
         private val NOWHERE = IntArray(2)
         private val SWITCH_THEMSELVES_OFF = intArrayOf(120, 127, 151, 149, 136, 134, 142, 164, 163)
         /** Marks. This one: goes on as usual when the game is speeded up. */

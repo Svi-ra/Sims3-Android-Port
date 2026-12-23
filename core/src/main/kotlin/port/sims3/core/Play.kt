@@ -6,7 +6,7 @@ class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wa
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
- * [slot] is the person. Other people, minigames and saved lives are not here yet.
+ * [slot] is the person. Minigames and saved lives are not here yet.
  */
 class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random) : News, Errands {
     private val ui = content.ui; private val g = ui.graphics; private val texts = ui.texts; private val data = content.data; private val types = content.types
@@ -19,6 +19,15 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val figure = Figure(g, content.wardrobe).also { it.dress(look) }
     private val clothes = Array<Sheet?>(g.sheets.size) { i -> val s = g.sheets[i]; if (OF_PEOPLE.matches(s.id)) content.wardrobe.dress(look, s) else s }
     private val home = FurnitureList(content.houses[0].furniture)
+    /** Clothes of others, made when they are seen for the first time. */
+    private val wardrobes = HashMap<Int, Array<Sheet?>>()
+    override fun dress(who: Walker) {
+        if (game.place == Game.Place.TOWN) return // small figures and cars there
+        who.sheets = wardrobes.getOrPut(who.id) {
+            val of = data.people[who.id].look
+            Array(g.sheets.size) { i -> val s = g.sheets[i]; if (OF_PEOPLE.matches(s.id) && (s.id[5] == 'm') == of.male) content.wardrobe.dress(of, s) else s }
+        }
+    }
     /** The player goes back to the main menu. */
     var over = false; private set
 
@@ -43,6 +52,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         deeds = null
         val now = Deeds(game, scene, house, home, content.items, content.recipes, texts, random, this, this)
         now.host = if (game.place == Game.Place.HOUSE && house > 0) house else -1
+        now.company.houseType = { content.houses[it].id }
         game.arrive()
         deeds = now
         hero = scene.putPerson(0, look, 0, x, y, direction).also { it.life = now; it.sheets = clothes }
@@ -58,6 +68,14 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         // hidden things show where people come in: at home inside, else from the street
         val from = plan.furniture.first { it.type == if (number == 0 || fromHouse) INSIDE else STREET }
         show(built, Grid.middle(from.x), Grid.middle(from.y), from.direction)
+        company.fillHouse(number == 0 || fromHouse)
+    }
+    private val company get() = deeds!!.company
+    /** The street, where the player is with somebody met in the town: the places of both there, x and y, and who it is. */
+    private var met: IntArray? = null
+    private fun openStreet(person: Walker) {
+        met = intArrayOf(hero.x, hero.y, person.x, person.y, person.id)
+        openDistrict(STREETSIDE)
     }
     private fun openDistrict(map: Int, at: Int = STREET) {
         game.place = Game.Place.BUILDING; game.map = map
@@ -65,20 +83,20 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         val from = built.objects.first { it.type == at }
         val (x, y) = if (at == STREET) from.x to from.y else spotOf(built, from)
         show(built, x, y, 3)
+        if (map == STREETSIDE) return company.meetInStreet(met!![4])?.let(::ask) ?: Unit
+        company.fillDistrict()
         if (settings.switches[TEACHING] == true) WELCOME[map]?.let { lesson(it[0], it[1], it[2]) }
     }
     private fun openTown() {
-        val at = if (game.place == Game.Place.BUILDING) ENTRANCES.entries.first { it.value == game.map }.key else content.houses[house].id
+        val back = met.takeIf { game.place == Game.Place.BUILDING && game.map == STREETSIDE }
+        val at = if (back != null) -1 else if (game.place == Game.Place.BUILDING) ENTRANCES.entries.first { it.value == game.map }.key else content.houses[house].id
         game.place = Game.Place.TOWN
         val built = builder().town(content.places.getValue("macromap"))
-        val (x, y) = spotOf(built, built.objects.first { it.type == at })
-        show(built, x, y, 0)
+        if (back != null) { show(built, back[0], back[1], 0); company.back(back[4], back[2], back[3]) }
+        else { val (x, y) = spotOf(built, built.objects.first { it.type == at }); show(built, x, y, 0) }
         lesson(2, 926, 927)
     }
-    private fun spotOf(scene: Scene, o: SceneObject): Pair<Int, Int> {
-        val i = (0 until o.of.spotCount).firstOrNull { scene.grid.free(Grid.cell(o.spotX(it)), Grid.cell(o.spotY(it))) } ?: return o.x to o.y
-        return o.spotX(i) to o.spotY(i)
-    }
+    private fun spotOf(scene: Scene, o: SceneObject) = o.standing(scene.grid) ?: (o.x to o.y)
 
     // the screen goes dark, something happens, and it is light again
 
@@ -114,10 +132,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
                 Walker.WORK -> { game.atWork = true; game.work(); game.atWork = false; hero.next() }
                 SLEEP -> deeds!!.sleepUntil(hero.left - 15)
                 FALL_ASLEEP -> {
-                    if (game.place != Game.Place.HOUSE || house != 0) openHouse(0, false)
+                    // in a district the player is left to sleep where he or she is, from other places somebody brings the player home
+                    if (game.place != Game.Place.BUILDING || game.map == STREETSIDE) if (game.place != Game.Place.HOUSE || house != 0) openHouse(0, false)
                     pass(120)
-                    val bed = scene.objects.firstOrNull { it.of.kind == BED && hero.reserve(it) } ?: scene.objects.firstOrNull { it.of.kind == SOFA && hero.reserve(it) }
-                    if (bed != null) { hero.move(bed.spotX(hero.spot), bed.spotY(hero.spot)); start(Plan(NAP, bed, 0, 0)) } else start(Plan(FALL_ASLEEP, null, 0, 0))
+                    company.goToBed(hero); company.afterFaint()
                 }
             }
         }
@@ -129,8 +147,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val queue = ArrayList<Plan>()
     private fun idle() = data.actions[hero.task.action].flags and Action.CAN_BE_LEFT != 0
     private fun hidden(action: Int) = data.actions[action].flags and NOT_LISTED != 0
-    private fun start(plan: Plan) = deeds!!.begin(hero, plan.action, plan.target, plan.p, plan.q)
+    private fun start(plan: Plan) = deeds!!.act( plan.action, plan.target, plan.p, plan.q)
     private fun plan(action: Int, target: SceneObject?, p: Int = 0, q: Int = 0) {
+        company.told()
         val plan = Plan(action, target, p, q)
         if (idle()) return start(plan)
         if (queue.size == 3) queue[2] = plan else queue += plan
@@ -142,7 +161,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         } else if (!hidden(hero.task.action)) queue += Plan(hero.task.action, hero.target, 0, 0)
     }
     /** It may have begun or ended while the menu was open. */
-    private fun cancel(plan: Plan) { val at = queue.indexOf(plan); if (at == 0) hero.interrupt() else if (at > 0) queue.removeAt(at) }
+    private fun cancel(plan: Plan) { company.told(); val at = queue.indexOf(plan); if (at == 0) hero.interrupt() else if (at > 0) queue.removeAt(at) }
 
     // what can be done with a thing
 
@@ -151,7 +170,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     /** Menus one over another: "back" closes the last. */
     private val menus = ArrayList<Choices>()
     private var pressedRow = -1
-    private fun closeMenus() { if (menus.isNotEmpty()) { menus.clear(); ui.marquee.clear() } }
+    private fun closeMenus() { deeds?.company?.asked = null; if (menus.isNotEmpty()) { menus.clear(); ui.marquee.clear() } }
     private fun openMenu(of: Choices) { ui.marquee.clear(); menus += of }
 
     private fun allowed(o: SceneObject, action: Int): Boolean {
@@ -174,7 +193,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun choices(o: SceneObject): Choices {
         val title = o.of.nameText
         val planned = queue.firstOrNull { it.target === o }
-        if (planned != null && planned.action != Deeds.GO) return Choices(title, listOf(Choice(CANCEL) { cancel(planned); closeMenus() }), Menu.RIGHT)
+        if (planned != null && planned.action != Company.LISTEN) return Choices(title, listOf(Choice(CANCEL) { cancel(planned); closeMenus() }), Menu.RIGHT)
+        if (o is Walker) return talk(o)
         val list = ArrayList<Choice>()
         fun add(action: Int) { list += Choice(data.actions[action].name) { choose(action, o) } }
         if (o.has(ObjectType.BREAKS) && o.marked(SceneObject.BROKEN)) add(118)
@@ -184,6 +204,21 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (list.isEmpty()) list += Choice(NOTHING) { closeMenus() }
         return Choices(title, list, Menu.RIGHT)
     }
+    /** What can be said to somebody: things of one kind have a menu of their own when there are several. */
+    private fun talk(who: Walker): Choices {
+        val can = company.choices(who)
+        fun choice(action: Int) = Choice(data.actions[action].name) { closeMenus(); plan(action, who) }
+        val list = ArrayList<Choice>(); val kinds = HashSet<Int>()
+        for (action in can) {
+            val kind = data.actions[action].label; val same = can.filter { data.actions[it].label == kind }
+            if (kind == Ui.EMPTY || same.size < 2) list += choice(action)
+            else if (kinds.add(kind)) list += Choice(kind) { openMenu(Choices(kind, same.map(::choice), Menu.LEFT)) }
+        }
+        if (list.isEmpty()) list += Choice(NOTHING) { closeMenus() }
+        return Choices(data.people[who.id].name, list, Menu.LEFT)
+    }
+    /** The menu of a thing or a person, who waits for what is chosen. */
+    private fun ask(o: SceneObject) { cursor.stop(); game.talkTo(-1); openMenu(choices(o)); company.asked = o }
     private fun choose(action: Int, o: SceneObject) {
         /** Asks once more: what to plant, to cook or whom to call. */
         fun more(numbers: List<Pair<Int, Int>>, none: Int, title: Int) {
@@ -193,7 +228,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         when (action) {
             119 -> more(content.items.indices.filter { game.bag[it] > 0 && content.items[it].has(SEEDS) }.map { content.items[it].name to it }, 514, 536)
             Deeds.DINE -> more(content.recipes.indices.filter { game.bag[content.recipes[it].dish] > 0 }.map { content.items[content.recipes[it].dish].name to it }, 513, 535)
-            143, 144 -> more(emptyList(), 511, 532) // other people come with step 4.8
+            Company.CHAT, Company.INVITE -> more(company.known().map { data.people[it].name to it }, 511, 532)
             else -> { closeMenus(); plan(action, o) }
         }
     }
@@ -271,7 +306,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun stepMenu(k: Keys) {
         val m = menus.last()
         desk.keys(4, 16)
-        if (desk.back(k)) { menus.removeAt(menus.size - 1); ui.marquee.clear() }
+        if (desk.back(k)) { if (menus.size == 1) closeMenus() else { menus.removeAt(menus.size - 1); ui.marquee.clear() } }
         else if (desk.yes(k)) m.list[m.menu.selected].action()
         else if (m.menu.moveDown(k)) ui.marquee.restart()
     }
@@ -309,19 +344,21 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         watched = null
         if (!cursor.arrived && cursor.gliding) return
         val o = cursor.target
-        if (o != null) { if (o !== hero) { cursor.stop(); openMenu(choices(o)) }; return }
+        if (o != null) { if (o !== hero) ask(o); return }
         val x = Ground.x(cursor.x, cursor.y); val y = Ground.y(cursor.x, cursor.y)
         if (scene.grid.free(Grid.cell(x), Grid.cell(y))) plan(Deeds.GO, null, x, y)
     }
     private fun follow(ms: Int) {
         val at = watched
         var x = at?.pointX() ?: cursor.goalX; val y = at?.pointY() ?: cursor.goalY
-        if (at == null && menus.isNotEmpty() && !stopped) x += WIDTH shl 14
+        // the menu of a person is on the left, that of a thing on the right
+        if (at == null && menus.isNotEmpty() && !stopped) x += if (menus.last().look and Menu.LEFT != 0) -(WIDTH shl 14) else WIDTH shl 14
         val fromX = camera.x; val fromY = camera.y
         camera.follow(scene.layers[0], x, y, ms)
         if (at != null) cursor.shift(camera.x - fromX, camera.y - fromY)
     }
     private fun tick(ms: Int) {
+        company.ownWill = settings.switches[OWN_WILL] == true
         if (fading == LIGHT) deeds!!.advance(ms, menus.isNotEmpty()) else scene.advance(ms)
         if (menus.isNotEmpty() || fading != LIGHT) cursor.stop()
         cursor.advance(ms, scene)
@@ -407,6 +444,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     private fun nameOf(o: SceneObject): CharSequence? = when {
         o === hero -> game.playerName
+        o is Walker -> texts[data.people[o.id].name]
         o.has(OF_SOMEBODY) -> data.houseName(texts, content.houses.indexOfFirst { it.id == o.type }, game.playerName) { game.home(it) }
         o.has(NAMED) && o.of.nameText != Ui.EMPTY -> texts[o.of.nameText]
         else -> null
@@ -494,11 +532,18 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     } }
     override fun job(career: Int, position: Int) { next = { open(JobOffer(desk, career, position)) } }
     override fun quitJob() { next = { open(QuitJob(desk)) } }
+    override fun promotion(career: Int, position: Int, refused: Boolean) = job(career, position)
+    override fun leavingJob() = quitJob()
+    override fun favour(number: Int, person: Int, done: Boolean) {
+        val f = data.favours[number]
+        messages += Message(texts[if (done) f.thanks else f.request], if (person == -1) 226 else data.people[person].name) { if (done) game.doFavour(number) }
+    }
     override fun poster() {
         val first = 425 + 8 * intArrayOf(79, 80, 81, 82).indexOf(game.map)
         if (first >= 425) tell(random.range(first, first + 7), 985)
     }
     override fun goInto(place: SceneObject?) {
+        if (place is Walker) return travel(0) { openStreet(place) }
         val district = ENTRANCES[place?.type]; val number = content.houses.indexOfFirst { it.id == place?.type }
         if (district != null) travel(0) { openDistrict(district) } else if (number != -1) travel(0) { openHouse(number, false) }
     }
@@ -520,17 +565,16 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private const val LIGHT = 0; private const val CLOSING = 1; private const val DARK = 2; private const val OPENING = 3
         /** Hidden things that mark where people come in. */
         private const val INSIDE = 2; private const val STREET = 3
-        private const val FIRST_DISTRICT = 79
-        private val DISTRICTS = mapOf(79 to "district_art", 80 to "district_fashion", 81 to "district_festival", 82 to "district_sports")
+        private const val FIRST_DISTRICT = 79; private const val STREETSIDE = 84
+        private val DISTRICTS = mapOf(79 to "district_art", 80 to "district_fashion", 81 to "district_festival", 82 to "district_sports", STREETSIDE to "streetside")
         /** Things on the map of the town and where they lead. */
         private val ENTRANCES = mapOf(111 to 79, 113 to 80, 112 to 81, 114 to 82)
         private val CAREERS = intArrayOf(79, 81, 80, 82)
         private val WELCOME = mapOf(79 to intArrayOf(17, 905, 906), 81 to intArrayOf(19, 907, 908), 80 to intArrayOf(18, 909, 910), 82 to intArrayOf(20, 911, 912))
-        private const val TEACHING = 937
+        private const val TEACHING = 937; private const val OWN_WILL = 142
         private const val CANCEL = 795; private const val NOTHING = 44
         private const val NOT_LISTED = 0x40000; private const val SEEDS = 32
-        private const val SLEEP = 128; private const val NAP = 129; private const val FALL_ASLEEP = 6; private const val LEAVE = 25
-        private const val BED = 4; private const val SOFA = 8
+        private const val SLEEP = 128; private const val FALL_ASLEEP = 6; private const val LEAVE = 25
         /** Flags of types. */
         private const val ANYTHING = 1; private const val NAMED = 16; private const val OF_SOMEBODY = 64; private const val GO_TO = 4096
         private const val MOVES = 8 or 16 or 32 or 64 or 128 or 256 or 512 or 1024

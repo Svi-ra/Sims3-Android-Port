@@ -202,3 +202,7 @@ p	f(int n2, int n3)	JobOffer	предложение работы	точно	св
 p	g(int n2, int n3)	JobOffer.refused	отказ и чего не хватает	точно	сверено в core
 p	q()	QuitJob	увольнение по своей воле	точно	сверено в core
 p	b(int n2, int n3, int n4, int n5)	Catalogue.list	строки каталога	точно	сверено в core
+p	var_boolean_n	listChanged	список вещей места изменился	точно	Scene.changed, сверено в talks
+p	var_a_arr_a	thingsInOrder	вещи места в порядке рисования, перезаписываются на месте	точно	Scene.arranged, сверено в talks
+p	var_byte_arr_a	peopleHere	шесть мест для других людей	точно	сверено в talks
+a	var_boolean_a	isThing	предмет, а не человек	точно	конструкторы a и r

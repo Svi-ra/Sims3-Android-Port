@@ -18,19 +18,19 @@ public class News {
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
     private static final Map<String, List<String>> SHOW_DEEDS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(III)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "b(I)V",
-            "f(II)V", "i(II)V", "t()V", "f(La;)V", "h()V", "q()V", "j()V", "a(La;)V", "i()V", "m()V", "c(La;)V", "s()V", "g(I)V", "c(III)V", "a(ILr;La;)V"),
-        "h", List.of("a(II)Z"), "x", List.of("b(IIII)V", "a(ILa;)V"), "y", List.of("b()V"));
+            "f(II)V", "t()V", "f(La;)V", "h()V", "q()V", "j()V", "a(La;)V", "i()V", "c(La;)V", "s()V", "c(III)V", "g(II)V", "l(II)V", "m(II)V"),
+        "h", List.of("a(II)Z"), "x", List.of("b(IIII)V", "a(ILa;)V", "v(I)V"));
     /** Everything about windows is real, only the place behind them is not drawn. */
     private static final Map<String, List<String>> SHOW_SCREENS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
     /** The player in a place, who takes part in what is told. */
-    static Object hero; static Method ask, invited; static java.lang.reflect.Field type, id;
+    static Object hero; static Method ask; static java.lang.reflect.Field type, id;
     static final StringBuilder told = new StringBuilder();
     static Method phrase;
 
     public static void main(String[] a) throws Exception {
-        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class")}) Files.deleteIfExists(old);
+        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class"), Path.of(a[1], "y.class")}) Files.deleteIfExists(old);
         ClassFile cf = ClassFile.of(); Files.createDirectories(Path.of(a[1]));
         try (FileSystem jar = FileSystems.newFileSystem(Path.of(a[0]))) {
             for (var c : (deeds ? SHOW_DEEDS : screens ? SHOW_SCREENS : SHOW).entrySet()) {
@@ -65,7 +65,7 @@ public class News {
             case "p.b(II)V" -> "window " + text(a) + "|" + b + "|0";
             case "p.a(III)V" -> "window " + text(a) + "|" + b + "|" + c;
             case "p.c(I)V" -> "end " + text(a);
-            case "p.c(II)V" -> "line " + text(a);
+            case "p.c(II)V" -> "line " + text(a) + (b < 0 ? "" : " " + text(b));
             case "p.a(BII)V" -> "lesson " + a + "|" + b + "|" + c;
             case "p.e(I)V" -> "left " + a;
             case "p.f(I)V" -> "kept " + a;
@@ -77,9 +77,11 @@ public class News {
             case "r.p(I)V" -> a == -1 ? null : "went " + a;
             case "r.a(ILa;)V" -> "do " + a;
             case "h.a(II)Z" -> "sound " + a;
-            case "x.b(IIII)V" -> a == 9 ? "memory " + b : "married " + b;
+            case "x.b(IIII)V" -> a == 9 ? "memory " + b : a == 1 ? "married " + b : a == 7 ? null : "moment " + a + "|" + b + "|" + c;
             case "p.f(II)V" -> "job " + a + "|" + b;
-            case "p.i(II)V" -> "phone " + a + "|" + b;
+            case "p.g(II)V" -> "refused " + a + "|" + b;
+            case "p.l(II)V" -> "favour " + a + "|" + b;
+            case "p.m(II)V" -> "thanks " + a + "|" + b;
             case "p.t()V" -> "catalogue";
             case "p.f(La;)V" -> "shop " + a;
             case "p.h()V" -> "town";
@@ -88,18 +90,14 @@ public class News {
             case "p.a(La;)V" -> "into " + a;
             case "p.i()V" -> "poster";
             case "p.c(La;)V" -> "watch " + a;
-            case "p.g(I)V" -> "knock " + a;
             case "p.c(III)V" -> "gathered " + a + "|" + b;
-            case "p.a(ILr;La;)V" -> "seen " + a + "|" + b + "|" + c;
             case "x.a(ILa;)V" -> "minigame " + a + "|" + b;
-            case "y.b()V" -> "fill";
             default -> null;
         };
         if (s != null) told.append(s.replace('\n', '~').replace(';', ',')).append(';');
         if (hero == null) return;
         try {
             if (of.equals("p.h(II)V")) ask.invoke(hero, 9, null);
-            if (of.equals("p.a(ILr;La;)V") && a == 23) invited.invoke(GameState.get(GameState.field(Class.forName("u"), "a", Class.forName("j")), null), 0, 1);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 }

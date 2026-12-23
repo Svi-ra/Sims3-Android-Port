@@ -41,9 +41,14 @@ class Person(val name: Int, val character: Int, val look: Look, val home: Int, v
 
 /** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */
 class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,
-    val friendship: Int, val love: Int, val newTalkMood: Int, val talkMoodBy: Int, val reply: Int)
+    val friendship: Int, val love: Int, val newTalkMood: Int, val talkMoodBy: Int, val reply: Int) {
+    companion object { /** Something is agreed upon: marriage, a job and so on. */ const val DEED = 8; const val REFUSED = 0x800
+        /** The other one may ask for a favour now. */ const val FAVOURS = 0x1000 }
+}
 class Action(val name: Int, val label: Int, val flags: Int, /** of the body, for steps that have none of their own */ val pose: Int, val outcomes: List<Outcome>, val steps: IntArray) {
-    companion object { /** Another action can begin at any time. */ const val CAN_BE_LEFT = 2
+    companion object { const val OF_TWO = 1; /** Is forgotten, so that people greet each other again. */ const val FAREWELL = 16
+        /** The other one goes on with what he or she does. */ const val UNNOTICED = 0x80000; /** Strangers stay strangers. */ const val NO_MEETING = 0x200000
+        /** Another action can begin at any time. */ const val CAN_BE_LEFT = 2
         /** Others may mind when it is done before them. */ const val PRIVATE = 0x100000
         /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
 }
@@ -52,7 +57,7 @@ class Ending(val effect: Int, val text: Int)
 /** A question at work. After "yes" the first or the second ending comes, after "no" the third or the fourth; chances are for the first of each pair. */
 class WorkEvent(val question: Int, val yesChance: Int, val noChance: Int, val endings: List<Ending>)
 /** Somebody asks to do [action] or to bring [item]. */
-class Favour(val request: Int, val thanks: Int, val action: Int, val item: Int, val money: Int, val moods: IntArray)
+class Favour(val request: Int, val thanks: Int, val action: Int, val item: Int, val money: Int, /** comes after one of these actions */ val after: IntArray)
 
 /** Whose house it is. [home] tells where a person lives, person 0 is the player. */
 fun GameData.houseName(texts: Texts, house: Int, player: CharSequence, home: (Int) -> Int = { people[it].home }): CharSequence {

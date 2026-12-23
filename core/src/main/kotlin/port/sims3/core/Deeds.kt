@@ -10,23 +10,21 @@ interface Errands {
     fun catalogue() {}
     fun job(career: Int, position: Int) {}
     fun quitJob() {}
-    fun phone(action: Int, person: Int) {}
+    /** A picture of two to remember. */
+    fun moment(number: Int, person: Int, text: Int) {}
+    /** Gives somebody who has come the clothes. */
+    fun dress(who: Walker) {}
     fun poster() {}
     /** One of the scenes to remember, from 1. */
     fun memory(number: Int) {}
     /** A door or another person's house on the map; the map itself. */
     fun goInto(place: SceneObject?) {}
     fun town() {}
-    fun knocks(person: Int) {}
     /** The player only waits: the hours can go by at once. */
     fun skipTime() {}
     /** The camera shows what the player is busy with. */
     fun watch(at: SceneObject) {}
     fun gathered(item: Int, many: Int) {}
-    /** The player comes home from work: other people are there now. */
-    fun fillHouse() {}
-    /** Others see it and may do something about it. */
-    fun seen(what: Int, who: Walker, target: SceneObject?) {}
 }
 
 /** Keeps the state of things of a place in the game. */
@@ -55,6 +53,9 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     private val hero get() = scene.hero
     /** The kitchen of others, a gym and the like: what the player is busy with, until it is over. */
     private var special: SceneObject? = null
+    /** The player cannot be spoken to. */
+    val absorbed get() = special != null
+    val company = Company(this, texts, random, news, errands)
     var timesWashed = 0; private set
     var timesFainted = 0; private set
     /** Whose house the player has come to. */
@@ -69,11 +70,14 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         val a = if (action == ON_TOILET && who.figure == Walker.MAN && chance() < 50) AT_TOILET else action
         if (target == null && a == GO) who.reserve(null)
         val of = data.actions[a]
+        company.begun(who, a, target)
         who.begin(Task(a, if (of.flags and Action.COMMON_STEPS != 0) data.actions[Action.COMMON].steps else of.steps, of.pose, target, p, q, topicsOf(a)))
     }
     /** Can leave the present task at once. */
     fun free(who: Walker) = resting(who) || who.step == 8 || who.step == Walker.WAIT_FOR_SPOT || who.step == Walker.WALK
-    private fun resting(who: Walker) = data.actions[who.task.action].flags and Action.CAN_BE_LEFT != 0
+    fun resting(who: Walker) = data.actions[who.task.action].flags and Action.CAN_BE_LEFT != 0
+    /** The player is told to do something. */
+    fun act(action: Int, target: SceneObject?, p: Int = 0, q: Int = 0) { begin(hero!!, action, target, p, q); company.leaveOthers(target) }
     /** Begins now or as soon as the person is free. */
     fun ask(who: Walker, action: Int, target: SceneObject?) { if (free(who)) begin(who, action, target) else who.later = Task(action, NO_STEPS, 0, target) }
 
@@ -91,10 +95,11 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     /** The hours until then go by at once. */
     fun sleepUntil(minute: Int) { game.atWork = hero?.step == LEAVE; game.sleepUntil(minute) }
     /** One tick for things, people and the rules. */
-    fun advance(ms: Int, windowOpen: Boolean = false) {
+    fun advance(ms: Int, windowOpen: Boolean = false, alive: Boolean = true) {
         scene.advance(if (game.hurry) ms * 4 else ms, ms)
         game.atWork = hero?.step == LEAVE
         game.advance(if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
+        if (alive) company.advance(ms)
     }
 
     // the steps
@@ -103,7 +108,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     private fun push(who: Walker, need: Int, by: Int) { if (who.isHero()) game.pushNeed(need, by) }
     /** The time goes faster while the player does this. */
     private fun long(who: Walker, yes: Boolean = true) { if (who.isHero()) game.hurry = yes }
-    private fun seen(who: Walker, action: Int) { if (who.isHero() && data.actions[action].flags and Action.PRIVATE != 0) errands.seen(22, who, who.target) }
+    private fun seen(who: Walker, action: Int) { if (who.isHero() && data.actions[action].flags and Action.PRIVATE != 0) company.seen(22, who, who.target) }
 
     override fun speak(who: Walker, step: Int, task: Task): Int? {
         val a = task.action
@@ -166,7 +171,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
                 if (scene.people.size == 2 && house == game.home(who.id) && !game.welcome(house)) news.message(texts[507], data.people[who.id].name, 1)
                 who.vanish()
             }
-            PHONE -> { errands.phone(task.action, task.p); who.next() }
+            PHONE -> { company.phone(task.action, task.p); who.next() }
             FIND_WORK -> { if (me) { val career = data.careers.indexOfFirst { it.place == at!!.type }; errands.job(career, game.startingPosition(career)) }; who.next() }
             28 -> { if (atHouse && host == game.home(who.id) && house != 0) news.message(texts[503], 420, 1); who.next() }
             PAY -> when {
@@ -199,7 +204,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             in 51..54 -> minigame(who, step - 51, task.action)
             POSTER -> if (me) { errands.poster(); who.next() }
             MEMORY -> if (at!!.type in 33..36) { errands.memory(at.type - 32); who.finish() }
-            8, 10, 11 -> who.next() // of two people, they come with the talks
+            10 -> { (at as? Walker)?.takeIf { !it.gone }?.interrupt(); who.next() }
         }
     }
 
@@ -264,7 +269,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             Walker.SAY, Walker.SAY_MORE, Walker.SAY_ONCE -> when (task.action) { TIDY -> push(who, Game.HYGIENE, 0); 15, 16, 17 -> push(who, Game.FUN, 0) }
             BREW -> at?.change(0)
             DRINK -> over(Game.TOILET, Game.SLEEP)
-            LEAVE -> if (who.isHero()) { for (o in scene.people) if (o.type != 0) o.remove(); errands.fillHouse() }
+            LEAVE -> if (who.isHero()) { for (o in scene.people) if (o.type != 0) o.remove(); company.fillDistrict() }
         }
     }
 
@@ -293,9 +298,10 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     override fun frame(who: Walker, frame: Int) {
         if (who.task.action == KICK && frame == 2) {
             val at = who.target!!
-            if (at.type == DISPLAY) { if (atHouse) errands.seen(21, who, at); at.face(who); at.turn(at.direction + 2 and 3); at.change(2) }
+            if (at.type == DISPLAY) { if (atHouse) company.seen(21, who, at); at.face(who); at.turn(at.direction + 2 and 3); at.change(2) }
             if (at.type == 142) at.busyFor(15200)
         }
+        company.frame(who, frame)
         if (who.task.action == Walker.ACCIDENT && frame == 15 && chance() < 5) news.died(Texts.fill(texts[806], game.playerName))
     }
     /** The sleep of the player is helped by anybody who only lies down: so it is in the original. */
@@ -316,14 +322,16 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         who.marks = who.marks and LET_INSIDE.inv()
         return true
     }
-    private fun broughtIn(who: Walker, door: SceneObject) { if (who.isHero() && !game.marked(0, Game.INVITED)) { game.mark(0, Game.INVITED); errands.seen(23, who, door) } }
+    private fun broughtIn(who: Walker, door: SceneObject) { if (who.isHero() && !game.marked(0, Game.INVITED)) { game.mark(0, Game.INVITED); company.seen(Company.BROUGHT_IN, who, door) } }
     override fun cameIn(who: Walker, door: SceneObject) = broughtIn(who, door)
 
     // the end of an action
 
     override fun ended(who: Walker, task: Task, target: SceneObject?, failed: Boolean) {
         val me = who.isHero(); val at = target; val action = task.action
-        if (at !is Walker && !failed) when (action) {
+        val other = (at as? Walker)?.takeIf { !it.gone }
+        if (other != null && !failed && data.actions[action].flags and Action.OF_TWO != 0) company.spoken(who, other, action)
+        else if (!failed) when (action) {
             171, 172, 184 -> errands.goInto(at)
             116 -> errands.town()
             148 -> errands.quitJob()
@@ -334,7 +342,8 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
                     scene.put(PUDDLE, who.x, who.y, who.direction, number = number)
                 }
             }
-            KNOCK -> if (!me) errands.knocks(who.id)
+            KNOCK -> if (!me) { who.waitAnew(); news.line("${texts[data.people[who.id].name]} ${texts[421]}") }
+            128, 129 -> who.wants = who.wants and Company.BEDS.inv()
             DINE_OUT -> game.changeNeed(Game.HUNGER, ONE)
         }
         if (action == ENTER) {
@@ -353,7 +362,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             at.of.kind == ObjectType.KIND_DOOR -> when (action) {
                 155, ENTER -> { at.change(1); broughtIn(who, at) }
                 156 -> if (!scene.somethingAt(at.x, at.y, 0)) at.change(0)
-                KNOCK -> if (who.isHero()) errands.seen(24, who, at)
+                KNOCK -> if (who.isHero()) company.seen(24, who, at)
             }
             at.of.kind == TELEVISION -> if (action == 137 || action == 138) at.chooseMusic(action == 137)
         }
@@ -361,7 +370,21 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
 
     // when there is nothing to do
 
+    override fun passes(who: Walker, ms: Int) = company.passes(who, ms)
+    override fun drives(who: Walker) = game.hasCar(who.id)
+    override fun starts(who: Walker, step: Int) { if (who.isHero()) (who.target as? Walker)?.let { game.talkTo(it.id) } }
+    /** Whoever was in it is free too. */
+    override fun stops(who: Walker) {
+        val f = data.actions[who.task.action].flags; val other = who.target as? Walker ?: return
+        if (f and Action.OF_TWO != 0 && f and Action.UNNOTICED == 0 && !other.gone && other !== who) other.interrupt()
+    }
+    override fun waits(who: Walker) = company.waits(who)
+    override fun listens(who: Walker) = company.listens(who)
+    override fun together(who: Walker) = company.together(who)
+    override fun teaches(who: Walker) { LESSONS[who.task.action]?.let { news.lesson(it[0], it[1], it[2]) } }
+
     override fun idle(who: Walker, ms: Int) {
+        who.thought += ms
         if (who.type == 0) {
             if (who.since > 3000 && game.hasMood(Game.FULL_BLADDER)) return begin(who, 3)
             if (who.since > 3500 && who.posture == Walker.STANDING) {
@@ -377,6 +400,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             val music = scene.any(17)
             if (music != null && music.marked(SceneObject.ON) && abs(Grid.cell(who.x) - Grid.cell(music.x)) + abs(Grid.cell(who.y) - Grid.cell(music.y)) < 8) return begin(who, 17)
         }
+        if (who.thought > 2500 && who.unused) { who.thought = 0; if (resting(who)) company.think(who) }
     }
 
     private class Minigame(val skill: Int, val atWork: Int, val closed: Int, val noTools: Int, val title: Int)
@@ -399,6 +423,9 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         private val CROPS = mapOf(42 to 36, 45 to 37, 43 to 54, 46 to 46, 44 to 35)
         private val WISHES_OF_THINGS = mapOf(120 to 9, 127 to 11, 134 to 4, 136 to 10, 151 to 31, 149 to 33)
         private val MINIGAMES = listOf(Minigame(0, 159, 460, 461, 819), Minigame(2, 160, 462, 463, 826), Minigame(1, 161, 464, 465, 833), Minigame(3, 162, 470, 471, 840))
+        /** What is told when a minigame is played with somebody, by actions. */
+        private val LESSONS = mapOf(167 to intArrayOf(21, 819, 920), 163 to intArrayOf(25, 819, 981), 168 to intArrayOf(22, 826, 919), 164 to intArrayOf(26, 826, 982),
+            169 to intArrayOf(23, 833, 918), 165 to intArrayOf(27, 833, 983), 170 to intArrayOf(24, 840, 921), 166 to intArrayOf(28, 840, 984))
         private val MAN_SAYS = intArrayOf(8, 18, 20); private val WOMAN_SAYS = intArrayOf(9, 19, 21)
         /** Bits of [Walker.TOPICS]. */
         fun topicsOf(action: Int) = when (action) { 19, 20, 28, in 95..97 -> 16; 65 -> 4; 66 -> 64; 145 -> 256; in 81..83 -> 32; 99 -> 8; else -> 1 }

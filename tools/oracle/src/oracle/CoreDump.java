@@ -54,7 +54,7 @@ public class CoreDump {
         GameState.field(s.x, "b", l).set(null, graphics);
         if ("life".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.write(s, out, graphics, screen); System.out.flush(); Runtime.getRuntime().halt(0); }
         if ("screens".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.prepare(s); WorldDump.write(s, out, screen, graphics); System.out.flush(); Runtime.getRuntime().halt(0); }
-        if ("deeds".equals(System.getenv("CORE_PART"))) { TextDump.write(s, out, graphics, screen); LifeDump.prepare(s); WorldDump.write(s, out, screen, graphics); System.out.flush(); Runtime.getRuntime().halt(0); }
+        if (java.util.List.of("deeds", "talks").contains(String.valueOf(System.getenv("CORE_PART")))) { TextDump.write(s, out, graphics, screen); LifeDump.prepare(s); WorldDump.write(s, out, screen, graphics); System.out.flush(); Runtime.getRuntime().halt(0); }
         Method color = GameState.method(l, "a", V, I), draw = GameState.method(s.x, "a", V, I, I, I, I), frames = GameState.method(s.x, "a", I, I);
         int[] px = screen.pixels();
         try (PrintWriter w = new PrintWriter(out.resolve("animations.txt").toFile())) {

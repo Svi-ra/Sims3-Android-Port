@@ -95,6 +95,70 @@ private fun visits(content: Content): Boolean {
     return good
 }
 
+/** Other people: their menu, a talk, the telephone, a meeting in the town and what happens when the player faints. */
+private fun people(content: Content, save: (String, Session) -> Unit): Boolean {
+    var good = true
+    fun check(name: String, ok: Boolean) { println("${if (ok) "PASS" else "FAIL"} people: $name"); good = good && ok }
+    Player(content, 11).run {
+        enter(); val play = session.play!!; val game = play.game
+        fun full() { for (i in game.needs.indices) game.changeNeed(i, 100 shl 16) }
+        fun clear() { var i = 0; while (play.shown != "" && i++ < 60) { messages(); if (play.shown != "") tap(Keys.BACK, 200) } }
+        fun free() { var i = 0; while (i++ < 300 && (play.shown != "" || play.hero.task.action !in 0..2)) { full(); clear(); wait(200) } }
+        fun town() { full(); free(); if (game.place != Game.Place.TOWN) { tap(Keys.LEFT_SOFT, 200); if (game.canGoToWork()) tap(Keys.DOWN, 100); tap(Keys.OK, 3500); clear() } }
+        fun others() = play.scene.people.filter { it !== play.hero && !it.gone }
+        // to houses until somebody is at home
+        var talks = 0; var answered = 0; var menus = 0; var closed = 0; val dressed = HashSet<Boolean>()
+        for (house in content.houses.drop(1)) {
+            town(); touch(house.id); tap(Keys.OK, 100)
+            var i = 0; while (game.place == Game.Place.TOWN && i++ < 300) { wait(200); clear() }
+            wait(4000); clear()
+            repeat(4) { n ->
+                val who = others().firstOrNull() ?: return@repeat; free(); full()
+                val before = game.relations[who.id] to game.scales[who.id].toList()
+                if (!touch(who)) return@repeat
+                menus++; dressed += who.sheets != null
+                if (menus <= 2) save("person$menus", session)
+                if (n == 1) { tap(Keys.BACK, 300); if (play.shown == "") closed++; return@repeat }
+                repeat(n) { tap(Keys.DOWN, 100) }; tap(Keys.OK, 300); if (play.shown == "menu") { if (menus <= 4) save("persons$menus", session); tap(Keys.OK, 300) }
+                i = 0; while (i++ < 60 && play.hero.task.action in 0..2) wait(50)
+                if (play.hero.target === who) talks++
+                i = 0; while (i++ < 200 && play.hero.task.action !in 0..2) { wait(100); if (talks == 1 && play.hero.step != 1 && i > 5) save("talk", session); messages() }
+                if (game.relations[who.id] to game.scales[who.id].toList() != before) answered++
+            }
+        }
+        check("menus $menus, closed $closed, talks $talks, felt $answered, dressed $dressed", menus > 6 && closed > 0 && talks > 3 && answered > 0 && dressed == setOf(true))
+        // somebody met in the town
+        town(); var i = 0; while (others().isEmpty() && i++ < 200) { full(); wait(1000); clear() }
+        val one = others().firstOrNull(); val met = one != null && touch(one)
+        save("townperson", session); tap(Keys.OK, 100); i = 0
+        while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); if (play.shown == "message") messages() }
+        wait(1500); save("street", session)
+        check("met ${one?.id} $met, ${game.place} ${game.map}, menu ${play.shown}", met && game.place == Game.Place.BUILDING && game.map == 84 && others().any { it.id == one!!.id } && play.shown == "menu")
+        clear(); val back = town().let { i = 0; while (game.place != Game.Place.TOWN && i++ < 100) wait(200); game.place }
+        check("back in the town: $back, still there ${others().any { it.id == one?.id }}", back == Game.Place.TOWN && others().any { it.id == one?.id })
+        // the telephone at home
+        touch(content.houses[0].id); tap(Keys.OK, 100); i = 0
+        while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); clear() }
+        var called = false; var listed = false; val phone = play.scene.objects.firstOrNull { 143 in it.of.actions }
+        for (line in 0..5) {
+            if (called || phone == null) break
+            free(); if (!touch(phone)) continue
+            repeat(line) { tap(Keys.DOWN, 100) }; tap(Keys.OK, 300)
+            if (play.shown == "menu") { listed = true; save("phone", session); tap(Keys.OK, 300) }
+            i = 0; while (i++ < 40 && play.hero.task.action != 143) wait(50)
+            called = play.hero.task.action == 143
+        }
+        i = 0; while (i++ < 200 && play.hero.task.action == 143) { wait(100); messages() }
+        check("telephone in house ${play.house}: list $listed, called $called", listed && called)
+        // too tired: sleeps where he or she is, the time goes on
+        free(); val at = game.minutes; game.changeNeed(Game.SLEEP, -(200 shl 16)); var slept = false; i = 0
+        while (i++ < 300 && !slept) { wait(100); messages(); slept = play.hero.task.action in intArrayOf(6, 128, 129) }
+        save("faint", session); i = 0; while (i++ < 600 && play.hero.task.action !in 0..2) { wait(100); messages() }
+        check("fainted $slept, ${game.minutes - at} minutes later, energy ${game.needs[Game.SLEEP] shr 16}", slept && game.minutes - at >= 120)
+    }
+    return good
+}
+
 /** args: files of the original, directory for pictures, how many random lives, steps in each. */
 fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
@@ -122,7 +186,8 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    if (!visits(content())) exitProcess(1)
+    val checks = listOf({ visits(content()) }, { people(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
     val seen = ConcurrentHashMap<String, AtomicInteger>()

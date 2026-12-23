@@ -42,6 +42,21 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         fun busy(who: Walker) {}
         /** The time of being busy or hidden has run out, and the next step has begun. */
         fun wasBusy(who: Walker) {}
+        /** The time goes by, whatever the person does. */
+        fun passes(who: Walker, ms: Int) {}
+        /** Has a car, null if it is not known here. */
+        fun drives(who: Walker): Boolean? = null
+        /** Begins a step. */
+        fun starts(who: Walker, step: Int) {}
+        /** The person is told to stop. */
+        fun stops(who: Walker) {}
+        /** Waits for the other one, or listens. */
+        fun waits(who: Walker) = who.next()
+        fun listens(who: Walker) = who.next()
+        /** Begins to be busy; returns another pose if somebody else is in the picture. */
+        fun together(who: Walker): Int? = null
+        /** Shows a minigame to the other one. */
+        fun teaches(who: Walker) {}
         /** The clock of the game, in minutes. */
         val now: Int get() = 0
     }
@@ -64,9 +79,31 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     /** Milliseconds in this activity. */
     var since = 0; private set
     private var facing: Int? = null
+    /** Goes by car in the town. */
     var drives = false
+        get() = life?.drives(this) ?: field
     /** What to do when the present task lets go: action, target and numbers. */
     var later: Task? = null
+
+    // others, see [Company]
+
+    /** Who is spoken to, for how long, and the rest after a talk: -1 is over. */
+    var partner = -1; var talked = 0; var rests = -1
+    /** What the person is going to do, in bits. */
+    var wants = 0
+    /** Milliseconds without a thought. */
+    var thought = 0
+    val sleeps get() = task.action in 128..129 && posture == ASLEEP
+    /** Shows another pose while somebody else does something. */
+    fun strike(pose: Int) { mark(LOOPED, false); setPose(pose) }
+    /** Lies in the bed already, as if nothing had been before. */
+    fun lieIn(bed: SceneObject) {
+        reserve(bed)
+        if (spot != -1) move(bed.spotX(spot), bed.spotY(spot))
+        face(bed); turn(direction + 2 and 3)
+        posture = ASLEEP; goal = ASLEEP; seat = bed; bed.receive(this)
+    }
+    fun waitAnew() { since = 0 }
 
     // the task
 
@@ -137,10 +174,12 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
                     }
                 } else over.stop()
                 if (ends == NEVER) mark(LOOPED, false)
-                setPose(if (item == -1) task.pose else item)
+                if (item == -1) item = task.pose
+                life?.together(this)?.let { item = it }
+                setPose(item)
             }
-            WAITING, 5, 10 -> setPose(0)
-            TALKED_TO -> { target?.let { face(it) }; setPose(7) }
+            WAITING, COMING, TEACHING -> setPose(0)
+            TALKED_TO -> { target?.let { face(it) }; setPose(if ((target as? Walker)?.task?.action in 87..88) 0 else 7) }
             GONE -> remove()
         }
         if (activity == REST && posture == LYING && id == 0) facing = direction
@@ -229,7 +268,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         }
     }
     /** Somebody or something wants the person to stop: the task fails as soon as the body can. */
-    fun interrupt() { if (!marked(HURRIED)) { mark(HURRIED, true); fail(true) } }
+    fun interrupt() { if (!marked(HURRIED)) { mark(HURRIED, true); life?.stops(this); fail(true) } }
     private fun end(step: Int, cut: Boolean) {
         life?.end(this, step, task, cut)
         if (step == SAY || step == SAY_MORE || step == SAY_ONCE) { item = -1; ends = NEVER; left = -1; sign = -1; signFades = false }
@@ -241,6 +280,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     }
     private fun perform(step: Int) {
         this.step = step
+        life?.starts(this, step)
         val at = target
         when (step) {
             0 -> if (posture == 7 || posture == 6) { place--; run(STAND) } else activity(REST)
@@ -258,6 +298,9 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
                 if (sign == null) next() else beBusy(-1, if (task.action == 17) 5000 else if (step == SAY_ONCE) -1 else 2000, if (said) SIGNS[task.p and 15] else sign, said)
             }
             WAIT_FOR_SPOT -> activity(WAITING)
+            8 -> activity(COMING)
+            11 -> activity(TALKED_TO)
+            49 -> activity(TEACHING)
             in STAND..37 -> {
                 var s = step
                 if (s == 30) { if (at!!.of.kind == TABLE_CHAIR) s = 32 else { turn(direction + 2 and 3); s = 31 } }
@@ -370,6 +413,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
 
     override fun advance(ms: Int, real: Int) {
         if (since < 3000000) since += ms
+        life?.passes(this, ms)
         when (activity) {
             REST -> { animate(ms); life?.idle(this, ms) }
             MOVING -> {
@@ -393,7 +437,9 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
                 if (since > 4000) fail() else if (reserve(target)) run(WALK)
             }
             HIDDEN -> if (task.action == WORK) {} else if (ends == AT_MINUTE) { if (left <= life!!.now) next() } else if (left > 0) { left -= ms; if (left <= 0) { next(); life?.wasBusy(this) } }
-            10 -> if (since > 500) next()
+            TEACHING -> if (since > 500) next() else life?.teaches(this)
+            COMING -> { animate(ms); life?.waits(this) }
+            TALKED_TO -> { animate(ms); life?.listens(this) }
             else -> animate(ms)
         }
     }
@@ -441,6 +487,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         const val MAN = 0; const val WOMAN = 1; const val ON_FOOT = 2; const val IN_CAR = 3
         /** Activities. */
         const val REST = 1; const val MOVING = 2; const val WALKING = 3; const val BUSY = 4; const val WAITING = 6; const val TALKED_TO = 7; const val HIDDEN = 8; const val GONE = 9
+        const val COMING = 5; const val TEACHING = 10
         /** Postures; the others are those of a few special objects. LYING is also sitting at a table, where the person is in the chair. */
         const val STANDING = 0; const val SITTING = 1; const val LYING = 2; const val ASLEEP = 4
         /** Steps. */

@@ -29,6 +29,11 @@ interface News {
     /** The end: of hunger, or of shame. */
     fun died(text: CharSequence) {}
     fun married(person: Int) {}
+    /** The boss speaks of a better position. */
+    fun promotion(career: Int, position: Int, refused: Boolean) {}
+    fun leavingJob() {}
+    /** Somebody asks for something, or thanks for it, see [Game.doFavour]. */
+    fun favour(number: Int, person: Int, done: Boolean) {}
     fun lateForWork() {}
     fun wishCame(wish: Int) {}
     fun wishLeft(wish: Int) {}
@@ -549,6 +554,8 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     private val friends get() = (1 until relations.size).filter { data.relations[relations[it]].flags and Relation.FRIEND != 0 }
 
     fun talkTo(person: Int) { partner = person; partnerTime = 0 }
+    /** With some positions comes a car, some people have one, and the player can buy one. */
+    fun hasCar(person: Int) = careers[person] != -1 && position(person).flags and COMPANY_CAR != 0 || person == 0 && bag[CAR] > 0 || data.people[person].flags and 1 != 0
     fun home(person: Int) = if (marked(person, AT_PLAYERS)) 0 else data.people[person].home
     /** The player may be in the house without its people. */
     fun welcome(house: Int) = place != Place.HOUSE || house == 0 || (1 until relations.size).any { home(it) == house && data.relations[relations[it]].flags and Relation.CLOSE != 0 }
@@ -564,7 +571,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     /** Returns true if the player understands only now that a person has the trait. */
     fun notice(person: Int, trait: Int): Boolean {
         val i = trait(person, trait)
-        if (i == -1 || known[person][i] >= 3 || ++known[person][i] != 3) return false
+        if (person == 0 || i == -1 || known[person][i] >= 3 || ++known[person][i] != 3) return false
         news.line(Texts.fill(texts[267], texts[data.people[person].name], texts[data.traits[trait].name]))
         wishDone(16)
         if (data.relations[relations[person]].flags and Relation.LIKES != 0) checkFriends(person)
@@ -593,9 +600,10 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         s[0] = Fixed.clamp(s[0] + (friendship shl 16), -30 * ONE, 30 * ONE)
         s[1] = Fixed.clamp(s[1] + (love shl 16), -5 * ONE, 30 * ONE)
     }
-    private fun turnRelation(person: Int) {
-        val turn = data.relations[relations[person]].turns.firstOrNull { val v = scales[person][it.scale]; val limit = it.limit shl 16; if (limit < 0) v <= limit else v >= limit } ?: return
+    private fun turnRelation(person: Int): Boolean {
+        val turn = data.relations[relations[person]].turns.firstOrNull { val v = scales[person][it.scale]; val limit = it.limit shl 16; if (limit < 0) v <= limit else v >= limit } ?: return false
         setRelation(person, if (turn.to == 1 && scales[person][0] < 0) 2 else turn.to)
+        return true
     }
     /** The strongest mood of the talk; 3 is the usual one. */
     fun talkMood(person: Int): Int { var best = 3; var most = 0; for (i in talk[person].indices) if (talk[person][i] > most) { most = talk[person][i]; best = i }; return best }
@@ -622,7 +630,89 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         }
     }
 
+    /** What the player has said to others and done with them since they met here, the last ten things. */
+    private val said = Array(data.people.size) { IntArray(10) { -1 } }
+    var kisses = 0; var fights = 0
+    private fun unmark(person: Int, bits: Int) { marks[person] = marks[person] and bits.inv() }
+    /** Bits of [ObjectType.uses] for the needs that are low. */
+    val wantedThings: Int get() { var bits = 0; for ((i, n) in data.needs.withIndex()) if (needs[i] < n.low) bits = bits or n.bit; return bits }
+    /** The bit of actions that only this character can do; the sportsman has none. */
+    val characterFlag get() = if (character in 0..2) 0x1000000 shl character else 0
+    /** Likes the player, does not sleep or work. */
+    fun canCome(person: Int) = data.relations[relations[person]].flags and Relation.LIKES != 0 && workTime(person).let { it and NIGHT == 0 && it and FREE != 0 }
+    /** Visitors come two days after this, but the first may come at once. */
+    var visitsFrom = 0
+    fun firstVisits() { if (visitsFrom == 0) visitsFrom = minutes - 2 * DAY }
+
+    /** How a person takes an action of the player, or null if it is impossible now. */
+    fun outcome(person: Int, action: Int): Outcome? {
+        val mood = talkMood(person)
+        return data.actions[action].outcomes.lastOrNull { o ->
+            val c = o.conditions
+            (o.talkMood == -1 || o.talkMood == mood) && (o.trait == -1 || trait(person, o.trait) != -1) && (o.relations == 0 || o.relations and (1 shl relations[person] + 1) != 0) &&
+                (c and 7 == 0 || repeated(person, action, c)) &&
+                (3 downTo 0).firstOrNull { c and (0x10 shl it) != 0 }.let { it == null || skills[SKILLS_OF_BITS[it]] >= if (c and 0x100 != 0) 3 * ONE else ONE } &&
+                (c and 0x600 == 0 || hasCause(if (c and 0x400 != 0) 4 else 1)) &&
+                !(action == PROMOTION && c and Outcome.DEED != 0 && c and Outcome.REFUSED == 0 && (careers[0] == -1 || atTop || !fits(careers[0], positions[0] + 1)))
+        }
+    }
+    private val atTop get() = careers[0] == -1 || positions[0] >= data.careers[careers[0]].positions.size - 1
+    private fun repeated(person: Int, action: Int, conditions: Int): Boolean {
+        val (times, last) = if (conditions and 1 != 0) 2 to 4 else if (conditions and 4 != 0) 6 to 10 else 3 to 6
+        return (0 until last).count { said[person][it] == action } >= times
+    }
+
+    /** [from] has done [action] to [to], one of them can be the player. [asleep]: the other one has not noticed. */
+    fun answer(from: Int, to: Int, action: Int, asleep: Boolean): Answer {
+        val f = data.actions[action].flags; val quiet = f and Action.UNNOTICED != 0
+        if (from != 0 && to != 0) return if (quiet) Answer(0, -1, -1) else answered(from, to, Answer(20, LISTEN_TO, -1))
+        if (to == 0) {
+            mark(from, INVITED); mark(0, INVITED)
+            meet(from)
+            return answered(from, to, if (quiet) Answer(0, -1, -1) else if (action == 19) Answer(35, 11, -1) else Answer(19, LISTEN_TO, -1))
+        }
+        val o = outcome(to, action) ?: return Answer(0, -1, -1)
+        val understood = o.trait != -1 && notice(to, o.trait)
+        said[to].let { it.copyInto(it, 1, 0, 9); it[0] = action }
+        if (f and Action.FAREWELL != 0) unmark(to, INVITED) else { mark(to, INVITED); mark(0, INVITED) }
+        var flags = 0; var by = 0
+        if (o.reply != -1 || !asleep) {
+            changeFeelings(to, o.friendship, o.love)
+            by = o.friendship + o.love
+            if (o.love > 0) flags = Answer.LOVE
+            turnTalk(to, o.newTalkMood, o.talkMoodBy, understood)
+        }
+        var turned = false
+        if (o.conditions and Outcome.DEED != 0) turned = agree(to, action, o.conditions and Outcome.REFUSED != 0)
+        else if (action == PROMOTION && !atTop) news.promotion(careers[0], positions[0] + 1, true)
+        if (turnRelation(to) || f and Action.NO_MEETING == 0 && meet(to)) turned = true
+        val sign = if (turned) data.relations[relations[to]].news else -1
+        flags = flags or if (sign != -1) 3 else (by + 3).coerceIn(0, 6)
+        flags = flags or if (flags < 3) Answer.OVER else 16
+        val a = answered(from, to, Answer(flags, o.reply, sign))
+        if (o.conditions and Outcome.FAVOURS != 0) askFavour(to, action, !turned)
+        return a
+    }
+    private fun answered(from: Int, to: Int, a: Answer): Answer {
+        val other = maxOf(from, to)
+        if (a.reply != -1 && (from == 0 || to == 0)) { changeNeed(COMPANY, 15 * ONE); talkTo(other) }
+        return a
+    }
+    /** Returns true if they are something else to each other now. */
+    private fun agree(person: Int, action: Int, refused: Boolean): Boolean {
+        val relation = when (action) { 90 -> 11; 91 -> MARRIED; 101 -> 13; 100 -> 14; else -> -1 }
+        when (action) {
+            102 -> { mark(person, AT_PLAYERS); news.message(texts[508], 524) }
+            103 -> { unmark(person, AT_PLAYERS); news.message(texts[509], 420) }
+            PROMOTION -> if (refused) news.message(texts[649], data.people[person].name) else if (!atTop) news.promotion(careers[0], positions[0] + 1, false)
+            105 -> news.leavingJob()
+        }
+        if (relation != -1) setRelation(person, relation)
+        return relation != -1
+    }
+
     // favours
+
 
     /** Who has asked for what, by the numbers of [GameData.favours]; when it was over. */
     val favourBy = IntArray(data.favours.size) { -1 }
@@ -632,6 +722,27 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         if (f.money != 0) pay(f.money)
         if (f.item != -1) carry(f.item, -1)
         favourBy[n] = -1; favourAt[n] = minutes
+    }
+
+    /** After a talk somebody who has asked for something sees that it is done, or asks for something. */
+    private fun askFavour(person: Int, action: Int, mayAsk: Boolean) {
+        for (n in data.people[person].favours) {
+            val f = data.favours[n]; val since = minutes - favourAt[n]
+            val again = favourBy[n] == person
+            if (again) { if (f.action == action) return news.favour(n, person, true); if (since < DAY) continue } else if (favourBy[n] != -1) continue
+            if (!mayAsk || action !in f.after || !again && (person in favourBy || favourAt[n] != -1 && since < DAY || random.range(0, 99) < 70)) continue
+            favourAt[n] = minutes; favourBy[n] = person
+            news.favour(n, person, false)
+            FAVOURS_WITH[n]?.let { (with, mark) -> unmark(with, mark) }
+            return
+        }
+    }
+    /** The person has asked for what is told by [action], and it is done. */
+    fun favourReady(person: Int, action: Int): Boolean {
+        val n = data.favours.indexOfFirst { it.action == action }
+        if (n == -1 || favourBy[n] != person) return false
+        val (with, mark) = FAVOURS_WITH[n] ?: return bag[data.favours[n].item] > 0
+        return marked(with, mark)
     }
 
     // what the player has been to
@@ -687,6 +798,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         needPush.fill(0)
         for (i in marks.indices) marks[i] = marks[i] and 1.inv()
         for (t in talk) t.fill(0)
+        for (s in said) s.fill(-1)
         pause()
     }
     /** After the character is chosen: its skill is at the first level and there is a tool for it. */
@@ -696,6 +808,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         visit(100)
     }
 
+    fun printTalks() = "$visitsFrom k$kisses,$fights ${Array(said.size - 1) { k -> ShortArray(10) { said[k + 1][it].toShort() } }.contentDeepHashCode()}"
     /** All that changes in a life, for comparing two of them. */
     fun print(): String {
         val b = StringBuilder()
@@ -721,9 +834,14 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         const val SOON = 1; const val LATE = 2; const val MISSED = 4; const val FREE = 8; const val NIGHT = 16
         const val SUNDAY = 64
         private const val SLEEPYHEAD = 10; private const val EARLY_BIRD = 11
-        private const val MARRIED = 12
+        const val MARRIED = 12
+        private const val PROMOTION = 104; private const val LISTEN_TO = 10
+        private val SKILLS_OF_BITS = intArrayOf(0, 2, 1, 3)
+        /** Favours that are done with another person: who it is, and the mark that this one gets then. */
+        private val FAVOURS_WITH = mapOf(7 to (4 to 16), 8 to (4 to 4), 10 to (6 to 16), 11 to (6 to 4), 15 to (11 to 16), 16 to (11 to 4), 18 to (12 to 8), 25 to (19 to 32), 26 to (20 to 64),
+            27 to (15 to 8), 28 to (20 to 4), 29 to (19 to 16), 30 to (15 to 4), 31 to (21 to 32), 33 to (14 to 32), 34 to (18 to 4), 35 to (18 to 16), 5 to (5 to 4))
         /** Positions with this flag bring things home: what and how often, by careers. */
-        private const val BRINGS = 32
+        private const val BRINGS = 32; private const val COMPANY_CAR = 16; private const val CAR = 59
         private val OFTEN = listOf(Change(5, 25), Change(19, 24), Change(12, 27), Change(26, 28))
         private val SELDOM = listOf(Change(6, 10), Change(20, 11), Change(13, 8), Change(27, 7))
         /** A mark of people. */

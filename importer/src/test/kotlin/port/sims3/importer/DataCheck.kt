@@ -33,6 +33,6 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
         { it.outcomes.map { o -> o.newTalkMood } }, { it.outcomes.map { o -> o.talkMoodBy } }, { it.outcomes.map { o -> o.reply } })
     each(d.events, { it.question }, { it.yesChance }, { it.noChance })
     for (i in 0..3) each(d.events, { it.endings[i].effect }, { it.endings[i].text })
-    each(d.favours, { it.request }, { it.thanks }, { it.action }, { it.item }, { it.money }, { it.moods })
+    each(d.favours, { it.request }, { it.thanks }, { it.action }, { it.item }, { it.money }, { it.after })
     all.mapIndexed { i, v -> expected.getOrElse(i) { "? ?" }.split(' ').take(2).joinToString(" ") + " " + one(v) }
 }

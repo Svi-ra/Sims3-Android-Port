@@ -20,14 +20,10 @@ class ObjectType(
 ) {
     fun has(flag: Int) = flags and flag != 0
     val spotCount get() = spots.size / 2
-    fun spotX(spot: Int, direction: Int): Int {
-        val x = spots[spot * 2]; val y = spots[spot * 2 + 1]
-        return when (direction) { 1 -> y; 2 -> 1 - x - maxOf(depth, 1); 3 -> 1 - maxOf(width, 1) - y; else -> x }
-    }
-    fun spotY(spot: Int, direction: Int): Int {
-        val x = spots[spot * 2]; val y = spots[spot * 2 + 1]
-        return when (direction) { 1 -> x; 2 -> 1 - y - maxOf(width, 1); 3 -> 1 - maxOf(depth, 1) - x; else -> y }
-    }
+    fun spotX(spot: Int, direction: Int) = turnedX(spots[spot * 2], spots[spot * 2 + 1], direction)
+    fun spotY(spot: Int, direction: Int) = turnedY(spots[spot * 2], spots[spot * 2 + 1], direction)
+    fun turnedX(x: Int, y: Int, direction: Int) = when (direction) { 1 -> y; 2 -> 1 - x - maxOf(depth, 1); 3 -> 1 - maxOf(width, 1) - y; else -> x }
+    fun turnedY(x: Int, y: Int, direction: Int) = when (direction) { 1 -> x; 2 -> 1 - y - maxOf(width, 1); 3 -> 1 - maxOf(depth, 1) - x; else -> y }
 
     companion object {
         /** People are not objects of a scene in this sense: they live their own life. */
@@ -48,6 +44,8 @@ class ObjectType(
         /** Sold only in the shop of one of the four districts, a bit for each. */
         const val ANY_SHOP = 0x78000000
         const val BEHIND = 0x800000
+        /** People go there only to be there. */
+        const val GO_TO = 4096
         const val NO_DEPTH = 8
         const val ALWAYS_DRAWN = 128
         /** Any number of people can use it at once, or one from every spot; others are for one person. */
@@ -98,6 +96,8 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     var playerBusy = false
         get() = hero?.let { it.activity != Walker.REST && it.activity != Walker.WALKING } ?: field
     var keeper: Keeper? = null
+    /** In a house: hidden things (types 2 inside and 3 in the street) that show where people stand when they appear. */
+    val entrances = ArrayList<Furniture>()
     internal fun keep(o: SceneObject) { keeper?.save(o) }
     /** Something has just broken or got dirty. */
     var troubled: (SceneObject) -> Unit = {}
@@ -125,10 +125,24 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         for (i in all.indices) all[(start + i) % all.size].let { if (it.of.kind == kind) return it }
         return null
     }
-    /** By chance too, one that people use for [use], in order and with nobody at it. */
-    fun useful(use: Int): SceneObject? {
+    fun anyOfType(type: Int): SceneObject? {
         val all = arranged(); val start = random.range(0, all.size - 1)
-        for (i in all.indices) all[(start + i) % all.size].let { if (it.of.uses and use != 0 && !it.marked(SceneObject.BROKEN or SceneObject.DIRTY) && it.unused) return it }
+        for (i in all.indices) all[(start + i) % all.size].let { if (it.type == type) return it }
+        return null
+    }
+    /** A place to go to without a reason. */
+    fun somewhere(): SceneObject? {
+        val all = arranged(); var i = random.range(0, all.size - 1)
+        repeat(all.size) {
+            if (all[i].has(ObjectType.GO_TO)) return all[i]
+            do i = (i * 1543 + 3571) % 257 while (i >= all.size)
+        }
+        return null
+    }
+    /** By chance too, one that people use for [use], in order and with nobody at it, or [shared]: with a free place. */
+    fun useful(use: Int, shared: Boolean = false): SceneObject? {
+        val all = arranged(); val start = random.range(0, all.size - 1)
+        for (i in all.indices) all[(start + i) % all.size].let { if (it.of.uses and use != 0 && !it.marked(SceneObject.BROKEN or SceneObject.DIRTY) && if (shared) it.hasRoom else it.unused) return it }
         return null
     }
     /**
@@ -149,7 +163,9 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
      * it has to go on from the last one, as in the original.
      */
     fun arranged(): Array<SceneObject> {
-        if (changed) { order = objects.toTypedArray(); changed = false }
+        // As in the original, the same array is filled again when the number of things has not changed. Whoever walks over it at
+        // that time, see [advance], may miss a thing for one step when something goes and something comes.
+        if (changed) { if (order.size == objects.size) objects.forEachIndexed { i, o -> order[i] = o } else order = objects.toTypedArray(); changed = false }
         return order
     }
     private fun sort() {
@@ -198,10 +214,11 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
         furniture.each { i, f ->
             val type = resolve(f.type)
             if (type != -1) scene.putInCell(type, f.x, f.y, f.direction, i)
+            if (type == 2 || type == 3) scene.entrances += f
             if (garden == null && types[f.type].kind == ObjectType.KIND_PLOT) garden = f
         }
         garden?.let { builder.garden(it.x, it.y) }
-        val door = scene.objects.first { it.of.kind == ObjectType.KIND_DOOR }
+        val door = scene.any(ObjectType.KIND_DOOR)!!
         for ((x, y) in builder.street(Grid.cell(door.x), Grid.cell(door.y))) scene.putInCell(55, x, y, 0)
         return scene
     }

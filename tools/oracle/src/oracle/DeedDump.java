@@ -39,7 +39,8 @@ class DeedDump {
         short[][] needed = (short[][]) GameState.get(GameState.field(s.y, "a", short[][].class), world); byte[][] steps = (byte[][]) GameState.get(GameState.field(s.j, "a", byte[][].class), player);
         Method move = GameState.method(s.a, "a", V, I, I), on = GameState.method(s.a, "g", V), spotsOf = GameState.method(s.y, "f", I, I), spotAt = GameState.method(s.a, "a", V, int[].class, I);
         int radio = 0; while (kinds[radio] != 17) radio++;
-        News.ask = ask; News.type = type; News.id = id; News.invited = GameState.method(s.j, "e", V, I, I);
+        News.ask = ask; News.type = type; News.id = id;
+        Field slots = GameState.field(s.p, "a", byte[].class), loading = GameState.field(s.p, "B", I);
         List<Integer> useful = new ArrayList<>(), special = new ArrayList<>();
         for (int t = 8; t < kinds.length; t++) if ((typeFlags[t] & 0x2000) != 0 && (typeFlags[t] & 0x4004) == 0 && from[t + 1] > from[t] && kinds[t] != 9 && kinds[t] != 11 && kinds[t] != 15) { useful.add(t); if (t >= 111) special.add(t); }
 
@@ -67,6 +68,7 @@ class DeedDump {
                     else GameState.method(s.y, "a", V, I, B).invoke(world, Arrays.asList((String[]) GameState.get(GameState.field(s.x, "c", String[].class), null)).indexOf("map_" + maps[-where - 1] + ".bin"), false);
                 } catch (InvocationTargetException e) { if (where >= 0) throw e; }
                 for (Object o : all.toArray()) if (rc.isInstance(o)) all.remove(o);
+                slots.set(null, new byte[] {-1, -1, -1, -1, -1, -1}); loading.set(null, -1);
                 for (Object o : all) { for (String bed : new String[] {"a", "b"}) GameState.field(s.a, bed, rc).set(o, null); taken.set(o, 0); }
                 changed.set(null, true); changedPeople.set(null, true); state.set(null, 4);
                 life.call("d", V); News.told.setLength(0);
@@ -149,6 +151,7 @@ class DeedDump {
                         else if (chance < 21) plan.add("skill " + r.nextInt(4) + " " + 65536 * r.nextInt(6));
                         else plan.add("time " + (20 + r.nextInt(130)) + " " + (1 + r.nextInt(r.nextInt(3) == 0 ? 60 : 12)));
                     }
+                    if (System.getenv("FINE") != null && plan.peek().startsWith("time") && !plan.peek().endsWith(" 1")) { String[] t = plan.remove().split(" "); k -= Integer.parseInt(t[2]) - 1; for (int c = Integer.parseInt(t[2]); c > 0; c--) plan.addFirst("time " + t[1] + " 1"); }
                     String event = plan.remove(); String[] w1 = event.split(" "); int[] n1 = new int[w1.length]; for (int c = 1; c < n1.length; c++) n1[c] = Integer.parseInt(w1[c]);
                     Object o = people.get(event.startsWith("next") || event.startsWith("begin") || event.startsWith("ask") || event.startsWith("stop") || event.startsWith("move") ? n1[1] : 0);
                     switch (w1[0]) {
@@ -177,6 +180,7 @@ class DeedDump {
                             }
                     }
                     know(all, known, rc, type);
+                    for (Object q : all) if (rc.isInstance(q) && !people.contains(q)) people.add(q);
                     StringBuilder b = new StringBuilder(event).append(" = [").append(News.told).append(']'); News.told.setLength(0);
                     for (Object q : people) {
                         b.append(' ');
@@ -198,7 +202,7 @@ class DeedDump {
                     w.println(b + " |" + life.print());
                 } catch (InvocationTargetException e) {
                     // what was put off is begun again and again if it is impossible: the original ends here, and so does this place
-                    if (!(e.getCause() instanceof StackOverflowError)) throw e;
+                    if (!(e.getCause() instanceof StackOverflowError || e.getCause() instanceof ArrayIndexOutOfBoundsException)) throw e; // or somebody comes to a place that the table of spots does not have
                     System.out.println("overflow at " + n + " " + k); overflow = !again; break;
                 }
             }
@@ -206,7 +210,7 @@ class DeedDump {
     }
     private static boolean has(byte[] steps, int step) { for (byte b : steps) if (b == step) return true; return false; }
     /** Things get numbers as they appear. */
-    private static void know(List<Object> all, List<Object> known, Class<?> person, Field type) throws Exception {
+    static void know(List<Object> all, List<Object> known, Class<?> person, Field type) throws Exception {
         for (Object o : all) if (!person.isInstance(o) && type.getInt(o) != 5 && type.getInt(o) != 6) { boolean old = false; for (Object k : known) old |= k == o; if (!old) known.add(o); }
     }
     static boolean spot(Random r, Method free, Object world, Method cell, int[] at, boolean inside) throws Exception {
