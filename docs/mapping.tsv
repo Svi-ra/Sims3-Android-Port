@@ -225,3 +225,18 @@ x	void_e(int n2)	advanceMemory	время картинки	точно	свере
 x	void_g()	memoryKeys	клавиши картинки	точно	сверено в core
 x	void_h()	drawMemory	рисование картинки	точно	сверено в core
 x	D()	shade	полосы затемнения под окном	точно	сверено в core
+p	I	fading	затемнение: 1 темнеет, 2 темно, 3 светлеет, 0 нет	точно	сверено в core
+p	K	darkness	время затемнения, мс, до 1000	точно	сверено в core
+p	J	inDark	что делает игрок в темноте, 183 работа	точно	сверено в core
+p	var_int_n	tripMinutes	сколько минут занимает поездка	точно	сверено в core
+p	var_boolean_d	thingMenu	открыто меню вещи или человека	точно	сверено в core
+p	var_boolean_q	gameMenu	открыто меню игры	точно	сверено в core
+p	var_boolean_e	pauseMenu	открыта пауза	точно	сверено в core
+p	var_boolean_f	guide	ссылки по городу	точно	сверено в core
+p	e(int n2, int n3)	Guide.sign	указатель с номером над местом	точно	сверено в core
+j	var_int_D	partner	с кем игрок говорит	точно	сверено в core
+j	var_int_E	partnerTime	сколько прошло после слов, до 6000 мс разговор ещё идёт	точно	сверено в core
+x	var_boolean_b	cursorHidden	курсора нет до конца работы	точно	сверено в core
+x	void_c()	Play.act	средняя клавиша: меню вещи или место, куда идти	точно	сверено в core
+x	s()	Marquee.clear	забыть бегущие строки	точно	сверено в core
+x	n(int n2)	Marquee.advance	бегущие строки едут	точно	сверено в core

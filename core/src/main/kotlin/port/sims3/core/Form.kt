@@ -36,7 +36,7 @@ interface FormContent {
     companion object { val NONE = object : FormContent {} }
 }
 
-class Forms(private val ui: Ui, private val forms: List<Form>) {
+class Forms(private val ui: Ui, val forms: List<Form>) {
     val page = Page()
     val list = ListView()
     var content: FormContent = FormContent.NONE

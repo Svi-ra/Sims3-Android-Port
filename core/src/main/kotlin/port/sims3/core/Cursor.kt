@@ -11,7 +11,7 @@ class Cursor(private val graphics: Graphics) {
     var goalY = 0; private set
     /** The object it stands on or glides to. */
     var target: SceneObject? = null; private set
-    var arrived = false; private set
+    var arrived = true; private set
     /** On its way to the target. */
     var gliding = false; private set
     /** Objects with one of these flags can be chosen. */
@@ -21,7 +21,7 @@ class Cursor(private val graphics: Graphics) {
     private var right = false; private var left = false; private var down = false; private var up = false
     private val player = AnimationPlayer(graphics)
 
-    fun place(x: Int, y: Int) { this.x = x; this.y = y; attach(null) }
+    fun place(x: Int, y: Int) { this.x = x; this.y = y; attach(null); rest = 0; player.play(OVER, true, true) }
     /** The camera has moved by itself and takes the cursor along. */
     fun shift(dx: Int, dy: Int) { x += dx; y += dy }
     fun choose(mask: Int) { this.mask = mask; if (target?.has(mask) != true) attach(null) }
@@ -33,6 +33,12 @@ class Cursor(private val graphics: Graphics) {
     }
     /** Goes to a point where no object is (any more). */
     fun glideTo(x: Int, y: Int) { target = null; goalX = x; goalY = y; gliding = true }
+    /** Is at the object at once. */
+    fun jump(o: SceneObject) { attach(o); x = goalX; y = goalY }
+    /** Is put somewhere else on its way to its object. */
+    fun shiftTo(x: Int, y: Int) { this.x = x; this.y = y; goalX = x; goalY = y; }
+    /** Forgets its target but stays on the way to where that was. */
+    fun loosen() { target = null }
     private fun aim(o: SceneObject) { goalX = o.pointX(); goalY = o.pointY() }
 
     /** With [sticky] the cursor rests a little on every object it comes to. */

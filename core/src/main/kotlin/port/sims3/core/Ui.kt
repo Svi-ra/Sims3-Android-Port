@@ -114,7 +114,7 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
 
     fun phrase(id: Int): CharSequence? = when {
         id <= -13 -> slots[-13 - id].let { if (it == EMPTY || it == NONE) null else if (it < 0) written[-it] else texts[it] }
-        id < 0 -> null
+        id < 0 -> if (-id < written.size) written[-id] else null
         else -> texts[id]
     }
     fun use(index: Int): Font { font = fonts[index]; return font }

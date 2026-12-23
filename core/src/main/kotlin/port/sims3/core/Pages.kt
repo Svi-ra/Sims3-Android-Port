@@ -3,7 +3,7 @@ package port.sims3.core
 // What the pages about the player and the main menu draw alike
 
 /** A bar of [part] (16.16) of the width: ends and a middle that is cut to the length. */
-private fun Ui.bar(out: Frame, x: Int, y: Int, w: Int, part: Int, left: Int, right: Int, middle: Int, frame: Int) {
+fun Ui.part(out: Frame, x: Int, y: Int, w: Int, part: Int, left: Int, right: Int, middle: Int, frame: Int) {
     val shown = Fixed.mul(w, part); val from = graphics.width(left, frame); val to = graphics.width(right, frame)
     out.columns(x, shown) { graphics.draw(out, left, frame, x, y); graphics.draw(out, right, frame, x + w - to, y) }
     out.columns(x + from, minOf(w - to - from, shown - from)) { graphics.draw(out, middle, frame, x + from, y) }
@@ -94,7 +94,6 @@ private const val NO_WISH = 324
 
 /** A window over the place: a wish has come and can be kept while there is room. */
 class WishCame(desk: Desk) : Screen(desk) {
-    override val overPlace get() = true
     private val room = -1 in game.keptWishes
     init { desk.forms.page.set(ui, desk.texts[if (room) 325 else 327], 192, false); desk.keys(128, 8) }
     override fun input(k: Keys, ms: Int) { if (desk.back(k)) closed = true else if (desk.yes(k)) { if (room) game.keepWish(); closed = true } }
@@ -103,7 +102,6 @@ class WishCame(desk: Desk) : Screen(desk) {
 }
 /** A window over the place: [many] of a thing have been gathered. */
 class Gathered(desk: Desk, private val items: List<Item>, private val item: Int, private val many: Int) : Screen(desk) {
-    override val overPlace get() = true
     init { desk.ask(if (game.bag[item].toInt() == items[item].limit) 372 else 361, 57); desk.keys(0, 8) }
     override fun input(k: Keys, ms: Int) { if (desk.yes(k)) closed = true }
     override fun draw(out: Frame, scene: () -> Unit) { scene(); desk.prepare(this); ui.slots[0] = 57; desk.window(out, 28); desk.bar(out) }
@@ -250,8 +248,8 @@ class Pages(desk: Desk, private val items: List<Item>, private val recipes: List
             if (top >= y + h) break
             ui.text(out, texts[data.needs[i].name], Ui.PLAIN, x + 3, top + (row shr 1), Align.MIDDLE)
             val v = game.needs[i]; val barX = x + name + 6; val barY = top + (row shr 1) - up
-            ui.bar(out, barX, barY, wide, Game.ONE, 752, 753, 751, 0)
-            ui.bar(out, barX, barY, wide, Fixed.div(v, Game.FULL), 752, 753, 751, if (v < 0x230000) 2 else 1)
+            ui.part(out, barX, barY, wide, Game.ONE, 752, 753, 751, 0)
+            ui.part(out, barX, barY, wide, Fixed.div(v, Game.FULL), 752, 753, 751, if (v < 0x230000) 2 else 1)
             top += row
             ui.fill(out, Desk.LINE, x, top, w, 1)
         }
@@ -265,20 +263,11 @@ class Pages(desk: Desk, private val items: List<Item>, private val recipes: List
             if (top >= y + h) break
             if (n == list.selected) desk.forms.highlight(out, x, top, w, relationRow, y + h, Forms.SELECTED, n == list.first)
             ui.text(out, texts[data.people[who[n]].name], Ui.PLAIN, x + 3, top + (relationRow shr 1), Align.MIDDLE)
-            relation(out, line + 1, x + w - wide - 3, top + 3, wide, game.relations[who[n]], Game.ONE, true)
+            desk.relation(out, line + 1, x + w - wide - 3, top + 3, wide, game.relations[who[n]], Game.ONE, true)
             top += relationRow
             ui.fill(out, Desk.LINE, x, top, w, 1)
         }
     }
-    /** The name of a relation over a bar: a whole one for what is, one of [part] for what it may become. */
-    private fun relation(out: Frame, slot: Int, x: Int, y: Int, w: Int, relation: Int, part: Int, now: Boolean) {
-        val r = data.relations[relation]
-        val look = if (r.flags and Relation.ENEMY != 0) 1 else if (r.flags and Relation.LIKES != 0) 3 else 2
-        ui.bar(out, x, y, w + 1, Game.ONE, 743, 744, 742, if (now) look else 0)
-        if (!now) ui.bar(out, x, y, w + 1, part, 743, 744, 742, look + 3)
-        ui.marquee.draw(ui, out, slot, texts[r.name], if (now) Ui.BOLD else Ui.PLAIN, x + 2, y + 8, w - 3, Align.CENTER or Align.MIDDLE)
-    }
-
     override fun own(out: Frame?, element: Int, value: Int, box: Box): Int = when (element) {
         32 -> desk.comingWish(out, box)
         33 -> ui.traitBox(out, box, 897, game.traits.toList(), data).also { if (out != null) face(out, box, it, null) }
@@ -311,11 +300,10 @@ class Pages(desk: Desk, private val items: List<Item>, private val recipes: List
         val tall = g.height(742)
         if (out != null) {
             val who = known[person]; val now = game.relations[who]
-            relation(out, 0, b.x, b.y + 2, b.w, now, Game.ONE, true)
+            desk.relation(out, 0, b.x, b.y + 2, b.w, now, Game.ONE, true)
             var y = b.y + 2 + tall
-            val near = data.relations[now].turns.map { it to (game.scales[who][it.scale] shr 16) }.filter { (t, v) -> t.limit > 0 && v > 0 || t.limit < 0 && v < 0 }
-            for ((i, n) in near.take(2).withIndex()) {
-                relation(out, 2 * i + 1, b.x, y + 2, b.w, n.first.to, Fixed.div(n.second shl 16, n.first.limit shl 16), false)
+            for ((i, n) in game.turnsNear(who).withIndex()) {
+                desk.relation(out, 2 * i + 1, b.x, y + 2, b.w, n.first, n.second, false)
                 y += 2 + tall
             }
         }
@@ -336,8 +324,7 @@ class Memory(desk: Desk, val kind: Int, private val person: Int = -1, private va
     var coming = true; private set
     /** The long text was left before its end. */
     var skipped = false; private set
-    override val overPlace get() = true
-    private var time = 0
+    private var time by desk::fallTime
     /** The top of the own career was reached; else an old work at home is looked at. */
     val own get() = kind == WORK && person == 0
     private val career = if (kind != WORK) game.careers[0] else if (person == 0) game.careers[0] else intArrayOf(0, 2, 1, 3)[person - 1]

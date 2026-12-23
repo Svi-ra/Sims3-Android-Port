@@ -36,6 +36,8 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
     /** What is going on with it, see the constants. */
     var marks = LOOPED
     fun marked(mask: Int) = marks and mask != 0
+    /** It was within the screen when the place was drawn last. */
+    var seen = false; internal set
     protected fun mark(mask: Int, on: Boolean) { marks = if (on) marks or mask else marks and mask.inv() }
 
     var state = 0; private set

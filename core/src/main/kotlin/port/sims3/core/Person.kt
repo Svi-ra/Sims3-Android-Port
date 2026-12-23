@@ -14,6 +14,8 @@ class Wardrobe(val palettes: List<IntArray>, val choices: List<IntArray>) {
         }
         return sheet.recolored(from, to)
     }
+    /** The small people and cars of the town, in one of four colours. */
+    fun paint(color: Int, sheet: Sheet) = sheet.recolored(palettes[0], palettes[1 + color])
     companion object {
         private const val UNUSED = 0xFF00FF
         const val SKIN = 0; const val HAIR = 1; const val HAIR_SHADE = 2; const val SHIRT = 3; const val SLEEVES = 4

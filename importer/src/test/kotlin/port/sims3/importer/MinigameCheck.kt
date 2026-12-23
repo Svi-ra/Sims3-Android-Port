@@ -61,7 +61,7 @@ internal fun compareMinigames(dir: File, g: Graphics, archive: Archive, texts: T
                     val result = play.result!!; val with = if (two) friend else null
                     deeds.played(number, with, result)
                     val stays = result != Minigame.Result.LEFT
-                    val b = StringBuilder("${start}closed [${told.lines.joinToString("") { "$it;" }}] ${game.gamesWon} ${game.gamesInRow} $stays,${if (stays) number else -1},${result == Minigame.Result.WON} ${if (deeds.playedHour) 60 else 0} ${random.state}")
+                    val b = StringBuilder("${start}closed [${told.lines.joinToString("") { "$it;" }}] ${game.gamesWon} ${game.gamesInRow} $stays,${if (stays) number else -1},${result == Minigame.Result.WON} ${deeds.leap} ${random.state}")
                     b.append(if (with == null) " 0 0 0 0" else " ${with.activity} ${with.item} ${with.left} ${with.sign}")
                     b.append(" |${print(game)}")
                     // the original shows the bare \\0 where the core puts the name of the friend

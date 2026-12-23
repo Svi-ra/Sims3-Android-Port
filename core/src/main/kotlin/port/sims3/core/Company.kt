@@ -173,7 +173,7 @@ class Company(private val deeds: Deeds, private val texts: Texts, private val ra
 
     // who comes and who leaves
 
-    private val room get() = scene.people.size < MOST_PEOPLE
+    private val room get() = scene.objects.count { it is Walker } < MOST_PEOPLE
     /** Somebody comes; [at] tells where. */
     private fun put(person: Int, x: Int, y: Int, direction: Int) = scene.putPerson(person, data.people[person].look, 1, x, y, direction).also { it.life = deeds; errands.dress(it) }
     /** Beside a thing, or nobody if there is no place. */
@@ -191,7 +191,7 @@ class Company(private val deeds: Deeds, private val texts: Texts, private val ra
     private var visitor = -1
     private var visitChance = 0
     /** The time until the people of the place are looked at. */
-    private var pause = 0
+    var pause = 0; private set
     private fun chooseVisitor(): Int {
         if (!room) return -1
         val likely = (1 until data.people.size).filter { game.home(it) != 0 }.flatMap { p -> List(WEIGHTS[game.relations[p]] ?: 0) { p } }

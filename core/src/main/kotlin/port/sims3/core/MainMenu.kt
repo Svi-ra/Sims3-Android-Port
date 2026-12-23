@@ -45,7 +45,7 @@ class MainMenu(
     var uncorrected = false
     enum class Leave { PLAY, QUIT, OTHER_GAMES }
 
-    private val g = ui.graphics
+    private val g = ui.graphics.also { it.common = it.sheets }
     private val texts = ui.texts
     private val figure = Figure(g, wardrobe)
     private val arrows = Arrows(g)

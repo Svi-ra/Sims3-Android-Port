@@ -3,7 +3,8 @@ package port.sims3.core
 /** A list with a chosen line. Lines are numbers of phrases, or ready texts when [labels] is given. */
 class Menu(val title: Int, val items: IntArray, val labels: List<CharSequence>? = null) {
     var selected = 0
-    private var first = 0
+    /** The first line on the screen. */
+    var first = 0
     /** Lines that show "on" or "off" after their text. */
     val switches = HashMap<Int, Boolean>()
     val size get() = labels?.size ?: items.size

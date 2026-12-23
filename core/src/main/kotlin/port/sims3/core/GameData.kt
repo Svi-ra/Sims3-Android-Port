@@ -37,7 +37,7 @@ class Turn(val to: Int, val scale: Int, val limit: Int)
 class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>) {
     companion object { const val LIKES = 1; const val ENEMY = 2; const val LOVER = 8; const val FRIEND = 16; const val CLOSE = 32 }
 }
-class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, /** lives with, -1 with nobody */ val partner: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
+class Person(val name: Int, /** of the small figure in the town, one of four */ val color: Int, val look: Look, val home: Int, val flags: Int, /** lives with, -1 with nobody */ val partner: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
 
 /** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */
 class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,

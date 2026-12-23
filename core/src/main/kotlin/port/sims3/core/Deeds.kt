@@ -24,6 +24,8 @@ interface Errands {
     fun skipTime() {}
     /** The camera shows what the player is busy with. */
     fun watch(at: SceneObject) {}
+    /** The player walks through the town, or has stopped. */
+    fun strolls(on: Boolean) {}
     fun gathered(item: Int, many: Int) {}
 }
 
@@ -96,10 +98,18 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     fun sleepUntil(minute: Int) { game.atWork = hero?.step == LEAVE; game.sleepUntil(minute) }
     /** One tick for things, people and the rules. */
     fun advance(ms: Int, windowOpen: Boolean = false, alive: Boolean = true) {
-        scene.advance(if (game.hurry) ms * 4 else ms, ms)
+        things(ms); live(ms, windowOpen); others(ms, alive)
+    }
+    /** What is in the place moves. */
+    fun things(ms: Int) = scene.advance(if (game.hurry) ms * 4 else ms, ms)
+    /** The time of the life goes by. */
+    fun live(ms: Int, windowOpen: Boolean = false) {
         game.atWork = hero?.step == LEAVE
-        game.advance(if (playedHour) 60000 else if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
-        playedHour = false
+        game.advance(if (leap != 0) leap * 1000 else if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
+        leap = 0
+    }
+    /** Others come, go and do something, and a minigame has its consequences. */
+    fun others(ms: Int, alive: Boolean = true) {
         if (alive) company.advance(ms)
         if (played != -1) { val of = MINIGAMES[played]; played = -1; game.wishDone(of.played); if (wonIt) game.wishDone(of.won) }
     }
@@ -249,8 +259,9 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
 
     /** The skill a minigame is about. */
     fun skillOf(minigame: Int) = MINIGAMES[minigame].skill
-    /** The hour of the last minigame is still to go by; then its wishes come true. */
-    var playedHour = false; private set
+    /** Minutes that go by at once, in the next step. */
+    var leap = 0
+    /** The last minigame: its wishes come true when its hour has gone by. */
     private var played = -1; private var wonIt = false
     /** While a minigame is on only the player, what the player is busy with, and puffs of steam live on. */
     fun advanceBehind(ms: Int, at: SceneObject?) {
@@ -287,7 +298,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             // the original forgets to put the name in
             news.message(Texts.fill(texts[if (won) 980 else 977], texts[data.people[friend.id].name]), if (won) 979 else 978)
         }
-        game.goOn(); playedHour = true
+        game.goOn(); leap = 60
         game.endMood(3); game.pushNeed(Game.SLEEP, -25 * ONE)
         if (game.place == Game.Place.BUILDING) PLAYED_AT[game.map]?.let(game::wishDone)
     }
@@ -361,6 +372,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         if (who.task.action == Walker.ACCIDENT && frame == 15 && chance() < 5) news.died(Texts.fill(texts[806], game.playerName))
     }
     /** The sleep of the player is helped by anybody who only lies down: so it is in the original. */
+    override fun walks(who: Walker, on: Boolean) { if (who.id == 0 && scene.town) errands.strolls(on) }
     override fun moves(who: Walker, posture: Int) { if (posture == 5) game.pushNeed(Game.SLEEP, 25 * ONE) }
 
     // doors of others

@@ -18,7 +18,7 @@ class Camera(private val viewWidth: Int, private val viewHeight: Int) {
             at = if (speed > 0 && next > to || speed < 0 && next < to) to else next
             before = speed
         }
-        fun jump(to: Int) { at = to }
+        fun jump(to: Int) { at = to; speed = 0; before = 0 }
     }
     private val horizontal = Axis(); private val vertical = Axis()
     val x get() = horizontal.at
@@ -27,6 +27,10 @@ class Camera(private val viewWidth: Int, private val viewHeight: Int) {
     var arrived = true; private set
 
     private fun inside(v: Int, view: Int, map: Int) = Fixed.clamp(v, view shr 1 shl 16, map - (view shr 1) - 1 shl 16)
+    /** Is at the point at once, a ride may go on. */
+    fun snap(map: TileMap, toX: Int, toY: Int) {
+        horizontal.at = inside(toX, viewWidth, map.width); vertical.at = inside(toY, viewHeight, map.height); arrived = true
+    }
     fun jump(map: TileMap, toX: Int, toY: Int) {
         horizontal.jump(inside(toX, viewWidth, map.width)); vertical.jump(inside(toY, viewHeight, map.height))
         arrived = true

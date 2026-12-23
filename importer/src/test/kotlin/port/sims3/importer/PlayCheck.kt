@@ -221,7 +221,8 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         save("mini${number}pause", s); p.wait(5000); val stands = play.minigame?.left == left
         p.tap(Keys.BACK, 200); val back = play.shown == name
         // the question whether to stop, and no
-        p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); val asked = play.shown == "message"; p.tap(Keys.RIGHT_SOFT, 300); val stays = play.shown == name && !play.over
+        p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); val asked = play.shown == "message"
+        p.tap(Keys.RIGHT_SOFT, 300); val menu = play.shown == "menu"; p.tap(Keys.BACK, 300); val stays = menu && play.shown == name && !play.over // after "no" the pause is still there
         check("$name in ${game.map}: help $help, field $seen, pause $paused, stands $stands, back $back, asked $asked, stays $stays, minutes ${game.minutes - minute}", help && seen && paused && stands && back && asked && stays && game.minutes == minute)
         p.tap(Keys.LEFT_SOFT, 200); val told = play.shown; save("mini${number}left", s); p.messages(); p.wait(300)
         check("$name left: $told, minutes ${game.minutes - minute}", told == "message" && play.minigame == null && game.minutes - minute in 60..63)
@@ -242,9 +243,10 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
                 val who = play.scene.people.firstOrNull { it !== play.hero && !it.gone } ?: break
                 game.relations[who.id] = maxOf(game.relations[who.id], 1)
                 if (!begin(n, who, 5)) continue
-                val scale = game.scales[who.id].toList(); p.messages(); val shown = play.shown; save("minifriend", p.session)
+                fun feels() = game.scales[who.id].toList() to game.talkMood(who.id) // to agree is worth one point and to lose costs one
+                val before = feels(); p.messages(); val shown = play.shown; save("minifriend", p.session)
                 toEnd(7); save("minifriendend", p.session); val told = play.shown; p.messages(); p.wait(500)
-                return@run check("$shown with ${who.id} in ${house.id}: then $told, felt ${game.scales[who.id].toList() != scale}", shown == names[n] && told == "message" && game.scales[who.id].toList() != scale)
+                return@run check("$shown with ${who.id} in ${house.id}: then $told, felt $before, ${feels()}", shown == names[n] && told == "message" && feels() != before)
             }
         }
         check("one with somebody was played", false)

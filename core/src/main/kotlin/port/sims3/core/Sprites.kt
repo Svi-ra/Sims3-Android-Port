@@ -45,6 +45,8 @@ class Animation(val durations: IntArray, private val starts: IntArray, val comma
 
 /** All sprites and animations of the game. */
 class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animations: Array<Animation>, val colors: IntArray) {
+    /** What everything is painted with that has no sheets of its own. During a game they have the colours of the player, so also the hands and faces on signs do. */
+    var common: Array<out Sheet?> = sheets
     /** The number may have the MIRRORED bit. */
     operator fun get(animation: Int) = animations[animation and Animation.MIRRORED.inv()]
 
@@ -92,13 +94,13 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
     fun points(animation: Int, frame: Int): Int { val a = this[animation]; return (a.start(frame) until a.end(frame) step Animation.STRIDE).count { a.commands[it].toInt() == Animation.POINT } }
 
     /** use replaces the sheets, e.g. by recoloured ones; an absent sheet is not drawn. */
-    fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = sheets) {
+    fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = common) {
         val a = this[animation]
         if (animation and Animation.MIRRORED != 0) return draw(out, animation and Animation.MIRRORED.inv(), frame, x, y, !mirrored, use)
         for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) drawCommand(out, a.commands, i, x, y, if (mirrored) -1 else 1, use)
     }
     /** [side] is -1 for a mirrored picture. */
-    internal fun drawCommand(out: Frame, c: ShortArray, i: Int, x: Int, y: Int, side: Int, use: Array<out Sheet?> = sheets) {
+    internal fun drawCommand(out: Frame, c: ShortArray, i: Int, x: Int, y: Int, side: Int, use: Array<out Sheet?> = common) {
         val code = c[i].toInt(); val mirrored = side < 0
         val ax = x + side * c[i + 1]; val ay = y + c[i + 2]
         val p = c[i + 3].toInt(); val q = c[i + 4].toInt()
@@ -175,5 +177,5 @@ class AnimationPlayer(private val graphics: Graphics) {
         }
         return true
     }
-    fun draw(out: Frame, x: Int, y: Int, use: Array<out Sheet?> = graphics.sheets) { if (animation >= 0) graphics.draw(out, animation, frame, x, y, use = use) }
+    fun draw(out: Frame, x: Int, y: Int, use: Array<out Sheet?> = graphics.common) { if (animation >= 0) graphics.draw(out, animation, frame, x, y, use = use) }
 }

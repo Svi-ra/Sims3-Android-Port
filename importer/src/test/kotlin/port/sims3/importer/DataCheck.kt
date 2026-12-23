@@ -25,7 +25,7 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
     all += d.relationScales
     each(d.relations, { it.name }, { it.flags }, { it.news }, { it.about }, { it.turns.map { t -> t.to } }, { it.turns.map { t -> t.scale } }, { it.turns.map { t -> t.limit } })
     all += d.people.size
-    each(d.people, { it.name }, { it.character }, { it.look.values }, { it.home }, { it.flags }, { it.partner }, { it.career }, { it.position }, { it.traits }, { it.favours })
+    each(d.people, { it.name }, { it.color }, { it.look.values }, { it.home }, { it.flags }, { it.partner }, { it.career }, { it.position }, { it.traits }, { it.favours })
     all += 0; all += "[]"; all += d.talkMoods
     all += d.actions.size
     each(d.actions, { it.name }, { it.label }, { it.flags }, { it.pose }, { it.steps }, { it.outcomes.map { o -> o.talkMood } }, { it.outcomes.map { o -> o.trait } },

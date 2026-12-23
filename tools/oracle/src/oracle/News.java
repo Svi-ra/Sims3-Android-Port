@@ -10,7 +10,7 @@ import sims3.GameState;
 /**
  * Makes copies of four classes of the original whose methods that only show something write down what they were asked to show. With them the
  * rules can run without a screen, and nothing that was told is missed. With "deeds" people do what they are told, but the windows, minigames
- * and trips that come of it are only written down. args: classes of the original, directory for the copies, [deeds or screens]
+ * and trips that come of it are only written down. args: classes of the original, directory for the copies, [deeds, screens, minigames or play]
  */
 public class News {
     private static final Map<String, List<String>> SHOW = Map.of(
@@ -28,6 +28,8 @@ public class News {
     private static final Map<String, List<String>> SHOW_SCREENS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("v(I)V"));
+    /** The whole step is real, only nothing is heard. */
+    private static final Map<String, List<String>> SHOW_PLAY = Map.of("h", List.of("a(II)Z"), "x", List.of("v(I)V"));
     /** Where a window leads to when it is set: it is not shown, and so the game must go on without it. */
     static java.lang.reflect.Field state;
     /** The player in a place, who takes part in what is told. */
@@ -36,10 +38,10 @@ public class News {
     static Method phrase;
 
     public static void main(String[] a) throws Exception {
-        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"), minigames = a.length > 2 && a[2].equals("minigames"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class"), Path.of(a[1], "y.class")}) Files.deleteIfExists(old);
+        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"), minigames = a.length > 2 && a[2].equals("minigames"), play = a.length > 2 && a[2].equals("play"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class"), Path.of(a[1], "y.class")}) Files.deleteIfExists(old);
         ClassFile cf = ClassFile.of(); Files.createDirectories(Path.of(a[1]));
         try (FileSystem jar = FileSystems.newFileSystem(Path.of(a[0]))) {
-            for (var c : (deeds ? SHOW_DEEDS : screens ? SHOW_SCREENS : minigames ? SHOW_MINIGAMES : SHOW).entrySet()) {
+            for (var c : (deeds ? SHOW_DEEDS : screens ? SHOW_SCREENS : minigames ? SHOW_MINIGAMES : play ? SHOW_PLAY : SHOW).entrySet()) {
                 int[] found = {0};
                 byte[] b = cf.transformClass(cf.parse(Files.readAllBytes(jar.getPath(c.getKey() + ".class"))), (all, e) -> {
                     if (e instanceof MethodModel m && c.getValue().contains(m.methodName().stringValue() + m.methodType().stringValue())) {

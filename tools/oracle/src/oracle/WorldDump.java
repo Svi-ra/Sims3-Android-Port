@@ -37,6 +37,7 @@ class WorldDump {
         if ("deeds".equals(System.getenv("CORE_PART"))) { DeedDump.write(s, out, all); return; }
         if ("talks".equals(System.getenv("CORE_PART"))) { TalkDump.write(s, out, all); return; }
         if (List.of("screens", "pages").contains(String.valueOf(System.getenv("CORE_PART")))) { ScreenDump.write(s, out, screen, all); return; }
+        if ("play".equals(System.getenv("CORE_PART"))) { PlayDump.write(s, out, screen, all); return; }
         if ("minigames".equals(System.getenv("CORE_PART"))) { MinigameDump.write(s, out, screen, all); return; }
         if ("people".equals(System.getenv("CORE_PART"))) { FurnishDump.write(s, out, screen, all); PeopleDump.write(s, out, screen, all); return; }
 

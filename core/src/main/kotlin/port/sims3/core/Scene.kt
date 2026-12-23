@@ -115,10 +115,19 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         changed = true
         return o
     }
-    val people: List<Walker> get() = objects.filterIsInstance<Walker>()
+    private var crowd = emptyArray<Walker>(); private var crowdChanged = true; private var came = false
+    /** All people in the order in which they were painted when somebody came or went last. */
+    val people: List<Walker> get() {
+        if (crowdChanged) {
+            crowdChanged = false; came = false
+            val now = arranged().filterIsInstance<Walker>()
+            if (crowd.size == now.size) now.forEachIndexed { i, w -> crowd[i] = w } else crowd = now.toTypedArray()
+        }
+        return crowd.asList()
+    }
     internal val paths = PathFinder(grid)
     /** [type] is 0 for the player and 1 for others. */
-    fun putPerson(id: Int, look: Look, type: Int, x: Int, y: Int, direction: Int) = Walker(id, look, type, x, y, direction, this).also { it.settle(); objects += it; changed = true }
+    fun putPerson(id: Int, look: Look, type: Int, x: Int, y: Int, direction: Int) = Walker(id, look, type, x, y, direction, this).also { it.settle(); objects += it; changed = true; crowdChanged = true; came = !town }
     /** One of the objects of a kind, by chance. */
     fun any(kind: Int): SceneObject? {
         val all = arranged(); val start = random.range(0, all.size - 1)
@@ -153,7 +162,7 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     fun somethingAt(x: Int, y: Int, kind: Int) = objects.any { it.of.kind == kind && Grid.cell(it.x) == Grid.cell(x) && Grid.cell(it.y) == Grid.cell(y) }
     fun putInCell(type: Int, x: Int, y: Int, direction: Int, number: Int = -1) = put(type, Grid.middle(x), Grid.middle(y), direction, number = number)
     /** Takes it away, its cells stay as they are. */
-    fun forget(o: SceneObject) { objects -= o; changed = true }
+    fun forget(o: SceneObject) { objects -= o; changed = true; if (o is Walker) crowdChanged = true }
     fun puff(x: Int, y: Int, animation: Int, height: Int) = put(5, x, y, 3)?.puff(animation, height)
     fun showAmount(x: Int, y: Int, money: Int) = put(6, x, y, 3)?.showAmount(money)
     fun advance(ms: Int, real: Int = ms) { for (o in arranged()) if (!o.gone) o.advance(ms, real) }
@@ -186,12 +195,14 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
         val left = (cameraX - (w shr 1 shl 16)) shr 16; val top = (cameraY - (h shr 1 shl 16)) shr 16
         for (layer in layers) layer.draw(out, left, top, x, y, w, h)
         out.clip(x, y, w, h)
+        if (came) people // who has come is looked for before anything is painted, to load the pictures; not in the town, where all look the same
         sort()
         val dx = x + (w shr 1) - (cameraX shr 16); val dy = y + (h shr 1) - (cameraY shr 16)
         for (o in order) {
             if (o.marked(SceneObject.LIFTED)) continue
             val ox = dx + o.screenX; val oy = dy + o.screenY
-            if (!o.has(ObjectType.ALWAYS_DRAWN) && (ox < x - 50 || ox > x + w + 50 || oy < y - 20 || oy > y + h + 60)) continue
+            if (!o.has(ObjectType.ALWAYS_DRAWN) && (ox < x - 50 || ox > x + w + 50 || oy < y - 20 || oy > y + h + 60)) { o.seen = false; continue }
+            o.seen = true
             o.draw(out, ox, oy)
         }
         out.noClip()

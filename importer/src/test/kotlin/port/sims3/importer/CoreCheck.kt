@@ -15,7 +15,7 @@ internal fun compare(dir: File, name: String, lines: (List<String>) -> List<Stri
     val same = bad.isEmpty() && actual.size == expected.size && expected.isNotEmpty()
     println("${if (same) "PASS" else "FAIL"} $name: ${expected.size} lines" + if (same) "" else ", ${bad.size} differ, got ${actual.size}")
     if (!same) println("  " + bad.groupingBy { expected[it].substringBefore(' ') }.eachCount())
-    for (i in bad.take(if (System.getenv("CORE_ONLY") == null) 4 else 12)) println("  line ${i + 1}\n    original ${expected[i]}\n    core     ${actual.getOrNull(i)}")
+    for (i in bad.take(if (System.getenv("CORE_ONLY") == null) 4 else 40)) println("  line ${i + 1}\n    original ${expected[i]}\n    core     ${actual.getOrNull(i)}")
     if (!same) { failed = true; File(dir, "$name.core.txt").writeText(actual.joinToString("\n")) }
 }
 
@@ -511,6 +511,7 @@ fun main(args: Array<String>) {
         }
     }
     for (name in listOf("screens", "pages")) compareScreens(name, dir, g, archive, texts, fonts, places, world, frame) { it.print() }
+    comparePlay(dir, readContent { File(args[0], it).readBytes() }, frame)
     compareMinigames(dir, g, archive, texts, fonts, places, world, frame, ::ToldOfDeeds) { it.print() }
     compare(dir, "people") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
@@ -655,7 +656,7 @@ fun main(args: Array<String>) {
             if (p[0] == "ride") { camera.follow(map, x, y, p[1].toInt(), fast); "ride ${p[1]} ${camera.x} ${camera.y} ${camera.arrived}" }
             else {
                 x = p[1].toInt(); y = p[2].toInt(); fast = p[3].toBoolean()
-                if (p[0] == "jump") camera.jump(map, x, y)
+                if (p[0] == "jump") camera.snap(map, x, y)
                 "${p[0]} $x $y $fast ${camera.x} ${camera.y}"
             }
         }

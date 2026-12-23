@@ -62,23 +62,23 @@ internal fun memories(content: Content, save: (String, Session) -> Unit): Boolea
                 promoted && story && stays && Memory.TROPHIES[career] in now && place !in now && Memory.TROPHIES[career] in at && place !in at && said == texts[if (career == 3) 1057 else 1058])
         }
 
-        // all wishes: the window, the summary and the money
-        free(); game.allReached = true; game.rewarded = false; wait(100); val told = play.shown; val money = game.money; messages()
+        // all wishes: the window, the summary and the money; news come only when the pause after the last ones is over
+        free(); game.goOn(); game.allReached = true; game.rewarded = false; wait(100); val told = play.shown; val money = game.money; messages()
         val summary = picture(Memory.SUMMARY); save("memorysummary", session); i = 0; while (play.picture == Memory.SUMMARY && i++ < 20) tap(Keys.OK, 200)
         check("reward: $told, $summary, $i pages, money ${game.money - money}", told == "message" && summary && i == 5 && game.money - money == 2000 && game.rewarded && !game.allReached)
 
         // a thing gathered
-        free(); play.gathered(5, 2); i = 0; while (play.shown != "Gathered" && i++ < 40) wait(50)
+        free(); game.goOn(); play.gathered(5, 2); i = 0; while (play.shown != "Gathered" && i++ < 40) wait(50)
         val gathered = play.shown; save("gathered", session); tap(Keys.OK, 200); check("$gathered", gathered == "Gathered" && play.shown == "")
 
         // the guide of the town
         free(); full(); tap(Keys.LEFT_SOFT, 200); choose(50 + if (52 in play.lines) 2 else 0, 3500); free()
         for (t in intArrayOf(111, 112, 113)) game.visit(t)
         tap(Keys.LEFT_SOFT, 200); choose(802); val opened = play.shown; val places = HashSet<Int>()
-        repeat(12) { play.guided?.let { places += it.type }; tap(Keys.RIGHT, 700) }; save("guide", session)
+        repeat(12) { play.guided?.let { places += it }; tap(Keys.RIGHT, 700) }; save("guide", session)
         val seen = play.shown; val target = play.guided; tap(Keys.LEFT_SOFT, 300); val asked = play.shown; tap(Keys.OK, 100)
         i = 0; while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); if (play.shown == "message") messages() }
-        check("guide: $opened, then $seen over $places, at ${target?.type} $asked, came to ${game.place} ${game.map}", opened == "guide" && seen == "guide" && places.containsAll(listOf(111, 112, 113)) && asked == "menu" && game.place != Game.Place.TOWN)
+        check("guide: $opened, then $seen over $places, at ${target} $asked, came to ${game.place} ${game.map}", opened == "guide" && seen == "guide" && places.containsAll(listOf(111, 112, 113)) && asked == "menu" && game.place != Game.Place.TOWN)
 
         // too much of a good thing
         free(); var nights = 0

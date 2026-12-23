@@ -36,7 +36,7 @@ class CursorDump {
             if (k % 80 == 0) {
                 Constructor<?> c = z.getDeclaredConstructor(); c.setAccessible(true); GameState.field(s.x, "a", z).set(null, c.newInstance());
                 x.set(null, r.nextInt(width) << 16); y.set(null, r.nextInt(height) << 16); attach.invoke(null, (Object) null);
-                arrived.set(null, false); rest.set(null, 0); over.set(null, 0); stop.invoke(null); GameState.field(s.x, "f", I).set(null, 0);
+                arrived.set(null, true); rest.set(null, 0); over.set(null, 0); stop.invoke(null); GameState.field(s.x, "f", I).set(null, 0);
                 w.println(place + " cursor new " + x.get(null) + " " + y.get(null));
                 int m = new int[] {1, 2, 4, 7, 16}[r.nextInt(5)];
                 mask.invoke(null, m);

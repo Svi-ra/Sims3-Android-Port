@@ -4,6 +4,12 @@ package port.sims3.core
 class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes) {
     val texts get() = ui.texts
     private val soft = SoftKeys()
+    /** While the curtain moves the keys are out of sight. */
+    var curtain = false
+    /** Signs behind the pictures of memories go on falling from where the last memory left them. */
+    var fallTime = 0
+    /** A new place shows the real money at once. */
+    fun arrive() { shownMoney = game.money }
     private var rightKey = 0; private var leftKey = 0
     /** The money on the screen runs after the real one. */
     var shownMoney = game.money; private set
@@ -15,21 +21,25 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
 
     fun begin() { ui.zones.clear(); soft.clearZones() }
     fun advance(ms: Int) {
-        soft.advance(ms, false)
-        val rest = game.money - shownMoney
-        if (rest != 0) {
-            val by = rest * ms shr 9
-            shownMoney += if (by == 0) Integer.signum(rest) else if (rest > 0 && by > rest || rest < 0 && by < rest) rest else by
-        }
+        soft.advance(ms, curtain)
+        shownMoney = nearer(shownMoney, game.money, ms, 9)
         ui.marquee.advance(ms)
     }
     fun bar(out: Frame) {
-        soft.draw(ui, out)
+        soft.draw(ui, out, curtain = curtain)
         ui.graphics.draw(out, MONEY, 0, 120, 320)
         val p = ui.graphics.point(MONEY, 0, 0)
         ui.text(out, texts.money(shownMoney), 2, 120 + p[0], 320 + p[1], Align.RIGHT)
     }
 
+    /** The name of a relation over a bar: a whole one for what is, one of [part] for what it may become. */
+    fun relation(out: Frame, slot: Int, x: Int, y: Int, w: Int, relation: Int, part: Int, now: Boolean) {
+        val r = game.data.relations[relation]
+        val look = if (r.flags and Relation.ENEMY != 0) 1 else if (r.flags and Relation.LIKES != 0) 3 else 2
+        ui.part(out, x, y, w + 1, Game.ONE, 743, 744, 742, if (now) look else 0)
+        if (!now) ui.part(out, x, y, w + 1, part, 743, 744, 742, look + 3)
+        ui.marquee.draw(ui, out, slot, texts[r.name], if (now) Ui.BOLD else Ui.PLAIN, x + 2, y + 8, w - 3, Align.CENTER or Align.MIDDLE)
+    }
     /** The text of the next window. */
     fun ask(text: CharSequence, title: Int) { ui.slots[0] = title; page(text) }
     fun ask(text: Int, title: Int) = ask(texts[text], title)
@@ -79,13 +89,17 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
     }
 }
 
+/** What is shown runs after what is: fast at first, the last bit one by one. */
+internal fun nearer(shown: Int, real: Int, ms: Int, slow: Int): Int {
+    val rest = real - shown; val by = rest * ms shr slow
+    return shown + if (by == 0) Integer.signum(rest) else if (rest > 0 && by > rest || rest < 0 && by < rest) rest else by
+}
+
 /** Something that takes the screen while the game stands. */
 abstract class Screen(protected val desk: Desk) : FormContent {
     protected val ui get() = desk.ui
     protected val game get() = desk.game
     protected val list get() = desk.forms.list
-    /** The place is seen behind as it is played, with the moods and the plans. */
-    open val overPlace get() = false
     /** The player goes back to the game. */
     var closed = false; protected set
 
@@ -95,8 +109,9 @@ abstract class Screen(protected val desk: Desk) : FormContent {
         desk.advance(ms)
         if (!closed) advance(ms)
     }
-    protected abstract fun input(k: Keys, ms: Int)
-    protected open fun advance(ms: Int) {}
+    /** The two halves of a step, for the game that has something to do between them. */
+    abstract fun input(k: Keys, ms: Int)
+    open fun advance(ms: Int) {}
     /** [scene] draws the place behind, when it is seen. */
     abstract fun draw(out: Frame, scene: () -> Unit)
     /** A line of the list was touched, counted from the first one on the screen. */
@@ -112,8 +127,12 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
     private val item get() = goods[list.selected]
     private val price get() = game.price(item, flag)
 
+    /** Something was chosen that needs an explanation. */
+    var rare = false; private set
+
     init { ui.marquee.clear(); list.set(goods.size, THING, 0); choose(0) }
 
+    private fun move() { if (items[item].has(RARE)) rare = true; choose(0) }
     private fun choose(n: Int) {
         val i = items[item]; val have = game.bag[item].toInt(); val price = price
         val most = if (price <= 0) 0 else minOf(i.limit - have, game.money / price, i.limit)
@@ -123,13 +142,13 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
     override fun input(k: Keys, ms: Int) {
         when {
             desk.back(k) -> closed = true
-            list.move(k, ms, 3) -> choose(0)
+            list.move(k, ms, 3) -> move()
             desk.yes(k) && count != 0 -> { if (count > 0) game.buy(item, count, price) else game.sell(item, -count); choose(0) }
             else -> { if (k.pressed(Keys.LEFT)) choose(count - 1); if (k.pressed(Keys.RIGHT)) choose(count + 1) }
         }
     }
     override fun advance(ms: Int) = ui.advanceOrnament(ms)
-    override fun touch(line: Int) { val to = list.first + line; if (to != list.selected) { list.selected = to; choose(0) } }
+    override fun touch(line: Int) { val to = list.first + line; if (to != list.selected) { list.selected = to; move() } }
 
     override fun draw(out: Frame, scene: () -> Unit) {
         val i = items[item]; val price = price; val t = desk.texts
@@ -147,7 +166,7 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
         val chosen = n == list.selected
         ThingRow(goods[n], game.bag[goods[n]] + if (chosen) count else 0, items[goods[n]].limit, chosen)
     }
-    private companion object { const val FORM = 25; const val NOT_FOR_SALE = 522; const val OF = 346 }
+    private companion object { const val FORM = 25; const val RARE = 0x800; const val NOT_FOR_SALE = 522; const val OF = 346 }
 }
 
 /** Furniture for the house of the player: chosen from a list, then put to one of the marks. In a district it is delivered home. */

@@ -557,6 +557,9 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     private val known = Array(data.people.size) { IntArray(data.people[it].traits.size) }
     private val friends get() = (1 until relations.size).filter { data.relations[relations[it]].flags and Relation.FRIEND != 0 }
 
+    /** What the relation to a person may become, and how much of the way there is done (16.16), at most two. */
+    fun turnsNear(person: Int) = data.relations[relations[person]].turns.map { it to (scales[person][it.scale] shr 16) }.filter { (t, v) -> t.limit > 0 && v > 0 || t.limit < 0 && v < 0 }
+        .take(2).map { (t, v) -> t.to to Fixed.div(v shl 16, t.limit shl 16) }
     fun talkTo(person: Int) { partner = person; partnerTime = 0 }
     /** With some positions comes a car, some people have one, and the player can buy one. */
     fun hasCar(person: Int) = careers[person] != -1 && position(person).flags and COMPANY_CAR != 0 || person == 0 && bag[CAR] > 0 || data.people[person].flags and 1 != 0

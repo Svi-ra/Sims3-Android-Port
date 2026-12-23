@@ -35,6 +35,8 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         fun mayGo(who: Walker, x: Int, y: Int) = true
         /** The person has opened the door from the street. */
         fun cameIn(who: Walker, door: SceneObject) {}
+        /** Begins to walk somewhere, or has stopped. */
+        fun walks(who: Walker, on: Boolean) {}
         /** Begins to change the posture to this one. */
         fun moves(who: Walker, posture: Int) {}
         /** While being busy: a new frame is shown. */
@@ -159,11 +161,13 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     private fun activity(to: Int) {
         if (to == REST && activity == BUSY && posture == LYING && id == 0) facing?.let { turn(it) }
         when (activity) {
-            WALKING -> { facing = null; if (to != WALKING && scene.town) useFigure(ON_FOOT) }
+            WALKING -> { facing = null; if (to != WALKING) { if (scene.town) useFigure(ON_FOOT); life?.walks(this, false) } }
             MOVING -> if (posture == STANDING) { seat?.dismiss(this); seat = null }
         }
         mark(LOOPED, true)
+        val walked = activity == WALKING
         activity = to; since = 0
+        if (to == WALKING && !walked) life?.walks(this, true)
         when (to) {
             REST -> setPose(when (posture) { ASLEEP -> 15; 5 -> 49; SITTING, LYING -> 19; 3 -> 23; 6 -> 38; 7 -> 31; else -> 0 })
             MOVING -> move()
