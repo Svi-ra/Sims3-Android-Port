@@ -206,6 +206,4 @@ p	var_boolean_n	listChanged	список вещей места изменилс�
 p	var_a_arr_a	thingsInOrder	вещи места в порядке рисования, перезаписываются на месте	точно	Scene.arranged, сверено в talks
 p	var_byte_arr_a	peopleHere	шесть мест для других людей	точно	сверено в talks
 a	var_boolean_a	isThing	предмет, а не человек	точно	конструкторы a и r
-x	ca	paintingState	живопись: показ, запомнить, цвет, клетка, ошибка	точно	Painting.state, сверено в minigames
-x	ch	paintingChoice	живопись: цвет или клетка под кистью	точно	Painting.choice, сверено в minigames
 x	var_int_J	partner	номер друга, с которым идёт мини-игра, или -1	точно	сверено в minigames
