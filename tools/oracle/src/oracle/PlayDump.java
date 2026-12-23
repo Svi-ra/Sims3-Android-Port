@@ -10,7 +10,7 @@ import sims3.GameState;
 
 /**
  * Whole steps of the original game in a place, with everything that belongs to them: the cursor, the camera, the menus, what the player is going to do, the darkness, the windows,
- * the panel and the trips. Nothing is left out but sounds. Needs the classes made by News with "play".
+ * the panel and the trips. What is heard and felt follows as "heard". Needs the classes made by News with "play".
  */
 class PlayDump {
     static final Class<?> I = int.class, V = void.class, B = boolean.class;
@@ -77,7 +77,7 @@ class PlayDump {
                 set(s.x, "aC", taught ? 0 : -1);
                 kind.set(null, (byte) (where == -6 ? 1 : where < 0 ? 2 : n % 2 == 0 ? 1 : 0));
                 StringBuilder looks = new StringBuilder(); for (byte q : ((byte[][]) life.v("h", byte[][].class))[0]) looks.append(looks.length() == 0 ? "" : ",").append(q);
-                w.println("life " + seed + " " + character + " " + taught + " " + looks);
+                News.told.setLength(0); w.println("life " + seed + " " + character + " " + taught + " " + looks);
                 int code = where >= 0 ? -1 : where == -6 ? 98 : 100; if (where >= 0) GameState.method(s.u, "e", V, I).invoke(null, where); else if (where != -6) GameState.method(s.u, "f", V, I).invoke(null, maps[-where - 1]); else set(s.u, "e", 79);
                 boolean dead = false; String before = ""; List<Object> known = new ArrayList<>();
                 for (int trip = 0; trip < 4 && !dead; trip++) {
@@ -95,7 +95,7 @@ class PlayDump {
                     while (i(s.p, "c") == 1 && guard++ < 400) { last.set(null, (Long) clock.invoke(null) - 1); set(s.x, "ew", 0); set(s.x, "ex", 0); try { step.invoke(null); } catch (InvocationTargetException e) { throw new IllegalStateException("life " + n + " trip " + trip + " code " + code + " house " + i(s.u, "d") + " map " + i(s.u, "e") + " at " + i(s.p, "z"), e.getCause()); }
                     }
                     if (i(s.p, "c") == 1) throw new IllegalStateException("not loaded " + code);
-                    w.println("place " + code + " " + (kind.getByte(null) == 0 ? i(s.u, "d") : i(s.u, "e")) + " " + seed + " " + inside + " " + random.get(null) + " " + i(s.p, "n"));
+                    w.println("place " + code + " " + (kind.getByte(null) == 0 ? i(s.u, "d") : i(s.u, "e")) + " " + seed + " " + inside + " " + random.get(null) + " " + i(s.p, "n")); heard(w);
                     int now = 0, was = 0, hold = 0, key = 0; boolean touching = false; int length = 500 + r.nextInt(500), busy = 0; ArrayDeque<Integer> plan = new ArrayDeque<>();
                     for (int k = 0; k < length; k++) {
                         String sh = shown(); if (sh.equals("trip") || sh.equals("minigame")) break;
@@ -193,7 +193,7 @@ class PlayDump {
                             o.append(" things").append(all.size()).append(',').append(things).append(" hurry").append(hurry.get(player)).append(" v").append(kind.getByte(null) == 0 ? visitor.get(world) : -1).append(',').append(i(s.p, "am")).append(',').append(i(s.p, "an"));
                             String print = life.print(); o.append(" |").append(print.equals(before) ? "" : print); before = print;
                         } else if (sh.equals("trip")) o.append(' ').append(home() ? "96" : i(s.p, "e") == 1 ? "over" : "" + i(s.p, "f"));
-                        w.println(o);
+                        w.println(o); heard(w);
                         if (dead) break;
                     }
                     String sh = shown(); if (dead) break;
@@ -203,6 +203,7 @@ class PlayDump {
             }
         }
     }
+    private static void heard(PrintWriter w) { if (News.told.length() > 0) w.println("heard " + News.told); News.told.setLength(0); }
     private static int number(String name, int or) { String v = System.getenv(name); return v == null ? or : Integer.parseInt(v); }
     private static String name(Object o, List<Object> known, Class<?> person, Field id) throws Exception {
         if (o == null) return "-";

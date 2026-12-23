@@ -40,6 +40,7 @@ class Touch(val held: Int, val once: Int)
 class MainMenu(
     private val ui: Ui, private val forms: Forms, private val data: GameData, private val wardrobe: Wardrobe, private val random: Random,
     val slots: List<Slot>, val settings: Settings, private val version: String, private val otherGames: Boolean = false,
+    private val sounds: Sounds = Sounds(settings),
 ) {
     /** Repeats what is corrected here, for the comparison with the original. */
     var uncorrected = false
@@ -125,7 +126,7 @@ class MainMenu(
             QUIT -> leaving = Leave.QUIT
             LANGUAGE -> softKeys(0, 16384)
             SOUND -> { softKeys(512, 256); ask(848, 847) }
-            SPLASH -> { softKeys(0, 0); curtain.stop(); splash(0) }
+            SPLASH -> { sounds.music(true); softKeys(0, 0); curtain.stop(); splash(0) }
             MAIN -> { part = SPLASH_END; softKeys(0, 16) }
             GOALS -> { forms.list.set(data.wishes.size, 3 * ui.lineHeight + 6, -1); softKeys(4, 0) }
             EDITOR -> {
@@ -164,6 +165,7 @@ class MainMenu(
         }
         soft.advance(ms, curtain.moving)
         if (screen == LOADING) { if (!curtain.moving && loaded) go(afterLoading); return }
+        if (screen != LANGUAGE && screen != SOUND) sounds.music(true)
         ui.marquee.advance(ms)
         when (screen) {
             SPLASH -> { partTime += ms; if (partTime >= partLength) if (part == 13) partTime %= 750 else splash(part + 1) }
@@ -192,7 +194,7 @@ class MainMenu(
                 val topic = HELP.indexOf(item)
                 when {
                     topic >= 0 -> { ui.slots[0] = item; page(HELP_TEXTS[topic], 216 * 17 / 20 - ui.scrollBarWidth); forms.page.top = 0; show(HELP_TEXT) }
-                    item in settings.switches -> settings.switches[item] = !settings.switches.getValue(item)
+                    item in settings.switches -> switch(item)
                     item == 3 -> show(TONGUE)
                     item == 777 -> show(RESET)
                 }
@@ -202,6 +204,13 @@ class MainMenu(
             move(menu, k)
         }
         if (cancel(k)) show(parent)
+    }
+    private fun switch(item: Int) {
+        val on = !settings.switches.getValue(item)
+        if (!on && item == Settings.SOUND) sounds.music(false)
+        settings.switches[item] = on
+        if (on && item == Settings.SOUND) sounds.music(true)
+        if (item == Settings.VIBRATION) sounds.shake(600)
     }
     private fun move(menu: Menu, k: Keys) { val was = menu.selected; if (menu.moveDown(k)) { chosenBefore = was; ui.marquee.restart() } }
     private fun language(k: Keys) {

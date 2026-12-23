@@ -233,7 +233,8 @@ class ScreenDump {
                         if (exact) { long t = System.currentTimeMillis(); while (System.currentTimeMillis() == t) Thread.onSpinWait(); } // the step reads the clock in the same millisecond
                         last.set(null, (Long) clock.invoke(null) - passed); set(s.x, "bo", passed); // lists have the time of the whole program
                         long chances = random.getLong(null); int wishesBefore = Arrays.hashCode(life.b("u"));
-                        step.invoke(null);
+                        News.told.setLength(0); step.invoke(null);
+                        String tune = name.startsWith("memory") && News.told.indexOf("sound ") >= 0 ? " tune " + News.told.substring(News.told.indexOf("sound ") + 6, News.told.indexOf(";", News.told.indexOf("sound "))) : "";
                         if (i(s.p, "c") == 2 && seen == 0) random.set(null, chances); // the main menu begins the chances anew
                         if (exact && i(s.p, "u") != passed) late++;
                         lines++;
@@ -246,7 +247,7 @@ class ScreenDump {
                         String shown = print.equals(before) ? "" : print; before = print;
                         w.println("step " + i(s.p, "u") + " " + now + " " + was + " " + touch + " = " + (closed ? "closed" : c == 7 || c == 9 ? "page " + q : "open") + " " + (closed ? "" : (c == 17 || c == 7 && q == 2 ? i(s.x, "aQ") + " " + i(s.x, "aO") : "") + " " + (c == 17 ? i(s.p, "ax") : 0) + " " + i(s.p, "F") + " " + h + " " + (wishesBefore != Arrays.hashCode(life.b("u")) ? "kept" : Arrays.hashCode(px)))
                             + (c == 7 ? " " + i(s.x, "a") + " " + i(s.x, "b") + " " + (cursor.get(null) == null ? -1 : type.getInt(cursor.get(null))) : "")
-                            + " " + all.size() + " " + Arrays.hashCode((byte[]) GameState.get(GameState.field(s.y, "l", byte[].class), world)) + " " + Arrays.hashCode((short[]) GameState.get(GameState.field(s.y, "k", short[].class), world)) + " |" + shown);
+                            + " " + all.size() + " " + Arrays.hashCode((byte[]) GameState.get(GameState.field(s.y, "l", byte[].class), world)) + " " + Arrays.hashCode((short[]) GameState.get(GameState.field(s.y, "k", short[].class), world)) + " |" + shown + tune);
                         if (closed) break;
                     }
                     // what is being moved is put back

@@ -127,6 +127,13 @@ internal fun compareMenu(dir: File, g: Graphics, archive: Archive, texts: Texts,
     val ui = Ui(g, fonts, texts); val forms = Forms(ui, formList)
     val slots = List(3) { Slot() }; val settings = Settings()
     val order = listOf(Settings.SOUND, Settings.VIBRATION, 937, 142, 780)
+    val heard = StringBuilder()
+    val sounds = Sounds(settings, object : Speaker {
+        var on = false
+        override fun play(number: Int, forever: Boolean) { stop(); on = true; heard.append(" play $number $forever") }
+        override fun stop() { if (on) heard.append(" stop"); on = false }
+        override fun shake(ms: Int) { heard.append(" shake $ms") }
+    })
     lateinit var menu: MainMenu
     fun List<String>.state() = Slot().also { s ->
         val (look, traits) = take(2).map { it.trim('[', ']').split(',').map(String::toInt) }
@@ -143,9 +150,9 @@ internal fun compareMenu(dir: File, g: Graphics, archive: Archive, texts: Texts,
             settings.wishesGiven = p[from + 1].toLong(); settings.wishesDone = p[from + 2].toLong(); settings.language = p[from + 3].toInt()
             order.forEachIndexed { i, id -> settings.switches[id] = p[from + 4 + i].toBoolean() }
             ui.marquee.clear()
-            menu = MainMenu(ui, forms, data, wardrobe, Random(p[2].toLong()), slots, settings, "9.8.7")
+            menu = MainMenu(ui, forms, data, wardrobe, Random(p[2].toLong()), slots, settings, "9.8.7", sounds = sounds)
             menu.uncorrected = true
-            menu.open(p[1].toInt())
+            menu.open(p[1].toInt()); heard.clear()
             return@mapIndexed line
         }
         val touch = if (p[6] == "-") "-" else {
@@ -168,6 +175,6 @@ internal fun compareMenu(dir: File, g: Graphics, archive: Archive, texts: Texts,
         if (menu.leaving == MainMenu.Leave.PLAY) menu.person.let {
             out.append(" ${it.look.values.contentToString()} ${it.traits.contentToString()}".replace(", ", ",") + " ${it.character} ${it.career} ${it.money} ${it.mood}")
         }
-        "$out ${if (left != "") 0 else frame.pixels.contentHashCode()}"
+        "$out ${if (left != "") 0 else frame.pixels.contentHashCode()} heard$heard".also { heard.clear() }
     }
 }

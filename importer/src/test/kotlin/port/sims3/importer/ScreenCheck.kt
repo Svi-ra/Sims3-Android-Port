@@ -15,7 +15,7 @@ internal fun compareScreens(name: String, dir: File, g: Graphics, archive: Archi
         Catalogue.Page.SELL to 9, Catalogue.Page.MOVE to 10, Catalogue.Page.DELIVERED to 11, Catalogue.Page.NO_ROOM to 12, Catalogue.Page.FULL to 20)
     val flags = mapOf(79 to 0x8000000, 80 to 0x10000000, 81 to 0x20000000, 82 to 0x40000000)
     val wardrobe = readWardrobe(archive)
-    lateinit var game: Game; lateinit var scene: Scene; lateinit var list: FurnitureList; lateinit var desk: Desk; lateinit var screen: Screen; lateinit var cursor: Cursor
+    lateinit var game: Game; lateinit var scene: Scene; lateinit var list: FurnitureList; lateinit var desk: Desk; var tune = ""; lateinit var screen: Screen; lateinit var cursor: Cursor
     var steps = 0; val shots = System.getenv("SHOTS").orEmpty().split(',').mapNotNull { it.toIntOrNull() } // steps to be drawn into files
     var before = ""; var broken = false
     expected.map { line ->
@@ -70,7 +70,7 @@ internal fun compareScreens(name: String, dir: File, g: Graphics, archive: Archi
                             fun text(i: Int) = if (n(i) == -1) null else texts[n(i)]
                             val look = data.people[0].look
                             // the camera is there at once
-                            Memory(desk, n(2), n(3), text(4), text(5), look, Figure(g, wardrobe).also { it.dress(look) }, wardrobe, { true }).also {
+                            Memory(desk, n(2), n(3), text(4), text(5), look, Figure(g, wardrobe).also { it.dress(look) }, wardrobe, { tune = " tune $it" }, { true }).also {
                                 Memory::class.java.getDeclaredField("coming").run { isAccessible = true; setBoolean(it, false) }
                                 if (it.kind != Memory.WORK) desk.keys(0, 8)
                             }
@@ -102,7 +102,7 @@ internal fun compareScreens(name: String, dir: File, g: Graphics, archive: Archi
                     }
                     (screen as? Memory)?.let { if (it.closed && it.kind == Memory.NIGHT) game.playMinigame(); if (it.closed && it.own) list.finishWork(game.careers[0]) { was, _ -> game.forgetThing(0, was) } }
                     val now = print(game) + " ${game.spentOnFurniture} ${game.spentOnTools} ${game.sold.joinToString(" ")}"
-                    b.append(" ${scene.objects.size} ${scene.grid.cells.contentHashCode()} ${ShortArray(list.size) { (list[it]?.type ?: -1).toShort() }.contentHashCode()} |${if (now == before) "" else now}")
+                    b.append(" ${scene.objects.size} ${scene.grid.cells.contentHashCode()} ${ShortArray(list.size) { (list[it]?.type ?: -1).toShort() }.contentHashCode()} |${if (now == before) "" else now}$tune"); tune = ""
                     before = now
                     return@map b.toString().also { broken = it != line }
                 }

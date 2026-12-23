@@ -240,3 +240,11 @@ x	var_boolean_b	cursorHidden	курсора нет до конца работы	
 x	void_c()	Play.act	средняя клавиша: меню вещи или место, куда идти	точно	сверено в core
 x	s()	Marquee.clear	забыть бегущие строки	точно	сверено в core
 x	n(int n2)	Marquee.advance	бегущие строки едут	точно	сверено в core
+h	var_boolean_a	soundOn	выключатель звука	точно	сверка звука
+h	a(int n2, int n3)	playSound	звук по номеру; −1 повторять без конца	точно	сверка звука
+h	b()	stopSound	тишина	точно	сверка звука
+h	c()	applySoundSwitch	передаёт выключатель проигрывателю	точно	сверка звука
+o	var_int_a	playingSound	номер звука, который играет, −1 нет	точно	сверка звука
+u	var_int_a	musicNumber	музыка меню, −1 нет	точно	сверка звука
+x	v(int n2)	vibrate	дрожь телефона, мс	точно	сверка звука
+x	var_boolean_S	vibrationOn	выключатель вибрации	точно	сверка звука

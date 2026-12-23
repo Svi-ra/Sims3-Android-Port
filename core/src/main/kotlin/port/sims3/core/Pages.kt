@@ -319,7 +319,7 @@ class Pages(desk: Desk, private val items: List<Item>, private val recipes: List
  * [person] is who it is about, for [SKILL] the number of the skill, for [WORK] whose work, 0 the career of the player. [above] and [below] are texts.
  */
 class Memory(desk: Desk, val kind: Int, private val person: Int = -1, private val above: CharSequence? = null, private val below: CharSequence? = null,
-    private val look: Look, private val figure: Figure, wardrobe: Wardrobe, /** moves the camera, tells when it has come */ private val arrive: (Int) -> Boolean) : Screen(desk) {
+    private val look: Look, private val figure: Figure, wardrobe: Wardrobe, private val sound: (Int) -> Unit, /** moves the camera, tells when it has come */ private val arrive: (Int) -> Boolean) : Screen(desk) {
     private val g get() = ui.graphics; private val texts get() = desk.texts; private val data get() = game.data
     var coming = true; private set
     /** The long text was left before its end. */
@@ -349,6 +349,7 @@ class Memory(desk: Desk, val kind: Int, private val person: Int = -1, private va
     private var run = 0
     private val runsTo = ui.font.lineHeight.let { it * (storyLines.size - 1) + it / 2 shl 16 }
     private var told = false
+    private var heard = false
 
     init { desk.keys(if (kind == WORK) 64 else 0, 0); if (kind == SUMMARY) game.pay(2000) }
 
@@ -379,6 +380,7 @@ class Memory(desk: Desk, val kind: Int, private val person: Int = -1, private va
         signs?.forEach { it.advance(ms) }
         up.advance(ms); down.advance(ms)
         if (coming) { if (arrive(ms)) { coming = false; if (kind != WORK) desk.keys(0, 8) }; return }
+        if (!heard) { heard = true; sound(MUSIC[kind]) }
         if (kind == SUMMARY) {
             picture.advance(ms)
             val all = (lines ?: return).size - 1
@@ -487,6 +489,8 @@ class Memory(desk: Desk, val kind: Int, private val person: Int = -1, private va
     }
 
     companion object {
+        /** The tunes, by kinds. */
+        private val MUSIC = intArrayOf(Sounds.DEATH, Sounds.LOVE, Sounds.LOVE, Sounds.LOVE, Sounds.WISH, Sounds.CAREER, Sounds.CAREER, Sounds.WISH, Sounds.SUMMARY, Sounds.WORK)
         const val END = 0; const val WEDDING = 1; const val KISS = 2; const val NIGHT = 3; const val SKILL = 4; const val JOB = 5; const val PROMOTION = 6
         const val DREAM = 7; const val SUMMARY = 8; const val WORK = 9
         private const val OWN_HAND = "event_handshake"; private const val HAND_OF_BOSS = "event_handshake_employer"

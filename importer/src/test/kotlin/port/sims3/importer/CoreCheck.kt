@@ -27,6 +27,7 @@ internal open class Told : News {
     override fun line(text: CharSequence) = tell("line $text")
     override fun lesson(number: Int, title: Int, text: Int) = tell("lesson $number|$title|$text")
     override fun sound(number: Int) = tell("sound $number")
+    override fun shake(ms: Int) = tell("shake $ms")
     override fun moodCame(mood: Int) = tell("came $mood")
     override fun moodWent(mood: Int) = tell("went $mood")
     override fun fellAsleep() = tell("asleep")

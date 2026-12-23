@@ -2,13 +2,17 @@ package port.sims3.core
 
 /** All that is read from the files once and never changes. */
 class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wardrobe, val types: ObjectTypes, val styles: WallStyles, val items: List<Item>, val recipes: List<Recipe>,
-    val houses: List<HousePlan>, /** by names of the original */ val places: Map<String, Place>, val streetTiles: Sheet, val wallTiles: Sheet)
+    val houses: List<HousePlan>, /** by names of the original */ val places: Map<String, Place>, val streetTiles: Sheet, val wallTiles: Sheet,
+    /** files, see [Sounds.NAMES] */ val sounds: List<ByteArray> = emptyList())
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
  * [slot] is the person. A [life] goes on at home, as in the original, wherever it was left; without it a new one begins.
  */
-class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null) : News, Errands {
+class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null, private val sounds: Sounds = Sounds(settings)) : News, Errands {
+    override fun sound(number: Int) = sounds.play(number)
+    override fun shake(ms: Int) = sounds.shake(ms)
+
     private val ui = content.ui; private val g = ui.graphics; private val texts = ui.texts; private val data = content.data; private val types = content.types
     val game = Game(data, types, content.items, texts, random, this).apply {
         playerName = slot.name; character = slot.character; slot.traits.copyInto(traits); wishesSeen = settings.wishesGiven; wishesEver = settings.wishesDone
@@ -130,7 +134,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun welcome() {
         if (welcomed || game.place != Game.Place.BUILDING || company.pause <= if (game.hurry) 625 else 1250) return
         welcomed = true
-        WELCOME[game.map]?.let { lesson(it[0], it[1], it[2]) }
+        WELCOME[game.map]?.let { lesson(it[0], it[1], it[2]); sound(it[3]) }
         if (rareGoods) { rareGoods = false; lesson(30, 1031, 1030) }
     }
     /** The player saw something in a shop that has to be explained. */
@@ -143,7 +147,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (back != null) { show(built, back[0], back[1], 0); company.back(back[4], back[2], back[3]) }
         else { val (x, y) = spotOf(built, built.anyOfType(at)!!); show(built, x, y, 0) }
         hero.flags = hero.flags or ANYTHING // here the player can be chosen, for the guide
-        lesson(2, 926, 927)
+        lesson(2, 926, 927); sound(Sounds.TOWN)
     }
     private fun spotOf(scene: Scene, o: SceneObject) = o.standing(scene.grid) ?: (o.x to o.y)
 
@@ -318,7 +322,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
         return Choices(458, list, Menu.FRAMED)
     }
-    private fun pauseMenu() = Choices(625, listOf(Choice(779) { closeMenus() }, Choice(760) { messages.add(0, Message(texts[761], 760, question = true) { over = true }) }), Menu.FRAMED)
+    private fun pauseMenu(): Choices { sounds.silence(); return Choices(625, listOf(Choice(779) { closeMenus() }, Choice(760) { messages.add(0, Message(texts[761], 760, question = true) { over = true }) }), Menu.FRAMED) }
     private val stopped get() = menus.isNotEmpty() && menus.last().look == Menu.FRAMED
 
     // the way to the places that were visited, shown over the map of the town
@@ -368,7 +372,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val memories = ArrayList<() -> Memory>()
     private fun remember(kind: Int, person: Int = -1, above: CharSequence? = null, below: CharSequence? = null) {
         if (memories.isEmpty()) { game.pause(); cursor.stop() }
-        memories += { Memory(desk, kind, person, above, below, look, figure, content.wardrobe, { ms -> follow(ms); camera.arrived.also { if (it) cursor.attach(null) } }) }
+        shake(1300)
+        memories += { Memory(desk, kind, person, above, below, look, figure, content.wardrobe, ::sound, { ms -> follow(ms); camera.arrived.also { if (it) cursor.attach(null) } }) }
     }
     /** The cursor goes along with the camera to what is remembered, and then back to this. */
     private var pointed: SceneObject? = null
@@ -570,7 +575,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             finding != null -> { found = null; open(finding()) }
             game.dreamCameTrue && !game.wentOn -> { game.wentOn = true; remember(Memory.DREAM, -1, texts[data.characters[game.character].name], texts[643]) }
             game.allReached && !game.rewarded -> { game.allReached = false; game.rewarded = true; guide = null; messages += Message(texts[502], 251) { remember(Memory.SUMMARY) } }
-            wishCame -> { wishCame = false; if (game.wish == -1) return false; guide = null; aside = menus.toList(); menus.clear(); screen = WishCame(desk) }
+            wishCame -> { wishCame = false; if (game.wish == -1) return false; guide = null; aside = menus.toList(); menus.clear(); shake(600); screen = WishCame(desk) }
             else -> return false
         }
         cursor.stop()
@@ -930,7 +935,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         /** Things on the map of the town and where they lead. */
         private val ENTRANCES = mapOf(111 to 79, 113 to 80, 112 to 81, 114 to 82)
         private val CAREERS = intArrayOf(79, 81, 80, 82)
-        private val WELCOME = mapOf(79 to intArrayOf(17, 905, 906), 81 to intArrayOf(19, 907, 908), 80 to intArrayOf(18, 909, 910), 82 to intArrayOf(20, 911, 912))
+        private val WELCOME = mapOf(79 to intArrayOf(17, 905, 906, 3), 81 to intArrayOf(19, 907, 908, 5), 80 to intArrayOf(18, 909, 910, 4), 82 to intArrayOf(20, 911, 912, 6))
         private const val TEACHING = 937; private const val OWN_WILL = 142
         /** The pages in the menu. */
         private val ORDER = intArrayOf(803, 796, 804, 798, 805, 801, 800)

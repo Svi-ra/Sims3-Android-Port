@@ -27,12 +27,16 @@ class Game private constructor(private val app: Context) {
     private val events = ConcurrentLinkedQueue<(Session) -> Unit>()
     private val lock = Object()
     private var paused = true
+    private var audio: Audio? = null
 
     private fun run() {
         try {
             var stored = try { people.readFully().toString(Charsets.UTF_8) } catch (e: FileNotFoundException) { null }
             val started = SystemClock.elapsedRealtime()
-            val session = Session(readContent { name -> app.assets.open("game/$name").use { it.readBytes() } }, Random(System.currentTimeMillis()), "0.6", stored)
+            val content = readContent { name -> app.assets.open("game/$name").use { it.readBytes() } }
+            val sound = Audio(app, content.sounds, vibration)
+            synchronized(lock) { audio = sound; if (paused) sound.pause() }
+            val session = Session(content, Random(System.currentTimeMillis()), "0.6", stored, sound)
             Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - started} ms")
             var last = SystemClock.elapsedRealtime(); var sinceStored = 0L; var steps = 0; var work = 0L; var longest = 0L
             while (!session.quit) {
@@ -80,8 +84,8 @@ class Game private constructor(private val app: Context) {
         val px = x.coerceIn(0, W - 1); val py = y.coerceIn(0, H - 1)
         events += { when (action) { DOWN -> it.press(px, py); MOVE -> it.drag(py); else -> it.release(px, py) } }
     }
-    fun pause() = synchronized(lock) { paused = true }
-    fun resume() = synchronized(lock) { paused = false; lock.notifyAll() }
+    fun pause() = synchronized(lock) { paused = true; audio?.pause() }
+    fun resume() = synchronized(lock) { paused = false; audio?.resume(); lock.notifyAll() }
 
     /** Codes of the phone keys to the keys of the core. */
     private fun mask(code: Int) = when (code) {

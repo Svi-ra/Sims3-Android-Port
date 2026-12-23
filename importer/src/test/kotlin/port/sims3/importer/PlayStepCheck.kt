@@ -21,6 +21,12 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
     lateinit var play: Play; val random = Random(0); val known = ArrayList<SceneObject>(); var before = ""; var broken = false; var first = true; var steps = 0
     val shots = System.getenv("SHOTS").orEmpty().split(',').mapNotNull { it.toIntOrNull() }
     val good = HashMap<String, Int>(); var lives = 0; var whole = 0; val firsts = HashMap<String, MutableList<String>>(); var life = ""
+    val heard = StringBuilder(); var past = ""
+    val speaker = object : Speaker {
+        override fun play(number: Int, forever: Boolean) { heard.append("sound $number;") }
+        override fun stop() { heard.append("silence;") }
+        override fun shake(ms: Int) { heard.append("shake $ms;") }
+    }
     fun name(o: SceneObject?) = if (o == null) "-" else if (o is Walker) "p${o.id}" else known.indexOfFirst { it === o }.let { if (it == -1) "?" else "$it" }
     fun know() { for (o in play.scene.objects) if (o !is Walker && o.type != 5 && o.type != 6 && known.none { it === o }) known += o }
     val result = expected.map { line ->
@@ -30,14 +36,18 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
         if (p[0] == "life") { if (life != "" && !broken) whole++; life = line; lives++; broken = false }
         if (broken) return@map line
         fun failed(what: String, core: String): String { broken = true; firsts.getOrPut(what) { ArrayList() } += "$life step $steps"; return core }
+        if (p[0] == "heard") { past = "heard"; val core = "heard $heard"; heard.clear(); return@map if (core == line) line else failed("heard", core) }
+        // what comes of an event between two steps, as a wedding, belongs to the next one
+        val quiet = past == "step" || past == "place" || past == "heard"; past = p[0]
+        if (quiet && heard.isNotEmpty() && p[0] != "life") { val core = "heard $heard before $line"; heard.clear(); return@map failed("heard too much", core) }
         try {
             val game = if (p[0] == "life") null else play.game
             when (p[0]) {
                 "life" -> {
-                    first = true; random.restore(p[1].toLong())
+                    first = true; heard.clear(); random.restore(p[1].toLong())
                     val taught = p[3].toBoolean()
                     val slot = Slot().apply { name = "Zed"; character = n(2); look = Look(p[4].split(',').map { it.toInt() }.toIntArray()); used = true }
-                    play = Play(content.copy(Ui(content.ui.graphics, content.ui.fonts, content.ui.texts)), slot, Settings(), random)
+                    play = Play(content.copy(Ui(content.ui.graphics, content.ui.fonts, content.ui.texts)), slot, Settings(), random, sounds = Sounds(Settings(), speaker))
                     if (!taught) play.knowAll()
                 }
                 "place" -> {

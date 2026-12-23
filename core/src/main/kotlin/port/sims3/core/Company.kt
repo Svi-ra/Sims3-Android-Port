@@ -71,7 +71,7 @@ class Company(private val deeds: Deeds, private val texts: Texts, private val ra
     private fun accepts(who: Walker, o: Walker) = who.id != 0 || game.outcome(o.id, who.task.action)?.let { it.conditions and Outcome.REFUSED == 0 } ?: false
     fun frame(who: Walker, frame: Int) {
         val action = who.task.action
-        if (action == FIGHT && frame == 2 && who.id == 0) game.fights++
+        if (action == FIGHT && frame == 2 && (who.id == 0 || other(who)?.id == 0)) { news.shake(300); if (who.id == 0) game.fights++ }
         if (action == KISS_LONG && who.poseNumber == 36 && frame == (if (who.direction < 2) 2 else 3)) { errands.moment(2, who.target!!.let { (it as Walker).id }, 141); game.kisses++ }
     }
 

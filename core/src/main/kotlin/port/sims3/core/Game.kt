@@ -20,6 +20,8 @@ interface News {
     /** Explained once in a life. */
     fun lesson(number: Int, title: Int, text: Int) {}
     fun sound(number: Int) {}
+    /** The phone vibrates. */
+    fun shake(ms: Int) {}
     fun moodCame(mood: Int) {}
     fun moodWent(mood: Int) {}
     /** Falls asleep where he or she stands. */

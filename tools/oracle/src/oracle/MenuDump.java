@@ -6,10 +6,27 @@ import java.nio.file.Path;
 import java.util.*;
 import j2me.Phone;
 import javax.microedition.lcdui.Image;
+import javax.microedition.media.Player;
 import sims3.GameState;
 
 /** The whole main menu of the original under random keys and touches, for CoreCheck.kt. */
 class MenuDump {
+    /** The one player that is on, and what was heard and felt in this step. */
+    static Player on; static final StringBuilder heard = new StringBuilder();
+    /** Music is MIDI, 2 in the game; the only other sound of the menu is 0. */
+    static class Sound implements Player {
+        final String name; int state = UNREALIZED, loops = 1;
+        Sound(String name) { this.name = name; }
+        public void realize() { state = REALIZED; }
+        public void prefetch() { state = PREFETCHED; }
+        public void start() { state = STARTED; on = this; heard.append(" play ").append(name).append(loops < 0 ? " true" : " false"); }
+        public void stop() { state = PREFETCHED; if (on == this) { on = null; heard.append(" stop"); } }
+        public void deallocate() { state = REALIZED; }
+        public void close() { if (state == STARTED) stop(); state = CLOSED; }
+        public int getState() { return state; }
+        public void setLoopCount(int n) { loops = n; }
+        public long setMediaTime(long t) { return t; }
+    }
     static final Class<?> I = int.class, V = void.class, B = boolean.class;
     static GameState s;
     static Field f(String name, Class<?> type) { return GameState.field(s.x, name, type); }
@@ -17,7 +34,7 @@ class MenuDump {
 
     static void write(GameState state, Path res, Path out, Image screen) throws Exception {
         s = state;
-        Phone.host = new Main(res, out) { @Override public void log(String m) { } @Override public String appProperty(String n) { return "MIDlet-Version".equals(n) ? "9.8.7" : null; } };
+        Phone.host = new Main(res, out) { @Override public void log(String m) { } @Override public Player createPlayer(byte[] data, String type) { return new Sound(type.contains("mid") ? "2" : "0"); } @Override public void vibrate(int ms) { heard.append(" shake ").append(ms); } @Override public String appProperty(String n) { return "MIDlet-Version".equals(n) ? "9.8.7" : null; } };
         Constructor<?> app = Class.forName("g").getDeclaredConstructor(); app.setAccessible(true); app.newInstance();
         Class<?> b = Class.forName("b");
         int[] px = screen.pixels();
@@ -82,7 +99,7 @@ class MenuDump {
                     blank.invoke(null); choose.invoke(null, 0); random.set(null, seed); soft.invoke(null, 0, 0);
                     hint.invoke(null); f("u", I).set(null, 0); f("h", B).set(null, false); // time of the running texts
                     f("bg", I).set(null, 0);
-                    entry.set(null, to); step.invoke(null, 1, 0);
+                    heard.setLength(0); entry.set(null, to); step.invoke(null, 1, 0);
                     now.set(null, 0); before.set(null, 0); next.set(null, 0); drop.set(null, 0); held = 0;
                     t.append(" settings ").append(given.get(null)).append(' ').append(done.get(null)).append(' ').append(i(tongue));
                     for (Field q : switches) t.append(' ').append(q.get(null));
@@ -129,7 +146,8 @@ class MenuDump {
                 Object[] all = (Object[]) names.get(null); boolean[] have = (boolean[]) used.get(null);
                 for (int k = 0; k < 3; k++) { t.append(' '); for (int q = 0; q < (Integer) length.invoke(all[k]); q++) t.append(letters.invoke(all[k], q)); t.append(have[k] ? '+' : '-'); }
                 if (have[i(slot)] && enter && i(goal) == 0) t.append(' ').append(state(j, looks, traits, dream, career, money, mood));
-                w.println(t.append(' ').append(enter ? 0 : Arrays.hashCode(px)));
+                t.append(' ').append(enter ? 0 : Arrays.hashCode(px)).append(" heard").append(heard); heard.setLength(0);
+                w.println(t);
             }
         }
     }

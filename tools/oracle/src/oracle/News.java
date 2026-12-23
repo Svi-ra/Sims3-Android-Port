@@ -28,8 +28,8 @@ public class News {
     private static final Map<String, List<String>> SHOW_SCREENS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("v(I)V"));
-    /** The whole step is real, only nothing is heard. */
-    private static final Map<String, List<String>> SHOW_PLAY = Map.of("h", List.of("a(II)Z"), "x", List.of("v(I)V"));
+    /** The whole step is real, only what is heard and felt is written down. */
+    private static final Map<String, List<String>> SHOW_PLAY = Map.of("h", List.of("a(II)Z", "b()V"), "x", List.of("v(I)V"));
     /** Where a window leads to when it is set: it is not shown, and so the game must go on without it. */
     static java.lang.reflect.Field state;
     /** The player in a place, who takes part in what is told. */
@@ -85,6 +85,8 @@ public class News {
             case "r.p(I)V" -> a == -1 ? null : "went " + a;
             case "r.a(ILa;)V" -> "do " + a;
             case "h.a(II)Z" -> "sound " + a;
+            case "h.b()V" -> "silence";
+            case "x.v(I)V" -> "shake " + a;
             case "x.b(IIII)V" -> a == 9 ? "memory " + b : a == 1 ? "married " + b : a == 7 ? null : "moment " + a + "|" + b + "|" + c;
             case "p.f(II)V" -> "job " + a + "|" + b;
             case "p.g(II)V" -> "refused " + a + "|" + b;

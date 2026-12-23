@@ -4,10 +4,11 @@ package port.sims3.core
  * The whole program over the core: the menu, then a life, then the menu again. A frontend gives it keys, touches and time and shows [frame];
  * all of it on one thread.
  */
-class Session(private val content: Content, private val random: Random, private val version: String, stored: String? = null) {
+class Session(private val content: Content, private val random: Random, private val version: String, stored: String? = null, speaker: Speaker = object : Speaker {}) {
     val frame = Frame(240, 320)
     private val slots = List(3) { Slot() }
     val settings = Settings()
+    private val sounds = Sounds(settings, speaker)
     private var menu: MainMenu? = null
     var play: Play? = null; private set
     var quit = false; private set
@@ -25,7 +26,7 @@ class Session(private val content: Content, private val random: Random, private 
     private fun openMenu(at: Int) {
         content.ui.marquee.clear()
         play = null
-        menu = MainMenu(content.ui, content.forms, content.data, content.wardrobe, random, slots, settings, version).also { it.open(at) }
+        menu = MainMenu(content.ui, content.forms, content.data, content.wardrobe, random, slots, settings, version, sounds = sounds).also { it.open(at) }
     }
 
     fun key(mask: Int, down: Boolean) { if (down) { held = held or mask; once = once or mask } else { held = held and mask.inv(); used = used and mask.inv() } }
@@ -53,8 +54,8 @@ class Session(private val content: Content, private val random: Random, private 
             m.step(keys, time)
             if (m.keysUsed) used = held
             when (m.leaving) {
-                MainMenu.Leave.PLAY -> { menu = null; content.ui.marquee.clear(); used = held; slot = m.slot; play = Play(content, slots[slot], settings, random, slots[slot].life).also { it.step(Keys(0, 0), 0); it.draw(frame) } }
-                MainMenu.Leave.QUIT -> quit = true
+                MainMenu.Leave.PLAY -> { menu = null; sounds.music(false); content.ui.marquee.clear(); used = held; slot = m.slot; play = Play(content, slots[slot], settings, random, slots[slot].life, sounds).also { it.step(Keys(0, 0), 0); it.draw(frame) } }
+                MainMenu.Leave.QUIT -> { sounds.silence(); quit = true }
                 else -> m.draw(frame)
             }
         }

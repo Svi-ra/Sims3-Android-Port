@@ -27,6 +27,6 @@ t=[threading.Thread(target=work,args=(n,)) for n in range(N)]
 [x.start() for x in t]; [x.join() for x in t]
 bad=0
 for k in range(len(R)):
-    c='FAIL' in out[k]; bad+=not c
+    c=out[k].startswith(('PASS','FAIL')) and 'FAIL' in out[k]; bad+=not c # a copy that does not compile proves nothing
     if not c: print('NOT CAUGHT',R[k][1][:70].strip(),'->',out[k])
 print(len(R)-bad,'of',len(R),'caught')
