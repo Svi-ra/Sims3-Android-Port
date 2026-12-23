@@ -159,10 +159,102 @@ private fun people(content: Content, save: (String, Session) -> Unit): Boolean {
     return good
 }
 
+/** The four minigames as a player gets to them: the help, the pause, leaving, the end, and one with somebody. Every place has a life of its own. */
+private fun minigames(content: () -> Content, save: (String, Session) -> Unit): Boolean {
+    val good = AtomicInteger(1)
+    fun check(name: String, ok: Boolean) { println("${if (ok) "PASS" else "FAIL"} minigames: $name"); if (!ok) good.set(0) }
+    val names = listOf("Painting", "Dressing", "Strings", "Hoops")
+    /** One life with what the checks need. */
+    class Life(seed: Long, val all: Content = content()) {
+        val p = Player(all, seed).also { it.enter() }
+        val play = p.session.play!!; val game = play.game
+        fun full() { for (i in game.needs.indices) game.changeNeed(i, 100 shl 16) }
+        fun clear() { var i = 0; while (play.shown != "" && play.minigame == null && i++ < 90) p.tap(if (play.shown == "message") Keys.OK else Keys.BACK, 200) }
+        fun free() { var i = 0; while (i++ < 300 && (play.shown != "" || play.hero.task.action !in 0..2)) { full(); clear(); p.wait(200) } }
+        fun go(place: Int): Boolean {
+            full(); free(); if (game.place != Game.Place.TOWN) { p.tap(Keys.LEFT_SOFT, 200); if (game.canGoToWork()) p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 3500); clear() }
+            p.touch(place); p.tap(Keys.OK, 100)
+            var i = 0; while (game.place == Game.Place.TOWN && i++ < 300) { p.wait(200); clear() }
+            p.wait(1000); clear()
+            return game.place != Game.Place.TOWN
+        }
+        /** Chooses the minigame in the menu, again if something comes between. */
+        fun begin(number: Int, o: SceneObject, level: Int = 1, stopAt: String? = null): Boolean {
+            val names = all.data.actions.filter { it.steps.contains(51 + number) }.map { it.name }; val kinds = all.data.actions.filter { it.steps.contains(51 + number) }.map { it.label }
+            repeat(8) {
+                game.skills.fill(level shl 16) // beginners cannot play there; between the first and the last level tools are needed
+                free(); full(); if (!p.touch(o)) { if (System.getenv("PLAY_TELL") != null) println("  $number not touched: ${play.shown} ${play.onScreen(o)}"); return@repeat }
+                var line = play.lines.indexOfFirst { it in names }
+                if (line == -1 && o is Walker) {
+                    line = play.lines.indexOfFirst { it in kinds }; if (line == -1) return false
+                    repeat(line) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200); line = play.lines.indexOfFirst { it in names }
+                }
+                if (line == -1) { println("  no $number in ${play.lines.map { all.ui.texts[it] }}"); return false }
+                repeat(line) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200)
+                var i = 0; while (i++ < 300 && play.minigame == null && (i < 40 || play.hero.task.action !in intArrayOf(0, 1, 2, 5, 6))) { if (stopAt != null && play.said == stopAt) return false; if (play.shown != "") clear(); p.wait(50) }
+                if (play.minigame != null) return true
+                if (System.getenv("PLAY_TELL") != null) println("  $number line $line of ${play.lines}: action ${play.hero.task.action} step ${play.hero.step} activity ${play.hero.activity} shown ${play.shown} at ${game.minutes} after $i")
+            }
+            return false
+        }
+        fun toEnd(seed: Long, during: () -> Unit = {}) {
+            val r = java.util.Random(seed); var i = 0
+            while (play.minigame != null && i++ < 8000) { p.tap(intArrayOf(1, 1, 8, 16, 32, 64)[r.nextInt(6)], 50); if (i == 60) during() }
+        }
+    }
+    fun atThing(number: Int, place: Int, type: Int) = Life(21L + number).run {
+        val name = names[number]; val s = p.session; val skill = intArrayOf(0, 2, 1, 3)[number]
+        if (!go(place)) return@run check("$name: at the place", false)
+        val o = play.scene.objects.first { it.type == type }
+        // while others work there it is closed for players
+val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 464, 470)[number]]; val early = begin(number, o, stopAt = answer); val word = play.said
+        check("$name is closed at ${game.minutes}: open $open, begun $early, $word", !open && !early && word == answer); clear()
+        var i = 0; while (!game.isFree(skill) && i++ < 5000) { game.advance(5000); full() }
+        if (!begin(number, o)) return@run check("$name can be begun in ${game.map}", false)
+        val help = play.said == all.ui.texts[Minigame.LESSONS[number].second]; save("mini${number}help", s)
+        p.messages(); p.wait(1500); val seen = play.shown == name; save("mini${number}field", s)
+        p.tap(Keys.RIGHT_SOFT, 300); val paused = play.shown == "menu"; val minute = game.minutes; val left = play.minigame!!.left
+        save("mini${number}pause", s); p.wait(5000); val stands = play.minigame?.left == left
+        p.tap(Keys.BACK, 200); val back = play.shown == name
+        // the question whether to stop, and no
+        p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); val asked = play.shown == "message"; p.tap(Keys.RIGHT_SOFT, 300); val stays = play.shown == name && !play.over
+        check("$name in ${game.map}: help $help, field $seen, pause $paused, stands $stands, back $back, asked $asked, stays $stays, minutes ${game.minutes - minute}", help && seen && paused && stands && back && asked && stays && game.minutes == minute)
+        p.tap(Keys.LEFT_SOFT, 200); val told = play.shown; save("mini${number}left", s); p.messages(); p.wait(300)
+        check("$name left: $told, minutes ${game.minutes - minute}", told == "message" && play.minigame == null && game.minutes - minute in 60..63)
+        val again = begin(number, o); val noHelp = play.shown == name; val from = game.minutes; val had = game.skills[skill]; val won = game.gamesWon
+        toEnd(number.toLong()) { save("mini${number}play", s) }
+        val after = play.shown; save("mini${number}end", s); p.messages(); p.wait(300)
+        check("$name to the end: begun $again, no help $noHelp, then $after, minutes ${game.minutes - from}, won ${game.gamesWon - won}, skill $had to ${game.skills[skill]}",
+            again && noHelp && after == "message" && game.minutes - from in 60..75 && (game.skills[skill] > had) == (game.gamesWon > won))
+        // out of the game altogether
+        if (begin(number, o)) { p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); p.tap(Keys.OK, 300) }
+        check("$name to the main menu ${play.over}", play.over && s.play == null)
+    }
+    fun withSomebody() = Life(31).run {
+        for (house in all.houses.drop(1)) {
+            if (!go(house.id)) continue
+            p.wait(3000); clear()
+            for (n in 0..3) {
+                val who = play.scene.people.firstOrNull { it !== play.hero && !it.gone } ?: break
+                game.relations[who.id] = maxOf(game.relations[who.id], 1)
+                if (!begin(n, who, 5)) continue
+                val scale = game.scales[who.id].toList(); p.messages(); val shown = play.shown; save("minifriend", p.session)
+                toEnd(7); save("minifriendend", p.session); val told = play.shown; p.messages(); p.wait(500)
+                return@run check("$shown with ${who.id} in ${house.id}: then $told, felt ${game.scales[who.id].toList() != scale}", shown == names[n] && told == "message" && game.scales[who.id].toList() != scale)
+            }
+        }
+        check("one with somebody was played", false)
+    }
+    val each = listOf({ atThing(0, 111, 121) }, { atThing(1, 113, 144) }, { atThing(2, 112, 132) }, { atThing(3, 114, 157) }, { withSomebody() })
+    each.map { java.util.concurrent.CompletableFuture.runAsync(it) }.forEach { it.join() }
+    return good.get() == 1
+}
+
 /** args: files of the original, directory for pictures, how many random lives, steps in each. */
 fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
     fun content() = readContent { File(args[0], it).readBytes() }
+    if (System.getenv("PLAY_ONLY") == "minigames") exitProcess(if (minigames(::content) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     Player(content(), 5).run {
         fun save(name: String) = ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, session.frame.pixels, 0, 240) }, "png", File(out, "play_$name.png"))
         var n = 0
@@ -186,7 +278,7 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ visits(content()) }, { people(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)

@@ -7,6 +7,8 @@ class Keys(val now: Int, val before: Int) {
     fun released(mask: Int) = before and mask > 0 && now and mask == 0
 
     companion object { const val LEFT = 8; const val RIGHT = 16; const val UP = 32; const val DOWN = 64; const val OK = 1; const val BACK = 4
+        /** Not a key of the original. */
+        const val STAR = 8192
         /** The keys under the screen. */
         const val LEFT_SOFT = 2048; const val RIGHT_SOFT = 4096
     }

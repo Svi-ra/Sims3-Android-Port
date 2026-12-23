@@ -96,6 +96,7 @@ class Game private constructor(private val app: Context) {
         '3'.code -> 256
         '7'.code -> 512
         '9'.code -> 1024
+        '*'.code -> 8192
         else -> 0
     }
 

@@ -20,7 +20,7 @@ internal fun compare(dir: File, name: String, lines: (List<String>) -> List<Stri
 }
 
 /** Writes down what the game tells, the way News.java does it with the original. */
-private open class Told : News {
+internal open class Told : News {
     val lines = ArrayList<String>()
     protected fun tell(s: String) { lines += s.replace('\n', '~').replace(';', ',') }
     override fun message(text: CharSequence, title: Int, picture: Int) = tell("window $text|$title|$picture")
@@ -44,7 +44,7 @@ private open class Told : News {
 }
 
 /** Real actions: the news of the game act on the body of the player, and what the actions ask for is written down. */
-private class ToldOfDeeds : Told(), Errands {
+internal class ToldOfDeeds : Told(), Errands {
     var deeds: Deeds? = null
     override fun moodCame(mood: Int) { deeds?.moodCame(mood) }
     override fun moodWent(mood: Int) { deeds?.moodWent(mood) }
@@ -69,7 +69,7 @@ private class ToldOfDeeds : Told(), Errands {
 
 /** args: directory with the resources of the original, directory written by CoreDump. */
 /** People of the check only do what the body can; step 48 is to be busy for two seconds. */
-private object Quiet : Walker.Life {
+internal object Quiet : Walker.Life {
     override fun step(who: Walker, step: Int, task: Task) { check(step == 48); who.beBusy(4, 2000) }
     /** The original looks for a television and for music that are on; there are none, but chance has been used. */
     override fun idle(who: Walker, ms: Int) {
@@ -481,6 +481,7 @@ fun main(args: Array<String>) {
         }
     }
     compareScreens(dir, g, archive, texts, fonts, places, world, frame) { it.print() }
+    compareMinigames(dir, g, archive, texts, fonts, places, world, frame, ::ToldOfDeeds) { it.print() }
     compare(dir, "people") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))
         val data = readGameData(archive)

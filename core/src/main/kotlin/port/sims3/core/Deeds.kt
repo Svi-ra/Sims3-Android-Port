@@ -98,8 +98,10 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
     fun advance(ms: Int, windowOpen: Boolean = false, alive: Boolean = true) {
         scene.advance(if (game.hurry) ms * 4 else ms, ms)
         game.atWork = hero?.step == LEAVE
-        game.advance(if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
+        game.advance(if (playedHour) 60000 else if (game.hurry) ms * 16 else ms, ms, hero?.step == DRINK, windowOpen)
+        playedHour = false
         if (alive) company.advance(ms)
+        if (played != -1) { val of = MINIGAMES[played]; played = -1; game.wishDone(of.played); if (wonIt) game.wishDone(of.won) }
     }
 
     // the steps
@@ -243,6 +245,60 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         val g = MINIGAMES[number]
         val no = if (!game.hasTools(g.skill)) g.noTools else if (action == g.atWork && game.place == Game.Place.BUILDING && !game.isFree(g.skill)) g.closed else return errands.minigame(number, who.target)
         news.message(texts[no], g.title); who.next()
+    }
+
+    /** The skill a minigame is about. */
+    fun skillOf(minigame: Int) = MINIGAMES[minigame].skill
+    /** The hour of the last minigame is still to go by; then its wishes come true. */
+    var playedHour = false; private set
+    private var played = -1; private var wonIt = false
+    /** While a minigame is on only the player, what the player is busy with, and puffs of steam live on. */
+    fun advanceBehind(ms: Int, at: SceneObject?) {
+        timeStands = true
+        hero!!.advance(ms); at?.advance(ms); for (o in scene.arranged()) if (o.type == PUFF) o.advance(ms)
+        timeStands = false
+    }
+    /** During a minigame nobody comes nearer to the end of what he or she is busy with. */
+    override var timeStands = false; private set
+    /** What a minigame changes. [at] is the thing or the person the player was busy with. */
+    fun played(number: Int, at: SceneObject?, result: Minigame.Result) {
+        val who = hero!!; val of = MINIGAMES[number]; val friend = at as? Walker
+        val won = result == Minigame.Result.WON
+        // the original forgets that needs are counted in parts of 65536, so this is next to nothing
+        if (result != Minigame.Result.LEFT) {
+            if (!won) news.sound(12)
+            val need = if (random.range(0, 1) == 0) Game.FUN else Game.SLEEP
+            game.changeNeed(need, random.range(20, 40) * if (won) 1 else -1)
+        }
+        game.wearTools(of.skill)
+        if (won && friend == null) learnt(of)
+        who.next()
+        if (result == Minigame.Result.LEFT) { who.interrupt(); news.message(texts[517], 459) }
+        else if (!won && friend == null) news.message(texts[518], 459)
+        if (result != Minigame.Result.LEFT) { played = number; wonIt = won }
+        game.minigameOver(won)
+        if (friend != null && result != Minigame.Result.LEFT) {
+            var by = random.range(30, 70); val glad = GLAD[random.range(0, 2)]
+            val loves = game.trait(friend.id, of.trait) != -1; val feelings = if (loves) 2 else 1
+            if (loves) by *= 2
+            friend.beBusy(if (won) 12 else 28, 5000, if (won) { if (loves) 692 else 690 } else if (loves) 689 else 687, true)
+            game.changeFeelings(friend.id, if (won) feelings else -feelings, 0)
+            game.turnTalk(friend.id, if (won) glad else SORRY[random.range(0, 3)], by, false)
+            // the original forgets to put the name in
+            news.message(Texts.fill(texts[if (won) 980 else 977], texts[data.people[friend.id].name]), if (won) 979 else 978)
+        }
+        game.goOn(); playedHour = true
+        game.endMood(3); game.pushNeed(Game.SLEEP, -25 * ONE)
+        if (game.place == Game.Place.BUILDING) PLAYED_AT[game.map]?.let(game::wishDone)
+    }
+    private fun learnt(of: Kind) {
+        val before = game.level(of.skill)
+        if (before == 5) return
+        game.learn(of.skill)
+        val now = game.level(of.skill); val name = data.skills[of.skill].name
+        if (now == 5) { game.wishDone(of.master); errands.moment(4, of.skill, 857); return }
+        news.sound(10)
+        news.message(texts[if (now != before) 520 else 519], name, if (now == 2 && now != before) 6 else 0)
     }
 
     override fun end(who: Walker, step: Int, task: Task, cut: Boolean) {
@@ -403,7 +459,8 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         if (who.thought > 2500 && who.unused) { who.thought = 0; if (resting(who)) company.think(who) }
     }
 
-    private class Minigame(val skill: Int, val atWork: Int, val closed: Int, val noTools: Int, val title: Int)
+    /** [trait] is that of people who love it; wishes: to play it, to win it, to become a master. */
+    private class Kind(val skill: Int, val atWork: Int, val closed: Int, val noTools: Int, val title: Int, val trait: Int, val played: Int, val won: Int, val master: Int)
     companion object {
         private const val ONE = 65536
         private val NO_STEPS = IntArray(0)
@@ -422,7 +479,11 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         private const val GOING_IN = 16; private const val LET_INSIDE = 32
         private val CROPS = mapOf(42 to 36, 45 to 37, 43 to 54, 46 to 46, 44 to 35)
         private val WISHES_OF_THINGS = mapOf(120 to 9, 127 to 11, 134 to 4, 136 to 10, 151 to 31, 149 to 33)
-        private val MINIGAMES = listOf(Minigame(0, 159, 460, 461, 819), Minigame(2, 160, 462, 463, 826), Minigame(1, 161, 464, 465, 833), Minigame(3, 162, 470, 471, 840))
+        private val MINIGAMES = listOf(Kind(0, 159, 460, 461, 819, 17, 8, 24, 20), Kind(2, 160, 462, 463, 826, 19, 32, 40, 37),
+            Kind(1, 161, 464, 465, 833, 18, 7, 29, 26), Kind(3, 162, 470, 471, 840, 20, 45, 52, 49))
+        /** Wishes to play in the buildings of the town. */
+        private val PLAYED_AT = mapOf(79 to 0, 81 to 1, 80 to 30, 82 to 41)
+        private val GLAD = intArrayOf(4, 5, 6); private val SORRY = intArrayOf(0, 8, 1, 7)
         /** What is told when a minigame is played with somebody, by actions. */
         private val LESSONS = mapOf(167 to intArrayOf(21, 819, 920), 163 to intArrayOf(25, 819, 981), 168 to intArrayOf(22, 826, 919), 164 to intArrayOf(26, 826, 982),
             169 to intArrayOf(23, 833, 918), 165 to intArrayOf(27, 833, 983), 170 to intArrayOf(24, 840, 921), 166 to intArrayOf(28, 840, 984))

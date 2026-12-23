@@ -8,7 +8,7 @@ class Zones {
     operator fun set(zone: Int, x: Int, y: Int, w: Int, h: Int) { at[zone * 4] = x; at[zone * 4 + 1] = y; at[zone * 4 + 2] = w; at[zone * 4 + 3] = h }
     /** The first zone under the point or -1. */
     fun find(x: Int, y: Int): Int = (0 until COUNT).indexOfFirst { at[it * 4 + 2] != -1 && x > at[it * 4] && x < at[it * 4] + at[it * 4 + 2] && y > at[it * 4 + 1] && y < at[it * 4 + 1] + at[it * 4 + 3] }
-    companion object { const val COUNT = 47; const val PREVIOUS = 1; const val NEXT = 2; const val ROWS = 12 }
+    companion object { const val COUNT = 47; const val PREVIOUS = 1; const val NEXT = 2; /** The whole field of a minigame. */ const val FIELD = 9; const val ROWS = 12 }
 }
 
 /** Long lines that run when they do not fit. Every line on the screen has a slot of its own. */

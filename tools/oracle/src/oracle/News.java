@@ -21,19 +21,25 @@ public class News {
             "f(II)V", "t()V", "f(La;)V", "h()V", "q()V", "j()V", "a(La;)V", "i()V", "c(La;)V", "s()V", "c(III)V", "g(II)V", "l(II)V", "m(II)V"),
         "h", List.of("a(II)Z"), "x", List.of("b(IIII)V", "a(ILa;)V", "v(I)V"));
     /** Everything about windows is real, only the place behind them is not drawn. */
+    /** A minigame ends with a window, and windows are only written down. */
+    private static final Map<String, List<String>> SHOW_MINIGAMES = Map.of(
+        "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(III)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
+        "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
     private static final Map<String, List<String>> SHOW_SCREENS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
+    /** Where a window leads to when it is set: it is not shown, and so the game must go on without it. */
+    static java.lang.reflect.Field state;
     /** The player in a place, who takes part in what is told. */
     static Object hero; static Method ask; static java.lang.reflect.Field type, id;
     static final StringBuilder told = new StringBuilder();
     static Method phrase;
 
     public static void main(String[] a) throws Exception {
-        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class"), Path.of(a[1], "y.class")}) Files.deleteIfExists(old);
+        boolean deeds = a.length > 2 && a[2].equals("deeds"), screens = a.length > 2 && a[2].equals("screens"), minigames = a.length > 2 && a[2].equals("minigames"); if (deeds) for (Path old : new Path[] {Path.of(a[1], "r.class"), Path.of(a[1], "y.class")}) Files.deleteIfExists(old);
         ClassFile cf = ClassFile.of(); Files.createDirectories(Path.of(a[1]));
         try (FileSystem jar = FileSystems.newFileSystem(Path.of(a[0]))) {
-            for (var c : (deeds ? SHOW_DEEDS : screens ? SHOW_SCREENS : SHOW).entrySet()) {
+            for (var c : (deeds ? SHOW_DEEDS : screens ? SHOW_SCREENS : minigames ? SHOW_MINIGAMES : SHOW).entrySet()) {
                 int[] found = {0};
                 byte[] b = cf.transformClass(cf.parse(Files.readAllBytes(jar.getPath(c.getKey() + ".class"))), (all, e) -> {
                     if (e instanceof MethodModel m && c.getValue().contains(m.methodName().stringValue() + m.methodType().stringValue())) {
@@ -95,6 +101,7 @@ public class News {
             default -> null;
         };
         if (s != null) told.append(s.replace('\n', '~').replace(';', ',')).append(';');
+        if (state != null && s != null && s.startsWith("window")) try { state.setInt(null, 5); } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
         if (hero == null) return;
         try {
             if (of.equals("p.h(II)V")) ask.invoke(hero, 9, null);

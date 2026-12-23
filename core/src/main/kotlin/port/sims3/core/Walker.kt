@@ -13,6 +13,8 @@ class Task(val action: Int, val steps: IntArray, /** the pose for steps that hav
 class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: Int, scene: Scene) : SceneObject(type, x, y, direction, scene) {
     /** The part of the game that knows what steps mean. */
     interface Life {
+        /** Whoever is busy does not come nearer to the end of it. */
+        val timeStands: Boolean get() = false
         /** Does a step that the body cannot do. It has to end with [Walker.next] or [Walker.fail]. */
         fun step(who: Walker, step: Int, task: Task)
         /** The task is over, [failed] if something was in the way. [target] is the last one. */
@@ -126,8 +128,10 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
 
     private var ends = NEVER
     var left = 0; private set
-    private var sign = -1; private var signFades = false
-    private var item = -1; private var topic = ObjectType.NO_ANIMATION
+    var sign = -1; private set
+    private var signFades = false
+    var item = -1; private set
+    private var topic = ObjectType.NO_ANIMATION
 
     init {
         makeLayer(2); makeLayer(1)
@@ -428,7 +432,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
                 animate(ms)
                 if (player.frame != frame) life?.frame(this, player.frame)
                 makeLayer(2).advance(ms)
-                val over = when (ends) { IN_TIME -> { left -= ms; left <= 0 }; AT_MINUTE -> left <= life!!.now; else -> !player.playing }
+                val over = when (ends) { IN_TIME -> { if (life?.timeStands != true) left -= ms; left <= 0 }; AT_MINUTE -> left <= life!!.now; else -> !player.playing }
                 if (life?.enough(this) == true) next()
                 if (over) { item = -1; left = -1; ends = IN_TIME; next(); life?.wasBusy(this) } else life?.busy(this)
             }

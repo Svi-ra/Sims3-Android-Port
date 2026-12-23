@@ -63,6 +63,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     /** Time stands still for a while after great events; only the clock goes on. */
     var pause = 0; private set
     fun pause() { pause = PAUSE }
+    fun goOn() { pause = 0 }
 
     private fun addTime(ms: Int) {
         fraction += ms
@@ -752,6 +753,14 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     private fun visitBit(type: Int): Int { if (!types[type].has(ObjectType.VISITED)) return 0; return 1 shl (0 until type).count { types[it].has(ObjectType.VISITED) } }
     fun visit(type: Int) { visits = visits or visitBit(type) }
     fun hasVisited(type: Int) = visits and visitBit(type) != 0
+    /** Minigames won in all, and those won one after another. */
+    var gamesWon = 0; private set
+    var gamesInRow = 0; private set
+    fun minigameOver(won: Boolean) {
+        if (!won) { gamesInRow = 0; return }
+        gamesWon++
+        if (++gamesInRow == 10) { gamesInRow = 0; wishDone(22) }
+    }
     /** When the minigames of the last day were played. */
     private val played = IntArray(10) { -1 }
     /** Returns true if it was the tenth in a day: enough for now. */

@@ -15,6 +15,7 @@
 ```bash
 bash tools/core-check.sh                      # всё: сборка эталона, запись, сравнение
 CORE_ONLY=ui ./gradlew -q :importer:coreCheck  # одна часть (или несколько через запятую), эталон уже записан; результат ядра при ошибке в work/oracle/core/ui.core.txt
+PLAY_ONLY=minigames ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # только мини-игры, 4 секунды; PLAY_TELL=1 рассказывает, что мешает начать
 ./gradlew -q :importer:play -Pseeds=18 -Psteps=60000  # вся игра на своём ядре без телефона, картинки в work/preview
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
@@ -24,7 +25,7 @@ python -X utf8 tools/mapping_check.py         # существуют ли чле
 
 Пока идёт `core-check.sh`, ничего не собирать: сборка подменяет классы под ним, и он падает с `NoClassDefFoundError`.
 
-Часть эталона отдельно: `CORE_PART=menu`, `people` (люди и мебель), `life` (правила жизни, нужны ещё классы из `work/oracle/life-classes`), `scenes` (места и предметы) `talks` (люди и разговоры, классы те же, что у `deeds`), `deeds` (действия, классы из `work/oracle/deeds-classes`), `screens` (экраны работы и торговли, классы из `work/oracle/screens-classes`) или `rest` (всё остальное); `core-check.sh` запускает
+Часть эталона отдельно: `CORE_PART=menu`, `minigames` (классы из `work/oracle/minigames-classes`; `SHOTS=<шаг,…>` сохраняет картинки шагов у эталона и у ядра), `people` (люди и мебель), `life` (правила жизни, нужны ещё классы из `work/oracle/life-classes`), `scenes` (места и предметы) `talks` (люди и разговоры, классы те же, что у `deeds`), `deeds` (действия, классы из `work/oracle/deeds-classes`), `screens` (экраны работы и торговли, классы из `work/oracle/screens-classes`) или `rest` (всё остальное); `core-check.sh` запускает
 их все, кроме `scenes`, одновременно, каждую в своей папке.
 
 Файл поломок для `core_breaks.py` задаёт `P='screens'` (какие части сверять) и `R=[('Screens.kt', 'было', 'стало'), …]`; строка «было» должна встречаться в файле один раз.

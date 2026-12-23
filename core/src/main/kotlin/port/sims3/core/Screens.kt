@@ -40,10 +40,16 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
     fun prepare(content: FormContent, counted: Boolean = false) { forms.content = content; forms.tallList = false; forms.exactScroll = !counted; forms.switchArrows = !counted }
 
     private fun zone(x: Int, y: Int) = ui.zones.find(x, y)
-    private var touched = -1; private var downX = 0; private var downY = 0; private var dragY = 0
+    private var touched = -1; private var dragY = 0
+    /** Where the finger came down last, and whether it still counts as lying there. */
+    var downX = 0; private set
+    var downY = 0; private set
+    var finger = false
+    /** The field of a minigame was touched; for whoever waits for it to clear. */
+    var tapped = false
     /** Arrows and the keys under the screen; [line] gets the line of the list under the finger. */
     fun press(x: Int, y: Int, line: (Int) -> Unit): Touch {
-        downX = x; downY = y; dragY = y
+        downX = x; downY = y; dragY = y; finger = true
         touched = zone(x, y)
         var once = 0
         fun corner(from: Int, w: Int) = x > from && x < from + w && y > 295 && y < 395
@@ -51,6 +57,7 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
         if (soft.right >= 0 && corner(240 - soft.rightZone, soft.rightZone)) { touched = 11; once = once or Keys.RIGHT_SOFT }
         return when (touched) {
             Zones.PREVIOUS -> Touch(Keys.LEFT, 0); Zones.NEXT -> Touch(Keys.RIGHT, 0)
+            Zones.FIELD -> { tapped = true; Touch(Keys.OK, 0) }
             10 -> Touch(Keys.LEFT_SOFT, once); 11 -> Touch(Keys.RIGHT_SOFT, once)
             else -> { if (touched >= Zones.ROWS) line(touched - Zones.ROWS); Touch(0, 0) }
         }
@@ -63,7 +70,7 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
         val key = if (lines < 0) Keys.DOWN else Keys.UP
         return Touch(key, key)
     }
-    fun release() = Touch(0, when (touched) { Zones.PREVIOUS -> Keys.LEFT; Zones.NEXT -> Keys.RIGHT; 10 -> Keys.LEFT_SOFT; 11 -> Keys.RIGHT_SOFT; else -> 0 })
+    fun release(): Touch { finger = false; return Touch(0, when (touched) { Zones.PREVIOUS -> Keys.LEFT; Zones.NEXT -> Keys.RIGHT; Zones.FIELD -> Keys.OK; 10 -> Keys.LEFT_SOFT; 11 -> Keys.RIGHT_SOFT; else -> 0 }) }
 
     companion object {
         const val QUESTION = 1

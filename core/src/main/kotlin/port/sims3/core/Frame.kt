@@ -58,6 +58,21 @@ class Frame(val width: Int, val height: Int) {
         }
     }
 
+    fun fillTriangle(ax: Int, ay: Int, bx: Int, by: Int, cx: Int, cy: Int) {
+        for (y in maxOf(y0, minOf(ay, by, cy))..minOf(y1 - 1, maxOf(ay, by, cy))) {
+            low = Int.MAX_VALUE; high = Int.MIN_VALUE
+            edge(ax, ay, bx, by, y); edge(bx, by, cx, cy, y); edge(cx, cy, ax, ay, y)
+            span(low, high, y)
+        }
+    }
+    private var low = 0; private var high = 0
+    private fun edge(ax: Int, ay: Int, bx: Int, by: Int, y: Int) {
+        if (y < minOf(ay, by) || y > maxOf(ay, by)) return
+        if (ay == by) { low = minOf(low, ax, bx); high = maxOf(high, ax, bx); return }
+        val x = ax + ((bx - ax) * (y - ay) / (by - ay).toFloat()).roundToInt()
+        low = minOf(low, x); high = maxOf(high, x)
+    }
+
     fun fillEllipse(x: Int, y: Int, w: Int, h: Int) {
         if (w > 0 && h > 0) for (j in 0 until h) { val i = inset(j, w, h); span(x + i, x + w - 1 - i, y + j) }
     }

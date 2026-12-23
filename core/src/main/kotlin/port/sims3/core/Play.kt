@@ -6,7 +6,7 @@ class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wa
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
- * [slot] is the person. Minigames and saved lives are not here yet.
+ * [slot] is the person. Saved lives are not here yet.
  */
 class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random) : News, Errands {
     private val ui = content.ui; private val g = ui.graphics; private val texts = ui.texts; private val data = content.data; private val types = content.types
@@ -311,6 +311,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         else if (m.menu.moveDown(k)) ui.marquee.restart()
     }
     private fun stepScreen(s: Screen, keys: Keys, ms: Int) {
+        if (s is Minigame) return stepMinigame(s, keys, ms)
         if (menus.isNotEmpty()) { desk.begin(); stepMenu(keys); cursor.stop(); cursor.advance(ms, scene); desk.advance(ms); if (menus.isEmpty()) desk.keys(4, 16) }
         else {
             val arranging = s is Catalogue && s.page == Catalogue.Page.LOOK
@@ -320,6 +321,24 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         val placing = s is Catalogue && s.page != Catalogue.Page.LIST
         if (placing) follow(ms)
         if (s.closed) { screen = null; menus.clear(); ui.marquee.clear(); cursor.choose(ANYTHING) }
+    }
+    /** The help and the menu of the pause lie over the minigame, which stands meanwhile. */
+    private fun stepMinigame(s: Minigame, k: Keys, ms: Int) {
+        val message = messages.firstOrNull()
+        if (message != null || menus.isNotEmpty()) {
+            desk.begin()
+            if (message != null) stepMessage(message, k, ms) else stepMenu(k)
+            desk.advance(ms)
+            if (messages.isEmpty() && menus.isEmpty()) s.goOn()
+            return
+        }
+        if (desk.back(k)) { desk.begin(); return openMenu(pauseMenu()) }
+        s.step(k, ms)
+        if (!s.closed) return
+        screen = null; ui.marquee.clear(); cursor.choose(ANYTHING)
+        deeds!!.played(playing, playedAt, s.result!!)
+        if (playedAt?.gone == false) cursor.attach(playedAt)
+        playedAt = null
     }
     private fun stepPlace(k: Keys, ms: Int) {
         desk.keys(1, 1024)
@@ -379,7 +398,12 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
 
     /** For checks: what takes the screen now. */
-    val shown get() = screen?.let { it::class.java.simpleName } ?: if (fading != LIGHT) "dark" else if (messages.isNotEmpty()) "message" else if (menus.isNotEmpty()) "menu" else ""
+    val shown get() = screen?.takeIf { it !is Minigame || messages.isEmpty() && menus.isEmpty() }?.let { it::class.java.simpleName } ?: if (fading != LIGHT) "dark" else if (messages.isNotEmpty()) "message" else if (menus.isNotEmpty()) "menu" else ""
+
+    /** For checks: the names in the open menu, the minigame that is on, also under a window, and the text of the window. */
+    val lines get() = menus.lastOrNull()?.list?.map { it.name } ?: emptyList()
+    val minigame get() = screen as? Minigame
+    val said get() = messages.firstOrNull()?.text?.toString()
 
     /** For checks: where a thing is on the screen now. */
     fun onScreen(o: SceneObject) = (o.pointX() - camera.x shr 16) + WIDTH / 2 to (o.pointY() - camera.y shr 16) + HEIGHT / 2
@@ -397,7 +421,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         return if (there) Touch(Keys.OK, Keys.OK) else touch
     }
     private fun row(row: Int) { val m = menus.last().menu; if (m.selected == row) pressedRow = row else if (row < m.size) { m.selected = row; ui.marquee.restart() } }
-    fun drag(y: Int) = if (screen != null || menus.isNotEmpty()) desk.drag(y) else Touch(0, 0)
+    fun drag(y: Int) = if (screen is Minigame && messages.isEmpty() && menus.isEmpty()) Touch(0, 0) else if (screen != null || menus.isNotEmpty()) desk.drag(y) else Touch(0, 0)
     fun release(): Touch { val t = desk.release(); val open = pressedRow != -1 && menus.lastOrNull()?.menu?.selected == pressedRow; pressedRow = -1; return if (open) Touch(0, Keys.OK) else t }
 
     // pictures
@@ -418,16 +442,24 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     fun draw(out: Frame) {
         out.noClip()
         val s = screen
+        if (s is Minigame) {
+            s.draw(out) {}
+            if (messages.isNotEmpty() || menus.isNotEmpty()) { ui.zones.clear(); windows(out); desk.bar(out) }
+            return
+        }
         if (s != null) {
             s.draw(out) { place(out, true) }
             if (menus.isNotEmpty()) menu(out, menus.last())
             return
         }
         place(out, false)
+        windows(out)
+        desk.bar(out)
+    }
+    private fun windows(out: Frame) {
         val m = messages.firstOrNull()
         if (m != null && m.shown && fading == LIGHT) desk.window(out, if (m.long) LONG_TEXT else Desk.QUESTION)
         else menus.lastOrNull()?.let { if (it.look == Menu.FRAMED) ui.shade(out); menu(out, it) }
-        desk.bar(out)
     }
     private fun menu(out: Frame, m: Choices) = m.menu.draw(ui, out, m.look, m.wide)
     private fun place(out: Frame, arranging: Boolean) {
@@ -524,7 +556,15 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
 
     // errands: what cannot be done at once waits for the next step
 
-    override fun minigame(number: Int, at: SceneObject?) { messages += Message(NOT_YET, at?.of?.nameText ?: Ui.EMPTY) { if (hero.step in 51..54) hero.next() } }
+    override fun minigame(number: Int, at: SceneObject?) { next = {
+        val of = deeds!!
+        game.pause()
+        playing = number; playedAt = at
+        open(Minigame.of(number, desk, game.level(of.skillOf(number)), random, this).also { it.behind = { ms -> of.advanceBehind(ms, at) } })
+        Minigame.LESSONS[number].let { (title, text) -> lesson(3 + number, title, text) }
+    } }
+    /** Which minigame is on the screen, and the thing or the person it is played with. */
+    private var playing = 0; private var playedAt: SceneObject? = null
     override fun shop(type: Int) { next = { open(Shop(desk, type, content.items)) } }
     override fun catalogue() { next = {
         val shop = if (game.place == Game.Place.BUILDING) 0x8000000 shl game.map - FIRST_DISTRICT else 0
@@ -560,7 +600,6 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     companion object {
         const val WIDTH = 240; const val HEIGHT = 265
         private const val LONG_TEXT = 2; private const val SHORT = 11
-        private const val NOT_YET = "ЭТА МИНИ-ИГРА ПОЯВИТСЯ ПОЗЖЕ."
         private val OF_PEOPLE = Regex("sims_[mf]_(1_1_[ns]w|hair\\d+)")
         private const val LIGHT = 0; private const val CLOSING = 1; private const val DARK = 2; private const val OPENING = 3
         /** Hidden things that mark where people come in. */
