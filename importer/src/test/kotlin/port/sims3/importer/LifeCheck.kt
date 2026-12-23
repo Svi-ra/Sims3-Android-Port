@@ -1,6 +1,5 @@
 package port.sims3.importer
 
-import java.io.DataInputStream
 import java.io.File
 import java.util.Random as Chance
 import port.sims3.core.*
@@ -77,14 +76,44 @@ internal fun lives(content: Content, original: File, save: (String, Session) -> 
 
     // the original
     if (!original.exists()) { check("no record of the original, run its script save-load", false); return false }
-    val records = DataInputStream(original.inputStream()).use { f -> f.readInt(); List(f.readInt()) { ByteArray(f.readInt()).also { b -> f.readFully(b) } } }
-    val converter = OriginalSave(content.data, content.items.size)
-    val o = Player(content, 6, converter.convert(records)); o.wait(500)
+    val converter = OriginalSave(content.data, content.items.size); val file = original.readBytes(); val records = converter.records(file); val found = converter.open(records)
+    check("people of the original: ${found.people.map { it.used }}, lost ${found.lost.size}", found.people.map { it.used && it.life != null } == listOf(true, false, false) && found.lost.isEmpty())
+    val o = Player(content, 6); o.session.settings.language = 0; o.session.settings.wishesDone = 1L shl 40; o.session.settings.switches[780] = false
+    val before = o.session.people(); val taken = o.session.adopt(found.people[0], 0, found.settings); o.wait(500)
+    check("taken in: $taken, ${before[0].name}${before[0].used}, wishes ${o.session.settings.wishesDone} ${o.session.settings.wishesGiven} of ${found.settings.wishesDone} ${found.settings.wishesGiven}, ${o.session.settings.switches[780]} ${o.session.settings.language}", taken && before[0].name == "ZED" && o.session.people()[0].name == found.people[0].name && o.session.settings.wishesDone == (1L shl 40 or found.settings.wishesDone) && o.session.settings.wishesGiven == found.settings.wishesGiven && o.session.settings.switches[780] == false && o.session.settings.language == 0)
+    check("read again as it was taken in", Player(content, 6, o.session.store()).session.store() == o.session.store())
+    transfer(content, converter, records, file, stored, ::check)
     val record = converter.part(records[1])!!; val saved = converter.read(record); o.enter(); val game = o.session.play!!.game; save("lifeoriginal", o.session); o.wait(5000); save("lifeoriginal5", o.session)
     println("  ${game.playerName}, character ${game.character}, money ${game.money}, minutes ${game.minutes}, skills ${game.skills.toList()}, lessons ${saved["lessons"]!!.toList()}, things ${saved["home"]!!.size / 5}")
     check("life of the original", converter.write(saved) contentEquals record && game.money == saved.number("money", -1) &&
         game.minutes - saved.number("minutes", 0) in 0..30 && game.skills contentEquals saved["skills"]!!)
     return good
+}
+
+/** Lives of the original at other places, instead of somebody, during a life, and damaged in every way. */
+private fun transfer(content: Content, converter: OriginalSave, records: List<ByteArray>, file: ByteArray, stored: String, check: (String, Boolean) -> Unit) {
+    val found = converter.open(records); val one = found.people[0]; val money = one.money
+    fun lines(s: Session, slot: Int) = s.store().split("\n#").filter { it.startsWith("life $slot") || it.startsWith("safe $slot") }
+    // beside another life, then instead of it
+    val a = Player(content, 9, stored).session; val other = lines(a, 0)
+    val beside = a.adopt(one, 2, found.settings); val two = a.people()
+    check("beside another: ${two.map { it.name + it.used + it.money }}", beside && lines(a, 0) == other && other.size == 2 && two[0].used && two[1].name == "ANN" && two[2].used && two[0].life != null && two[1].life == null && two[2].life != null && two[2].money == money && two[2].name == one.name)
+    val instead = a.adopt(one, 0, found.settings)
+    check("instead of another", instead && lines(a, 0).map { it.substringAfter('\n') }.toSet().size == 1 && lines(a, 0)[0].substringAfter('\n') == lines(a, 2)[0].substringAfter('\n') && a.people()[0].money == money)
+    // the two copies do not share anything
+    val c = Player(content, 9, a.store()); c.enter(); c.session.play!!.game.pay(1000); c.session.store(); check("the copies are apart", c.session.people()[2].money == money && c.session.people()[0].money == c.session.play!!.game.money)
+    val playing = c.session.store(); check("not while somebody is played", !c.session.adopt(one, 1, found.settings) && c.session.store() == playing)
+    // the file is damaged: either it is said so, or whoever is found can be played
+    fun opened(bytes: ByteArray) = try { converter.open(converter.records(bytes)) } catch (_: IllegalArgumentException) { null } catch (_: java.io.IOException) { null }
+    check("another file is refused, an empty store too", opened(file.copyOf().also { it[0] = 0 }) == null && opened(byteArrayOf(0x52, 0x4D, 0x53, 0x31, 0, 0, 0, 0)) == null)
+    val whole = Player(content, 9).session; val chance = Chance(5); var refused = 0; var left = 0; var fine = 0
+    fun attempt(bytes: ByteArray) { val o = opened(bytes); val p = o?.people?.firstOrNull { it.used }; if (o == null) refused++ else if (p?.life == null || !whole.whole(p.life!!)) left++ else fine++ }
+    for (n in 0 until file.size step 7) attempt(file.copyOf(n))
+    val cut = "$refused refused, $left without the life, $fine whole"; check("cut off anywhere: $cut", fine == 0 && left == 0 && refused > 400)
+    repeat(3000) { attempt(file.copyOf().also { b -> repeat(1 + chance.nextInt(3)) { b[chance.nextInt(b.size)] = chance.nextInt(256).toByte() } }) }
+    check("bytes changed anywhere: $refused refused, $left without the life, $fine whole", fine > 100)
+    val third = converter.open(listOf(records[0].copyOf().also { b -> b[3 + 8 + 4 + 16 + 1 + 2 * 17 - 1 - 17 + 17] = 1 }, records[1], ByteArray(0)))
+    check("a person without a life is named, the other is there: ${third.people.map { it.used }}, lost ${third.lost.size}", third.people[0].life != null && third.lost.size == 1 && third.people[1] in third.lost && third.people[1].life == null)
 }
 
 /** What is stored after a random life is read back whole. */

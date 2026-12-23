@@ -1,4 +1,5 @@
-"""Breaks the core on purpose in three copies at once. args: file with R=[(file,old,new)...] and P='parts'"""
+"""Breaks the core on purpose in three copies at once. args: file with R=[(file,old,new)...] and P='parts'.
+A file with a slash in its name is taken from the root of the project. With P='' the scenarios of PLAY_ONLY (from the environment) are played instead of the comparison."""
 import subprocess,os,sys,shutil,threading
 exec(open(sys.argv[1],encoding='utf8').read())
 D='core/src/main/kotlin/port/sims3/core/'; N=int(os.environ.get("COPIES","3")); out={}
@@ -12,14 +13,15 @@ def copy(n):
         if os.path.exists(f): shutil.copy(f,w)
     shutil.copytree('gradle',w+'/gradle',dirs_exist_ok=True)
     if not os.path.exists(w+'/work/oracle/res'): shutil.copytree('work/oracle/res',w+'/work/oracle/res')
-    for p in P.split(','): shutil.copy(f'work/oracle/core/{p}.txt',w+'/work/oracle/core/')
+    if not P: os.makedirs(w+'/work/oracle/save-load',exist_ok=True); shutil.copy('work/oracle/save-load/sdk.rms',w+'/work/oracle/save-load/')
+    for p in filter(None,P.split(',')): shutil.copy(f'work/oracle/core/{p}.txt',w+'/work/oracle/core/')
 def work(n):
     w=f'work/brk{n}'
     for k in range(n,len(R),N):
-        f,a,b=R[k]; p=f'{w}/{D}{f}'; s=open(p,encoding='utf8').read()
+        f,a,b=R[k]; p=f'{w}/{f}' if '/' in f else f'{w}/{D}{f}'; s=open(p,encoding='utf8').read()
         if s.count(a)!=1: out[k]=f'BAD PATTERN x{s.count(a)}'; continue
         open(p,'w',encoding='utf8',newline='\n').write(s.replace(a,b))
-        o=subprocess.run(['cmd','/c',r'.\gradlew.bat','-q',':importer:coreCheck'],cwd=w,env={**os.environ,'CORE_ONLY':P},stdout=-1,stderr=-2,text=True,encoding='utf8',errors='replace').stdout
+        o=subprocess.run(['cmd','/c',r'.\gradlew.bat','-q',':importer:coreCheck' if P else ':importer:play'],cwd=w,env={**os.environ,'CORE_ONLY':P},stdout=-1,stderr=-2,text=True,encoding='utf8',errors='replace').stdout
         open(p,'w',encoding='utf8',newline='\n').write(s)
         out[k]=' | '.join(l[:50] for l in o.split('\n') if l.startswith(('PASS','FAIL'))) or 'ERR '+o[:300]
 for n in range(N): copy(n)

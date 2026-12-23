@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
+import port.sims3.core.Content
 import port.sims3.core.Random
 import port.sims3.core.Session
 import port.sims3.importer.readContent
@@ -25,6 +26,9 @@ class Game private constructor(private val app: Context) {
     private val front = IntArray(W * H)
     private val people = AtomicFile(File(app.filesDir, "people.txt"))
     private val events = ConcurrentLinkedQueue<(Session) -> Unit>()
+    @Volatile private var content: Content? = null
+    /** Set on the game thread when the people must be written down at once. */
+    private var changed = false
     private val lock = Object()
     private var paused = true
     private var audio: Audio? = null
@@ -34,15 +38,16 @@ class Game private constructor(private val app: Context) {
             var stored = try { people.readFully().toString(Charsets.UTF_8) } catch (e: FileNotFoundException) { null }
             val started = SystemClock.elapsedRealtime()
             val content = readContent { name -> app.assets.open("game/$name").use { it.readBytes() } }
+            this.content = content
             val sound = Audio(app, content.sounds, vibration)
             synchronized(lock) { audio = sound; if (paused) sound.pause() }
-            val session = Session(content, Random(System.currentTimeMillis()), "0.6", stored, sound)
+            val session = Session(content, Random(System.currentTimeMillis()), "0.7", stored, sound)
             Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - started} ms")
             var last = SystemClock.elapsedRealtime(); var sinceStored = 0L; var steps = 0; var work = 0L; var longest = 0L
             while (!session.quit) {
                 val stopped = synchronized(lock) { paused }
-                if (stopped || sinceStored > SAVE) {
-                    sinceStored = 0
+                if (stopped || changed || sinceStored > SAVE) {
+                    sinceStored = 0; changed = false
                     val now = session.store()
                     if (now != stored) { save(now); stored = now }
                 }
@@ -84,6 +89,10 @@ class Game private constructor(private val app: Context) {
         val px = x.coerceIn(0, W - 1); val py = y.coerceIn(0, H - 1)
         events += { when (action) { DOWN -> it.press(px, py); MOVE -> it.drag(py); else -> it.release(px, py) } }
     }
+    /** Runs [action] on the game thread, when all is loaded. */
+    fun ask(action: (Session, Content) -> Unit) { events += { action(it, content!!) } }
+    /** Only from [ask]. */
+    fun storeSoon() { changed = true }
     fun pause() = synchronized(lock) { paused = true; audio?.pause() }
     fun resume() = synchronized(lock) { paused = false; audio?.resume(); lock.notifyAll() }
 

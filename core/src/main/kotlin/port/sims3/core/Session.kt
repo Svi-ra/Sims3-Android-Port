@@ -79,7 +79,7 @@ class Session(private val content: Content, private val random: Random, private 
         s.life = k.life; s.safe = k.safe; s.set(k.person); settings.wishesGiven = k.given; settings.wishesDone = k.done
     }
     /** Whether a life can be gone on with; it is tried on a game that nobody plays. */
-    private fun whole(life: Saved) = try {
+    fun whole(life: Saved) = try {
         val game = Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}); game.load(life)
         life["home"]?.let { FurnitureList(emptyList()).load(it, content.types) }
         life["feeling"] = intArrayOf(game.feeling)
@@ -96,6 +96,22 @@ class Session(private val content: Content, private val random: Random, private 
         val now = p.save(); s.life = now; s.show(now)
         val since = s.safe?.let { p.game.minutes - it.number("minutes", 0) }
         if (since == null || p.game.safe && (leaving || since >= Game.DAY)) s.safe = now
+    }
+
+    /** Copies of the three people, for the shell. */
+    fun people() = slots.map { s -> Slot().also { it.set(s); it.name = s.name; it.used = s.used; it.life = s.life } }
+    /**
+     * Puts a person with a life from elsewhere at a place, instead of the one who was there; [from] tells which wishes are already known.
+     * Only from the main menu: false while a life is played or if the new one is damaged.
+     */
+    fun adopt(person: Slot, at: Int, from: Settings): Boolean {
+        val life = person.life?.takeIf(::whole)
+        if (play != null || life == null) return false
+        val s = slots[at]
+        s.set(person); s.name = person.name; s.used = true; s.life = life.copy(); s.safe = life.copy(); s.show(life)
+        settings.wishesGiven = settings.wishesGiven or from.wishesGiven; settings.wishesDone = settings.wishesDone or from.wishesDone
+        if (settings.language != -1) { sounds.silence(); openMenu(MainMenu.MAIN) }
+        return true
     }
 
     /** The people, their lives and the settings. */

@@ -1,5 +1,21 @@
 <resources>
     <string name="app_name">Sims 3 Ядро</string>
-    <string name="exit_message">Жизнь персонажа пока не сохраняется: останутся только сами персонажи и настройки.</string>
+    <string name="exit_message">Игра сохранится сама и продолжится с этого места.</string>
     <string name="start_failed">Игра остановилась из-за ошибки</string>
+    <string name="cancel">Отмена</string>
+    <string name="bring_title">Перенести сохранение из «Sims 3 Порт»</string>
+    <string name="bring_who">Кого перенести?</string>
+    <string name="bring_who_lost">Кого перенести? Не читается: %s</string>
+    <string name="bring_line">%1$s: %2$d $, день %3$d</string>
+    <string name="bring_new">%s: новая игра</string>
+    <string name="bring_where">Куда поместить %s?</string>
+    <string name="bring_free">свободно</string>
+    <string name="bring_replace">Здесь уже есть %1$s. Эта игра будет стёрта, вместо неё появится %2$s. Вернуть её будет нельзя.</string>
+    <string name="bring_replace_yes">Заменить</string>
+    <string name="bring_done">%1$s ждёт в главном меню на месте %2$d. В «Sims 3 Порт» ничего не изменилось.</string>
+    <string name="bring_playing">Сначала выйдите в главное меню игры: «Пауза», потом «Сохранить и выйти в меню».</string>
+    <string name="bring_absent">На телефоне нет приложения «Sims 3 Порт», переносить не из чего.</string>
+    <string name="bring_old">Сохранения не удалось прочитать. Нужен «Sims 3 Порт» версии 0.7 или новее. Если он такой, откройте его один раз и попробуйте снова.</string>
+    <string name="bring_none">В «Sims 3 Порт» нет сохранённых персонажей.</string>
+    <string name="bring_damaged">Сохранения «Sims 3 Порт» повреждены.</string>
 </resources>

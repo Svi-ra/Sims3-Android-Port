@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import port.sims3.core.*
 
 /** Records of the original: the settings and three lives. The layout is written once, [Record] either reads or writes by it. */
@@ -86,19 +87,26 @@ class OriginalSave(private val data: GameData, private val items: Int) {
         }
         return null
     }
-    /** The whole store of the original, its settings and up to three lives, as the file of the own program. */
-    fun convert(records: List<ByteArray>): String {
-        val settings = Settings(); val slots = List(3) { Slot() }
-        DataInputStream(ByteArrayInputStream(requireNotNull(part(records[0])))).run {
+    /** What the original left. A person whose life cannot be read has no [Slot.life] and is in [lost]. */
+    class Lives(val settings: Settings, val people: List<Slot>, val lost: List<Slot>)
+    /** Throws [IllegalArgumentException] or an IOException if there are not even the settings. */
+    fun open(records: List<ByteArray>): Lives {
+        val settings = Settings(); val slots = List(3) { Slot() }; val lost = ArrayList<Slot>()
+        DataInputStream(ByteArrayInputStream(requireNotNull(records.firstOrNull()?.let { part(it) }) { "no settings" })).run {
             require(readInt() == VERSION && readInt() == slots.size) { "version" }
             for (s in intArrayOf(Settings.VIBRATION, 937, 142, 780)) settings.switches[s] = readBoolean()
             settings.wishesGiven = readLong(); settings.wishesDone = readLong(); settings.language = readByte().toInt()
-            for (s in slots) { s.name = String(CharArray(8) { readChar() }).trim(); s.used = readBoolean(); if (s.name.isEmpty()) { s.name = "A"; s.used = false } }
+            for (s in slots) { s.name = String(CharArray(8) { readChar() }).filter { !it.isWhitespace() }; s.used = readBoolean(); if (s.name.isEmpty()) { s.name = "A"; s.used = false } }
         }
-        for ((i, s) in slots.withIndex()) if (s.used) {
-            val life = read(requireNotNull(records.getOrNull(i + 1)?.let { r -> part(r) }) { "no life" }); s.life = life; s.look = Look(life["look"]!!); s.show(life)
-        }
-        return Stored.write(settings, slots)
+        for ((i, s) in slots.withIndex()) if (s.used) try {
+            val life = read(requireNotNull(records.getOrNull(i + 1)?.let { r -> part(r) }) { "no life" }); s.look = Look(life["look"]!!); s.show(life); s.life = life
+        } catch (_: IllegalArgumentException) { lost += s } catch (_: IndexOutOfBoundsException) { lost += s } catch (_: IOException) { lost += s }
+        return Lives(settings, slots, lost)
     }
-    private companion object { const val VERSION = 5 }
+    /** The records in the file in which the "original" build keeps its store, see RecordStore of our J2ME. */
+    fun records(file: ByteArray): List<ByteArray> = DataInputStream(ByteArrayInputStream(file)).run {
+        require(readInt() == STORE) { "not a store" }
+        List(readInt().also { require(it in 0..100) { "records" } }) { ByteArray(readInt().also { require(it in 0..available()) { "cut off" } }).also { readFully(it) } }
+    }
+    private companion object { const val VERSION = 5; const val STORE = 0x524D5331 }
 }

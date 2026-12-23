@@ -69,11 +69,12 @@ class MainActivity : Activity() {
     private fun showMenu() {
         val vibration = getString(R.string.menu_vibration, clickLength(view.clickMs))
         AlertDialog.Builder(this).setTitle(R.string.menu_title)
-            .setItems(arrayOf(getString(R.string.menu_skin), vibration, getString(R.string.menu_exit))) { _, i ->
-                when (i) {
-                    0 -> chooseSkin()
-                    1 -> chooseClick()
-                    2 -> AlertDialog.Builder(this).setMessage(R.string.exit_message)
+            .setItems(listOfNotNull(getString(R.string.menu_skin), vibration, Extra.title?.let(::getString), getString(R.string.menu_exit)).toTypedArray()) { _, i ->
+                when {
+                    i == 0 -> chooseSkin()
+                    i == 1 -> chooseClick()
+                    i == 2 && Extra.title != null -> Extra.show(this, game)
+                    else -> AlertDialog.Builder(this).setMessage(R.string.exit_message)
                         .setPositiveButton(R.string.menu_exit) { _, _ -> quit() }.setNegativeButton(R.string.stay, null).show()
                 }
             }.show()

@@ -2,13 +2,9 @@ package port.sims3
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.AtomicFile
 import android.util.Log
 import j2me.Host
 import j2me.Phone
-import java.io.File
-import java.io.FileNotFoundException
-import java.io.IOException
 import java.io.InputStream
 import java.util.Properties
 import javax.microedition.media.Player
@@ -24,7 +20,7 @@ class Game private constructor(private val app: Context) : Host {
 
     private val front = IntArray(Phone.W * Phone.H)
     private val clockBase = System.currentTimeMillis() - SystemClock.elapsedRealtime()
-    private val saves = File(app.filesDir, "rms").apply { mkdirs() }
+    private val stores = Stores(app)
     private val props = Properties()
     private val audio = Audio(app)
     private val files = GameFiles(app.assets)
@@ -68,13 +64,8 @@ class Game private constructor(private val app: Context) : Host {
     }
     override fun createPlayer(data: ByteArray, type: String): Player? = audio.create(data, type)
     override fun vibrate(ms: Int) = vibration.game(ms.toLong())
-    private fun file(name: String) = AtomicFile(File(saves, name.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".rms"))
-    override fun load(name: String): ByteArray? = try { file(name).readFully() } catch (e: FileNotFoundException) { null }
-    override fun save(name: String, data: ByteArray) {
-        val f = file(name)
-        val out = f.startWrite()
-        try { out.write(data); f.finishWrite(out) } catch (e: IOException) { f.failWrite(out); throw e }
-    }
+    override fun load(name: String) = stores.load(name)
+    override fun save(name: String, data: ByteArray) = stores.save(name, data)
     override fun exit() { onExit?.invoke() }
     override fun log(message: String) { Log.i(TAG, message) }
 
