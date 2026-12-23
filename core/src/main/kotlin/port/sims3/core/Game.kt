@@ -811,7 +811,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     }
     /** A new place: talks are over. */
     fun arrive() {
-        partner = -1; partnerTime = 0
+        partner = -1; partnerTime = 0; hurry = false
         needPush.fill(0)
         for (i in marks.indices) marks[i] = marks[i] and 1.inv()
         for (t in talk) t.fill(0)

@@ -20,6 +20,11 @@ internal class Player(private val content: Content, seed: Long, stored: String? 
     /** What comes by itself and is closed with OK. */
     var news = setOf("message", "WishCame", "Gathered", "Memory")
     fun messages() { var i = 0; while (session.play?.shown in news && i++ < 60) tap(Keys.OK, 200) }
+    /** Opens the menu of the pause and chooses a line by its phrase. */
+    fun pause(line: Int) {
+        tap(Keys.RIGHT_SOFT, 300); val at = session.play!!.lines.indexOf(line); check(at >= 0) { "no $line in the pause, but ${session.play!!.lines}" }
+        repeat(at) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300)
+    }
     /** Brings the cursor to a thing with touches and opens its menu. */
     fun touch(type: Int) = session.play!!.scene.objects.firstOrNull { it.type == type }?.let { touch(it) } ?: false
     fun touch(o: SceneObject): Boolean {
@@ -135,8 +140,8 @@ private fun people(content: Content, save: (String, Session) -> Unit): Boolean {
         town(); var i = 0; while (others().isEmpty() && i++ < 200) { full(); wait(1000); clear() }
         val one = others().firstOrNull(); val met = one != null && touch(one)
         save("townperson", session); tap(Keys.OK, 100); i = 0
-        while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); if (play.shown == "message") messages() }
-        wait(1500); save("street", session)
+        while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); messages(); if (play.shown == "menu" && game.place == Game.Place.TOWN) tap(Keys.OK, 100) } // a wish may come over the menu
+        wait(1500); if (play.shown == "WishCame") tap(Keys.OK, 300); save("street", session)
         check("met ${one?.id} $met, ${game.place} ${game.map}, menu ${play.shown}", met && game.place == Game.Place.BUILDING && game.map == 84 && others().any { it.id == one!!.id } && play.shown == "menu")
         clear(); val back = town().let { i = 0; while (game.place != Game.Place.TOWN && i++ < 100) wait(200); game.place }
         check("back in the town: $back, still there ${others().any { it.id == one?.id }}", back == Game.Place.TOWN && others().any { it.id == one?.id })
@@ -221,9 +226,13 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         save("mini${number}pause", s); p.wait(5000); val stands = play.minigame?.left == left
         p.tap(Keys.BACK, 200); val back = play.shown == name
         // the question whether to stop, and no
-        p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); val asked = play.shown == "message"
+        p.pause(760); val asked = play.shown == "message"
         p.tap(Keys.RIGHT_SOFT, 300); val menu = play.shown == "menu"; p.tap(Keys.BACK, 300); val stays = menu && play.shown == name && !play.over // after "no" the pause is still there
         check("$name in ${game.map}: help $help, field $seen, pause $paused, stands $stands, back $back, asked $asked, stays $stays, minutes ${game.minutes - minute}", help && seen && paused && stands && back && asked && stays && game.minutes == minute)
+        // the options and the help lie over the minigame too
+        p.pause(622); val rest = play.minigame!!.left; save("mini${number}options", s); p.tap(Keys.BACK, 200); p.tap(Keys.BACK, 200); p.pause(362); p.tap(Keys.OK, 300); val reads = play.reading; save("mini${number}helptext", s)
+        repeat(2) { p.tap(Keys.BACK, 200) }; val still = play.shown == "menu" && play.minigame!!.left <= rest; val before = play.minigame!!.left; p.wait(2000); val stood = play.minigame!!.left == before; p.tap(Keys.BACK, 200)
+        check("$name: the help is read $reads, $still, $stood", reads && still && stood && play.shown == name)
         p.tap(Keys.LEFT_SOFT, 200); val told = play.shown; save("mini${number}left", s); p.messages(); p.wait(300)
         check("$name left: $told, minutes ${game.minutes - minute}", told == "message" && play.minigame == null && game.minutes - minute in 60..63)
         val again = begin(number, o); val noHelp = play.shown == name; val from = game.minutes; val had = game.skills[skill]; val won = game.gamesWon
@@ -232,7 +241,7 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         check("$name to the end: begun $again, no help $noHelp, then $after, minutes ${game.minutes - from}, won ${game.gamesWon - won}, skill $had to ${game.skills[skill]}",
             again && noHelp && after == "message" && game.minutes - from in 60..75 && (game.skills[skill] > had) == (game.gamesWon > won))
         // out of the game altogether
-        if (begin(number, o)) { p.tap(Keys.RIGHT_SOFT, 200); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); p.tap(Keys.OK, 300) }
+        if (begin(number, o)) { p.pause(760); save("mini${number}ask", s); p.tap(Keys.OK, 1500) }
         check("$name to the main menu ${play.over}", play.over && s.play == null)
     }
     fun withSomebody() = Life(31).run {

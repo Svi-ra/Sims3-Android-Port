@@ -248,3 +248,10 @@ o	var_int_a	playingSound	номер звука, который играет, −
 u	var_int_a	musicNumber	музыка меню, −1 нет	точно	сверка звука
 x	v(int n2)	vibrate	дрожь телефона, мс	точно	сверка звука
 x	var_boolean_S	vibrationOn	выключатель вибрации	точно	сверка звука
+p	U	pauseQuestion	0 меню паузы, 1 выйти без сохранения, 2 сохранить, 3 сохранить и в меню, 4 сохранить и выйти	точно	сверка паузы
+p	var_short_arr_d	pauseList	строки паузы	точно	сверка паузы
+x	var_short_arr_p	optionsInGame	настройки в паузе	точно	сверка паузы
+x	var_short_arr_q	helpList	темы помощи	точно	сверка паузы
+p	n()	openPause	открывает паузу	точно	сверка паузы
+p	o(int n2)	askInPause	вопрос в паузе	точно	сверка паузы
+x	var_boolean_w	reminders	спрашивать о сохранении перед поездкой	точно	сверка паузы

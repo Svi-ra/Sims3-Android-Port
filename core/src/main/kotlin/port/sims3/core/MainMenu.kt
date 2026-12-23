@@ -30,7 +30,11 @@ class Settings {
     var language = -1
     /** Wishes that came and that came true in any game, by bits. */
     var wishesGiven = 0L; var wishesDone = 0L
-    companion object { const val SOUND = 847; const val VIBRATION = 938 }
+    companion object {
+        const val SOUND = 847; const val VIBRATION = 938
+        /** What can be switched while a life is played. */
+        val IN_GAME = intArrayOf(SOUND, VIBRATION, 937, 142, 780)
+    }
 }
 
 /** What a touch means: keys held until the finger is lifted, and those of them that act for one step only. */
@@ -68,7 +72,7 @@ class MainMenu(
     var keysUsed = false; private set
 
     private val main = Menu(457, listOfNotNull(849, if (otherGames) 489 else null, 349, 622, 362, 8, 342).toIntArray())
-    private val options = Menu(622, intArrayOf(Settings.SOUND, Settings.VIBRATION, 937, 142, 780, 3, 777))
+    private val options = Menu(622, Settings.IN_GAME + intArrayOf(3, 777))
     private val help = Menu(362, HELP)
     private val languages = Menu(3, IntArray(texts.languages.size) { it }, texts.languages.indices.map { texts.languageName(it) })
     /** The line chosen before the last touch or key: a second touch of the same line opens it. */
@@ -584,8 +588,8 @@ class MainMenu(
         private const val LONGEST_NAME = 8
         private const val SPLASH_END = 18
         private val PARTS = intArrayOf(500, 1000, 3000, 600, 500, 600, 300, 750, 700, 600, 600, 300, 750, 750, 500, 750, 1000, 500, 0)
-        private val HELP = intArrayOf(923, 1023, 1025, 1027, 1031, 1029, 1034, 898, 914, 928, 935, 903, 901, 916, 931)
-        private val HELP_TEXTS = intArrayOf(924, 1022, 1024, 1026, 1030, 1028, 1032, 899, 915, 929, 936, 904, 902, 917, 932)
+        val HELP = intArrayOf(923, 1023, 1025, 1027, 1031, 1029, 1034, 898, 914, 928, 935, 903, 901, 916, 931)
+        val HELP_TEXTS = intArrayOf(924, 1022, 1024, 1026, 1030, 1028, 1032, 899, 915, 929, 936, 904, 902, 917, 932)
         private val ZONE_KEYS = intArrayOf(0, 8, 16, 32, 64, 128, 256, 512, 1024, 1, 2048, 4096)
         private val NOTHING = Touch(0, 0)
     }

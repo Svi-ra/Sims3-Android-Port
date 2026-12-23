@@ -45,7 +45,11 @@ class Session(private val content: Content, private val random: Random, private 
         val p = play
         if (p != null) {
             p.step(keys, time)
-            if (p.over) { keep(true); openMenu(MainMenu.MAIN) } else p.draw(frame)
+            if (!p.over) p.draw(frame)
+            else {
+                if (p.abandoned) giveUp() else keep(true)
+                if (p.quitting) { sounds.silence(); quit = true } else openMenu(MainMenu.MAIN)
+            }
         }
         val m = menu
         if (play == null && m != null) {
@@ -54,7 +58,7 @@ class Session(private val content: Content, private val random: Random, private 
             m.step(keys, time)
             if (m.keysUsed) used = held
             when (m.leaving) {
-                MainMenu.Leave.PLAY -> { menu = null; sounds.music(false); content.ui.marquee.clear(); used = held; slot = m.slot; play = Play(content, slots[slot], settings, random, slots[slot].life, sounds).also { it.step(Keys(0, 0), 0); it.draw(frame) } }
+                MainMenu.Leave.PLAY -> { menu = null; sounds.music(false); content.ui.marquee.clear(); used = held; slot = m.slot; saved = Kept(slots[slot]); play = Play(content, slots[slot], settings, random, slots[slot].life, sounds) { keep(true); saved = Kept(slots[slot]) }.also { it.step(Keys(0, 0), 0); it.draw(frame) } }
                 MainMenu.Leave.QUIT -> { sounds.silence(); quit = true }
                 else -> m.draw(frame)
             }
@@ -63,6 +67,17 @@ class Session(private val content: Content, private val random: Random, private 
 
     /** Which person is played. */
     private var slot = 0
+    /** All that "leave without saving" brings back. */
+    private inner class Kept(of: Slot) {
+        val life = of.life; val safe = of.safe; val person = Slot().also { it.set(of) }
+        val given = settings.wishesGiven; val done = settings.wishesDone
+    }
+    /** As the player saved the life last, or as it was when it was begun or gone on with. */
+    private var saved: Kept? = null
+    private fun giveUp() {
+        val s = slots[slot]; val k = saved!!
+        s.life = k.life; s.safe = k.safe; s.set(k.person); settings.wishesGiven = k.given; settings.wishesDone = k.done
+    }
     /** Whether a life can be gone on with; it is tried on a game that nobody plays. */
     private fun whole(life: Saved) = try {
         val game = Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}); game.load(life)

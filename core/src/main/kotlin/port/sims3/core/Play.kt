@@ -9,7 +9,7 @@ class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wa
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
  * [slot] is the person. A [life] goes on at home, as in the original, wherever it was left; without it a new one begins.
  */
-class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null, private val sounds: Sounds = Sounds(settings)) : News, Errands {
+class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null, private val sounds: Sounds = Sounds(settings), private val keep: () -> Unit = {}) : News, Errands {
     override fun sound(number: Int) = sounds.play(number)
     override fun shake(ms: Int) = sounds.shake(ms)
 
@@ -42,6 +42,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     /** The player goes back to the main menu. */
     var over = false; private set
+    /** With [over]: the player leaves the program too. */
+    var quitting = false; private set
+    /** With [over]: what was not saved is given up. */
+    var abandoned = false; private set
     /** The player is dead, and this life is not to be saved. */
     var died = false; private set
     fun save() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
@@ -66,9 +70,22 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     // a trip: the curtain falls, the other place is made, the curtain rises
 
     private val curtain = Curtain()
-    private var leaving: (() -> Unit)? = null; private var arriving: (() -> Unit)? = null
+    private var leaving: (() -> Unit)? = null; private var ending = false; private var arriving: (() -> Unit)? = null
     /** The player leaves for another place; [minutes] go by when it is on the screen. */
-    private fun travel(minutes: Int = 0, open: () -> Unit) { if (!curtain.closing) curtain.close(); cursor.stop(); leaving = { open(); deeds!!.leap = minutes } }
+    private fun travel(minutes: Int = 0, open: () -> Unit) {
+        fun go() { if (!curtain.closing) curtain.close(); cursor.stop(); leaving = { open(); deeds!!.leap = minutes } }
+        if (settings.switches[REMINDING] != true) return go()
+        closeMenus(); guide = null; cursor.stop()
+        messages.add(0, Message(texts[781], 788, question = true, otherwise = ::go) { keep(); go() })
+    }
+    /** The curtain falls and the life is left. */
+    private fun end() { if (!curtain.closing) curtain.close(); cursor.stop(); ending = true; leaving = {} }
+    /** Behind the fallen curtain. Returns true when there is nothing more to do in this step. */
+    private fun left(): Boolean {
+        if (leaving == null || curtain.moving) return false
+        if (ending) over = true else { arriving = leaving; leaving = null; screen = null; messages.clear() }
+        return true
+    }
     /** The new place comes on the screen, if there is one to come. */
     fun arrive() { val open = arriving ?: return; arriving = null; open(); curtain.open(); setClock() }
 
@@ -87,7 +104,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         now.enter(hero)
         queue.clear(); menus.clear(); asked = null; ui.marquee.clear(); guide = null; unwatch(); ticker = null
         fading = LIGHT; dark = 0; toWork = false; welcomed = false; desk.arrive(); shownFeeling = game.feelingStrength
-        clock.play(CLOCK_GOES, true, true); good.play(725, true, true); bad.play(724, true, true); crystal.play(702, true, true)
+        clock.play(CLOCK_GOES, true, true); good.play(725, true, true); bad.play(724, true, true); crystal.play(702, true, true); back.play(674, false, true); forth.play(676, false, true)
         cursor.place(Ground.mapX(x, y), Ground.mapY(x, y)); cursor.stop(); cursor.choose(ANYTHING)
         camera.jump(scene.layers[0], cursor.x, cursor.y)
     }
@@ -322,7 +339,28 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
         return Choices(458, list, Menu.FRAMED)
     }
-    private fun pauseMenu(): Choices { sounds.silence(); return Choices(625, listOf(Choice(779) { closeMenus() }, Choice(760) { messages.add(0, Message(texts[761], 760, question = true) { over = true }) }), Menu.FRAMED) }
+    private fun pauseMenu(): Choices {
+        sounds.silence()
+        fun ask(name: Int, text: Int, title: Int, yes: () -> Unit) = Choice(name) { messages.add(0, Message(texts[text], title, question = true, then = yes)) }
+        return Choices(625, listOf(
+            Choice(779) { closeMenus() },
+            Choice(622) { menus += options() },
+            Choice(362) { menus += help() },
+            ask(782, 783, 788) { keep(); closeMenus() },
+            ask(786, 787, 788) { keep(); end() },
+            ask(784, 785, 788) { keep(); quitting = true; end() },
+            ask(760, 761, 760) { abandoned = true; end() }), Menu.FRAMED)
+    }
+    private fun options() = Choices(622, Settings.IN_GAME.map { Choice(it) { switch(it) } }, Menu.FRAMED, 202).also { it.menu.switches += settings.switches }
+    private fun switch(item: Int) {
+        val on = !settings.switches.getValue(item)
+        if (!on && item == Settings.SOUND) sounds.music(false)
+        settings.switches[item] = on
+        if (on && item == Settings.SOUND) sounds.play(Sounds.CLICK)
+        if (item == Settings.VIBRATION) sounds.shake(600)
+        menus.last().menu.switches[item] = on
+    }
+    private fun help() = Choices(362, MainMenu.HELP.mapIndexed { i, topic -> Choice(topic) { scrolled = 0; messages.add(0, Message(texts[MainMenu.HELP_TEXTS[i]], topic, reading = true)) } }, Menu.FRAMED)
     private val stopped get() = menus.isNotEmpty() && menus.last().look == Menu.FRAMED
 
     // the way to the places that were visited, shown over the map of the town
@@ -338,10 +376,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun point(of: Guide) { of.place = scene.anyOfType(of.places[of.at])!!; cursor.attach(of.place) }
     private fun stepGuide(of: Guide, k: Keys) {
         if (desk.back(k)) { guide = null; return }
-        if (desk.yes(k)) { guide = null; return act() }
+        if (desk.yes(k)) { guide = null; desk.keys(1, 1024); return act() } // the keys rise anew
         val by = if (k.pressed(Keys.LEFT)) -1 else if (k.pressed(Keys.RIGHT)) 1 else return
         of.at = (of.at + by + of.places.size) % of.places.size
-        point(of)
+        if (of.places.size > 1) point(of)
         if (by < 0) back.play(675, false, true) else forth.play(677, false, true)
     }
     private fun draw(out: Frame, of: Guide) {
@@ -362,7 +400,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     // windows and screens
 
     /** [lesson]: its number; a lesson lies over the game, which stands but does not go to another picture. The first one may be ended at once with "no". */
-    private class Message(val text: CharSequence, val title: Int, val question: Boolean = false, val lesson: Int = -1, val then: () -> Unit = {}) { var shown = false; var long = false }
+    private class Message(val text: CharSequence, val title: Int, val question: Boolean = false, val lesson: Int = -1, val reading: Boolean = false, val otherwise: () -> Unit = {}, val then: () -> Unit = {}) { var shown = false; var long = false }
     private val messages = ArrayList<Message>()
     private var screen: Screen? = null
     private var wishCame = false
@@ -430,7 +468,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         desk.begin()
         curtain.advance(ms)
         val dim = fading != LIGHT && messages.isEmpty() && screen == null
-        if (!dim && leaving != null && !curtain.moving) { arriving = leaving; leaving = null; screen = null; messages.clear(); return }
+        if (!dim && left()) return
         if (!dim && !curtain.moving) input(keys, ms)
         settle()
         if (over) return
@@ -448,8 +486,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun chooseKeys() {
         val m = messages.firstOrNull()
         when {
-            screen != null -> if (menus.isNotEmpty()) desk.keys(4, if (menus.last().list[0].name == NOTHING) 0 else 16)
-            m != null -> if (m.question) desk.keys(512, 256) else desk.keys(0, 8)
+            screen != null && (screen !is Minigame || m == null) -> if (menus.isNotEmpty()) desk.keys(4, if (menus.last().list[0].name == NOTHING) 0 else 16)
+            m != null -> if (m.question) desk.keys(512, 256) else if (m.reading) desk.keys(4, 0) else desk.keys(0, 8)
             menus.isNotEmpty() || guide != null -> desk.keys(4, 16)
             fading != LIGHT -> desk.keys(0, 0)
             else -> desk.keys(1, 1024)
@@ -480,22 +518,24 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (s != null) updateScreen(s, ms) else if (!busy) tick(keys, ms)
     }
     private fun show(m: Message) {
-        ui.marquee.clear(); desk.prepare(NoContent); desk.ask(m.text, m.title); m.shown = true
+        if (!m.reading) ui.marquee.clear()
+        desk.prepare(NoContent); desk.ask(m.text, m.title); m.shown = true
         // a long text gets the whole height and a scroll bar, as the help in the main menu does
-        m.long = m.lesson != -1 || content.forms.page.size > SHORT
+        m.long = m.lesson != -1 || m.reading || content.forms.page.size > SHORT
         if (m.long) content.forms.page.set(ui, m.text, 216 * 17 / 20 - ui.scrollBarWidth, false)
         content.forms.page.top = 0
     }
     private fun stepMessage(m: Message, k: Keys, ms: Int) {
         content.forms.page.move(ui, k, ms)
         val yes = desk.yes(k); val no = desk.back(k)
-        if (yes || no) { if (yes || !m.question) m.then()
+        if (m.reading) { if (no) messages.remove(m); return }
+        if (yes || no) { if (yes || !m.question) m.then() else m.otherwise()
             // the message stays until the curtain is down
             if (!curtain.closing || leaving == null) messages.remove(m) }
     }
     private fun stepMenu(k: Keys) {
         val m = menus.last()
-        if (desk.back(k)) { if (asked != null) company.told(); if (menus.size == 1) closeMenus() else { menus.removeAt(menus.size - 1); ui.marquee.clear() } }
+        if (desk.back(k)) { if (asked != null) company.told(); if (menus.size == 1) closeMenus() else if (menus.removeAt(menus.size - 1).look == Menu.FRAMED) scrolled = 0 else ui.marquee.clear() }
         else if (desk.yes(k)) m.list[m.menu.selected].action()
         else if (m.menu.moveDown(k)) ui.marquee.restart()
     }
@@ -512,7 +552,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     /** The menus over which a wish has come, they are there again afterwards. */
     private var aside: List<Choices> = emptyList()
     private fun leave(s: Screen) {
-        if (s is WishCame) { screen = null; ui.marquee.clear(); menus += aside; aside = emptyList(); return }
+        if (s is WishCame) { screen = null; ui.marquee.clear(); cursor.choose(ANYTHING); menus += aside; aside = emptyList(); return }
         screen = null; closeMenus(); desk.keys(1, 1024); ui.marquee.clear(); cursor.stop(); cursor.choose(ANYTHING)
         if (s is Memory) after(s)
         // from a page the player comes back to its line of the menu
@@ -528,8 +568,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun stepMinigame(s: Minigame, k: Keys, ms: Int) {
         val message = messages.firstOrNull()
         if (message != null || menus.isNotEmpty()) {
-            desk.begin()
-            if (message != null) stepMessage(message, k, ms) else stepMenu(k)
+            desk.begin(); curtain.advance(ms)
+            if (left()) return
+            if (curtain.moving) {} else if (message != null) stepMessage(message, k, ms) else stepMenu(k)
             desk.advance(ms)
             if (messages.isEmpty() && menus.isEmpty()) s.goOn()
             return
@@ -574,7 +615,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             thanks != null -> { messages += thanks!!; thanks = null }
             finding != null -> { found = null; open(finding()) }
             game.dreamCameTrue && !game.wentOn -> { game.wentOn = true; remember(Memory.DREAM, -1, texts[data.characters[game.character].name], texts[643]) }
-            game.allReached && !game.rewarded -> { game.allReached = false; game.rewarded = true; guide = null; messages += Message(texts[502], 251) { remember(Memory.SUMMARY) } }
+            game.allReached && !game.rewarded -> { game.allReached = false; game.rewarded = true; guide = null; keep(); messages += Message(texts[502], 251) { remember(Memory.SUMMARY) } }
             wishCame -> { wishCame = false; if (game.wish == -1) return false; guide = null; aside = menus.toList(); menus.clear(); shake(600); screen = WishCame(desk) }
             else -> return false
         }
@@ -617,6 +658,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     /** For checks: the names in the open menu, the minigame that is on, also under a window, and the text of the window. */
     val lines get() = menus.lastOrNull()?.list?.map { it.name } ?: emptyList()
     val minigame get() = screen as? Minigame
+    val reading get() = messages.firstOrNull()?.reading == true
     val said get() = messages.firstOrNull()?.text?.toString()
 
     /** For checks: all that a step shows and changes besides the life itself and the things. */
@@ -624,7 +666,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     val arranging get() = (screen as? Catalogue)?.page; val leap get() = deeds!!.leap; val others get() = company.print()
     fun zone(x: Int, y: Int) = ui.zones.find(x, y)
     fun print(name: (SceneObject?) -> String): String {
-        val m = menus.lastOrNull()?.takeIf { screen == null && messages.isEmpty() && it.title != 625 }
+        val m = menus.lastOrNull()?.takeIf { screen == null && messages.isEmpty() }
         return "cur${cursor.x},${cursor.y},${name(cursor.target)} cam${camera.x},${camera.y} dark${minOf(dark, 1000)} mood$shownFeeling money${desk.shownMoney} plan${queue.joinToString("") { "${it.action}@${name(it.target)}," }} " +
             "rows${m?.let { "${it.title}:${it.menu.selected}:${it.list.joinToString("") { l -> "${l.name}," }}" } ?: ""}"
     }
@@ -648,7 +690,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         unwatch()
         return if (there) Touch(Keys.OK, Keys.OK) else touch
     }
-    private fun row(row: Int) { val m = menus.last().menu; if (m.selected == row) pressedRow = row else if (row < m.size) { m.selected = row; ui.marquee.restart() } }
+    private fun row(row: Int) { val m = menus.last().menu; if (m.selected == row) pressedRow = row else if (row < m.size) m.selected = row }
     fun drag(y: Int) = if (screen is Minigame && messages.isEmpty() && menus.isEmpty()) Touch(0, 0) else if (screen != null || menus.isNotEmpty()) desk.drag(y) else Touch(0, 0)
     fun release(): Touch { val t = desk.release(); val open = pressedRow != -1 && messages.isEmpty() && menus.lastOrNull()?.menu?.selected == pressedRow; pressedRow = -1; return if (open) Touch(Keys.OK, Keys.OK) else t }
 
@@ -720,7 +762,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         val guide = guide
         if (guide == null) { if (arranging) ui.tab(out, 3, WIDTH - g.width(716) - 9, texts[BUILDING], g.height(716) + 2) else plans(out); time(out) }
         if (fading != LIGHT && camera.arrived) { val h = (minOf(dark, 1000) * HEIGHT / 1000 shr 1) + 1; out.color(0); out.fillRect(0, 0, WIDTH, h); out.fillRect(0, HEIGHT - h, WIDTH, h) }
-        if (guide != null) draw(out, guide)
+        if (guide != null) { inTalk().let { if (it != -1) person(out, it) }; draw(out, guide) }
         else if (pointed && !toWork && askedNow == null && !deeds!!.absorbed && messages.firstOrNull()?.lesson ?: -1 == -1) {
             out.clip(0, 0, WIDTH, HEIGHT)
             cursor.draw(ui, out, WIDTH / 2 - (camera.x shr 16), HEIGHT / 2 - (camera.y shr 16), cursor.target?.let { if (it === hero) null else nameOf(it) })
@@ -760,7 +802,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     private fun panel(out: Frame, arranging: Boolean) {
         val line = ticker; val tall = g.height(755); val who = inTalk()
-        if (guide == null || who != -1) person(out, who)
+        if (guide == null) person(out, who)
         if (!arranging && guide == null && who == -1) {
             var y = HEIGHT - if (line != null) tall else 0
             for (mood in game.moods) {
@@ -936,7 +978,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private val ENTRANCES = mapOf(111 to 79, 113 to 80, 112 to 81, 114 to 82)
         private val CAREERS = intArrayOf(79, 81, 80, 82)
         private val WELCOME = mapOf(79 to intArrayOf(17, 905, 906, 3), 81 to intArrayOf(19, 907, 908, 5), 80 to intArrayOf(18, 909, 910, 4), 82 to intArrayOf(20, 911, 912, 6))
-        private const val TEACHING = 937; private const val OWN_WILL = 142
+        private const val TEACHING = 937; private const val REMINDING = 780; private const val OWN_WILL = 142
         /** The pages in the menu. */
         private val ORDER = intArrayOf(803, 796, 804, 798, 805, 801, 800)
         private const val CANCEL = 795; private const val NOTHING = 44

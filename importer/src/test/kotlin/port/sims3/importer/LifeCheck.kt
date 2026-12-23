@@ -24,13 +24,28 @@ internal fun lives(content: Content, original: File, save: (String, Session) -> 
     p.wait(500)
     val money = p.session.play!!.game.money
     // through the pause menu to the main menu
-    p.free(); p.tap(Keys.RIGHT_SOFT, 300); p.tap(Keys.DOWN, 100); p.tap(Keys.OK, 300); p.tap(Keys.OK, 500)
+    p.free(); p.pause(786); val falls = p.session.play != null; p.tap(Keys.OK, 100); check("the curtain falls first", falls && p.session.play != null); p.wait(2000)
     val stored = p.session.store()
     check("left with ${field(stored, "money")} of $money", p.session.play == null && field(stored, "money").toInt() == money && Player(content, 1, stored).session.store() == stored)
     p.enter(); val same = p.session.play!!.game
     check("back: ${same.money}, career ${same.careers[0]}, bag ${same.bag[5]}", same.money == money && same.careers[0] == 2 && same.bag[5].toInt() == 1 && same.visitsFrom == 777)
     val other = Player(content, 2, stored); other.enter(); save("lifeagain", other.session)
     check("after a new start ${other.session.play!!.game.money}, on the screen: ${other.session.play!!.shown}", other.session.play!!.game.money == money && other.session.play!!.shown == "")
+
+    // leaving without saving: back to the last saving, also when the phone has stored the life in between
+    val r = Player(content, 7, stored); r.enter(); r.free()
+    fun Player.pay(n: Int) = session.play!!.game.pay(n)
+    r.pay(1000); r.session.store(); r.pause(782); r.tap(Keys.OK, 300); val on = r.session.play?.shown == ""; val kept1 = r.session.play!!.game.money
+    r.pay(5000); r.session.play!!.game.chooseTrait(15); val wishes = r.session.settings.wishesDone; r.session.settings.wishesDone = wishes or (1L shl 50); r.session.store(); r.free(); r.pause(760); r.tap(Keys.OK, 2000)
+    val given = field(r.session.store(), "money").toInt(); val left = r.session.play == null; r.enter()
+    check("saved and gone on $on, then given up: $given and ${r.session.play!!.game.money} of $kept1", on && left && given == kept1 && r.session.play!!.game.money == kept1 && r.session.settings.wishesDone == wishes)
+    r.free(); r.pay(-300); val last = r.session.play!!.game.money; r.pause(760); r.tap(Keys.OK, 2000); check("given up at once: ${field(r.session.store(), "money")}, not $last", field(r.session.store(), "money").toInt() == kept1)
+    // a new life that was never saved begins anew
+    val fresh = Player(content, 8); fresh.enter(); fresh.free(); fresh.pay(900); fresh.session.store(); fresh.pause(760); fresh.tap(Keys.OK, 2000); val none = !fresh.session.store().contains("#life 0"); fresh.enter()
+    check("a new life given up: $none, ${fresh.session.play!!.game.money}", none && fresh.session.play!!.game.money == 700)
+    // out of the program
+    fresh.free(); fresh.pay(50); fresh.pause(784); fresh.tap(Keys.OK, 0); var w = 0; while (!fresh.session.quit && w++ < 100) fresh.session.step(25)
+    check("saved and quit after $w steps: ${field(fresh.session.store(), "money")}", fresh.session.quit && w in 5..99 && field(fresh.session.store(), "money").toInt() == 750)
 
     // all kinds of damage: the older copy, or a new life for this person
     fun open(text: String) = Player(content, 3, text).run { enter(); session.play!!.game.money }

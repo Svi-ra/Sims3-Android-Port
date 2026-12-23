@@ -6,18 +6,20 @@ import java.io.File
 /** What the original calls the same picture; some have several names there. */
 private fun names(play: Play): List<String> = when (val w = play.shown.let { if (it == "trip") it else play.window }) {
     in setOf("Painting", "Dressing", "Strings", "Hoops") -> listOf("minigame"); "" -> listOf("place"); "dark" -> listOf("dark1", "dark2", "dark3")
-    "menu" -> listOf(when (play.title) { 625 -> "pause"; 458 -> "game"; else -> "menu" })
-    "message" -> listOf(if (play.title == 760) "leave" else "message", "screen18")
+    "menu" -> listOf(when (play.title) { 625 -> "pause"; 622 -> "options"; 362 -> "help"; 458 -> "game"; else -> "menu" })
+    "message" -> if (play.reading) listOf("helptext") else ASKED[play.said]?.let { listOf(it) } ?: listOf("message", "screen18")
     "Pages" -> listOf("screen8"); "PayDay" -> listOf("screen11", "screen18"); "JobOffer" -> listOf("screen10", "screen12"); "QuitJob" -> listOf("screen13"); "WishCame" -> listOf("screen14"); "Gathered" -> listOf("screen15"); "Shop" -> listOf("screen17")
     "Catalogue" -> listOf("catalogue" + PAGES[play.arranging]); "Memory" -> listOf("memory${play.picture}")
     else -> listOf(w)
 }
+private val ASKED = HashMap<String, String>()
 private val PAGES = mapOf(Catalogue.Page.LOOK to 1, Catalogue.Page.LIST to 2, Catalogue.Page.NO_PLACE to 3, Catalogue.Page.PLACE to 4, Catalogue.Page.BUY to 5, Catalogue.Page.DONE to 6, Catalogue.Page.NO_MONEY to 7,
     Catalogue.Page.SELL to 9, Catalogue.Page.MOVE to 10, Catalogue.Page.DELIVERED to 11, Catalogue.Page.NO_ROOM to 12, Catalogue.Page.FULL to 20)
 
 /** Whole steps of the game in every place under the keys and touches that the original got, see PlayDump.java. */
 internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(dir, "play") { expected ->
     content.ui.texts.language = 0
+    for ((text, name) in listOf(761 to "leave", 783 to "savego", 787 to "savemenu", 785 to "savequit", 781 to "remind")) ASKED[content.ui.texts[text]] = name
     lateinit var play: Play; val random = Random(0); val known = ArrayList<SceneObject>(); var before = ""; var broken = false; var first = true; var steps = 0
     val shots = System.getenv("SHOTS").orEmpty().split(',').mapNotNull { it.toIntOrNull() }
     val good = HashMap<String, Int>(); var lives = 0; var whole = 0; val firsts = HashMap<String, MutableList<String>>(); var life = ""
@@ -45,9 +47,9 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
             when (p[0]) {
                 "life" -> {
                     first = true; heard.clear(); random.restore(p[1].toLong())
-                    val taught = p[3].toBoolean()
+                    val taught = p[3].toBoolean(); val settings = Settings().also { it.switches[780] = p[5].toBoolean() }
                     val slot = Slot().apply { name = "Zed"; character = n(2); look = Look(p[4].split(',').map { it.toInt() }.toIntArray()); used = true }
-                    play = Play(content.copy(Ui(content.ui.graphics, content.ui.fonts, content.ui.texts)), slot, Settings(), random, sounds = Sounds(Settings(), speaker))
+                    play = Play(content.copy(Ui(content.ui.graphics, content.ui.fonts, content.ui.texts)), slot, settings, random, sounds = Sounds(settings, speaker)) { heard.append("save;") }
                     if (!taught) play.knowAll()
                 }
                 "place" -> {
@@ -76,9 +78,9 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
                     frame.noClip(); frame.pixels.fill(0xFF405060.toInt())
                     play.step(Keys(n(2), n(3)), n(1)); know()
                     val theirs = line.substringAfter(" = "); val shown = theirs.substringBefore(' '); val g = play.game
-                    val mine = if (play.over) listOf("trip") else names(play).let { if (it == listOf("trip") && theirs == "trip over") listOf("wrong") else it }
+                    val mine = if (play.over) listOf("trip") else names(play).let { if (it == listOf("trip") && theirs in setOf("trip over", "trip quit")) listOf("wrong") else it }
                     val b = StringBuilder("step ${p[1]} ${p[2]} ${p[3]} $touch = ").append(if (shown in mine) shown else mine[0])
-                    if (shown == "trip") { b.append(if (play.over) " over" else theirs.drop(4)) }
+                    if (shown == "trip") { b.append(if (play.quitting) " quit" else if (play.over) " over" else theirs.drop(4)) }
                     else if (shown != "minigame") {
                         play.draw(frame)
                         if (shown == "guide") play.scene.anyOfType(0) // the original looks for the place again, which takes a random number, whenever it draws its name
