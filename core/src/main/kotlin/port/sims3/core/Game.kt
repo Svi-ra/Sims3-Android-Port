@@ -474,6 +474,9 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     var wishesEver = 0L
     private val characterMask get() = if (character == -1) 0 else data.characters[character].mask
 
+    /** Numbers of the wishes of the character; [wishesDone] counts them in this order. */
+    val ownWishes get() = data.wishes.indices.filter { data.wishes[it].mask and characterMask != 0 }
+
     fun keepWish() {
         val i = keptWishes.indexOf(-1)
         if (i == -1 || wish == -1) return
@@ -877,7 +880,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     }
 
     companion object {
-        private const val ONE = 65536; private const val FULL = 100 * ONE
+        const val ONE = 65536; const val FULL = 100 * ONE
         private const val PAUSE = 2500
         const val DAY = 1440; private const val START = 840
         const val HUNGER = 0; const val SLEEP = 1; const val TOILET = 2; const val HYGIENE = 3; const val COMPANY = 4; const val FUN = 5

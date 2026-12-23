@@ -11,7 +11,7 @@ class GameData(
 
 /** A tool wears out after [uses] lessons, more of them at the high levels. */
 class Tool(val item: Int, val uses: Int)
-class Skill(val name: Int, val tools: List<Tool>, val ingredients: IntArray, /** gained by a lesson at every level */ val gains: IntArray, val levels: IntArray)
+class Skill(val name: Int, val tools: List<Tool>, /** two signs and a card for the day it is mastered */ val pictures: IntArray, /** gained by a lesson at every level */ val gains: IntArray, val levels: IntArray)
 
 class Requirement(val kind: Int, val amount: Int)
 class Position(val name: Int, val pay: Int, /** days of the week and what is wanted at work */ val flags: Int, val from: Int, val to: Int, val requirements: List<Requirement>)
@@ -37,7 +37,7 @@ class Turn(val to: Int, val scale: Int, val limit: Int)
 class Relation(val name: Int, val flags: Int, val news: Int, val about: Int, val turns: List<Turn>) {
     companion object { const val LIKES = 1; const val ENEMY = 2; const val LOVER = 8; const val FRIEND = 16; const val CLOSE = 32 }
 }
-class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, val group: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
+class Person(val name: Int, val character: Int, val look: Look, val home: Int, val flags: Int, /** lives with, -1 with nobody */ val partner: Int, val career: Int, val position: Int, val traits: IntArray, val favours: IntArray)
 
 /** How the other person takes an action. The last fitting one is used; -1 or 0 in a condition is any. */
 class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the second bit on */ val relations: Int, val conditions: Int,

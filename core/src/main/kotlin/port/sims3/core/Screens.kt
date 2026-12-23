@@ -56,7 +56,7 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
         if (soft.left >= 0 && corner(0, soft.leftZone)) { touched = 10; once = Keys.LEFT_SOFT }
         if (soft.right >= 0 && corner(240 - soft.rightZone, soft.rightZone)) { touched = 11; once = once or Keys.RIGHT_SOFT }
         return when (touched) {
-            Zones.PREVIOUS -> Touch(Keys.LEFT, 0); Zones.NEXT -> Touch(Keys.RIGHT, 0)
+            Zones.PREVIOUS -> Touch(Keys.LEFT, 0); Zones.NEXT -> Touch(Keys.RIGHT, 0); Zones.UP -> Touch(Keys.UP, 0); Zones.DOWN -> Touch(Keys.DOWN, 0)
             Zones.FIELD -> { tapped = true; Touch(Keys.OK, 0) }
             10 -> Touch(Keys.LEFT_SOFT, once); 11 -> Touch(Keys.RIGHT_SOFT, once)
             else -> { if (touched >= Zones.ROWS) line(touched - Zones.ROWS); Touch(0, 0) }
@@ -70,7 +70,7 @@ class Desk(val ui: Ui, val forms: Forms, val game: Game, val types: ObjectTypes)
         val key = if (lines < 0) Keys.DOWN else Keys.UP
         return Touch(key, key)
     }
-    fun release(): Touch { finger = false; return Touch(0, when (touched) { Zones.PREVIOUS -> Keys.LEFT; Zones.NEXT -> Keys.RIGHT; Zones.FIELD -> Keys.OK; 10 -> Keys.LEFT_SOFT; 11 -> Keys.RIGHT_SOFT; else -> 0 }) }
+    fun release(): Touch { finger = false; return Touch(0, when (touched) { Zones.PREVIOUS -> Keys.LEFT; Zones.NEXT -> Keys.RIGHT; Zones.UP -> Keys.UP; Zones.DOWN -> Keys.DOWN; Zones.FIELD -> Keys.OK; 10 -> Keys.LEFT_SOFT; 11 -> Keys.RIGHT_SOFT; else -> 0 }) }
 
     companion object {
         const val QUESTION = 1
@@ -84,6 +84,8 @@ abstract class Screen(protected val desk: Desk) : FormContent {
     protected val ui get() = desk.ui
     protected val game get() = desk.game
     protected val list get() = desk.forms.list
+    /** The place is seen behind as it is played, with the moods and the plans. */
+    open val overPlace get() = false
     /** The player goes back to the game. */
     var closed = false; protected set
 
@@ -110,7 +112,7 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
     private val item get() = goods[list.selected]
     private val price get() = game.price(item, flag)
 
-    init { ui.marquee.clear(); list.set(goods.size, ROW, 0); choose(0) }
+    init { ui.marquee.clear(); list.set(goods.size, THING, 0); choose(0) }
 
     private fun choose(n: Int) {
         val i = items[item]; val have = game.bag[item].toInt(); val price = price
@@ -141,36 +143,11 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
         desk.forms.draw(out, FORM)
         desk.bar(out)
     }
-    override fun list(out: Frame, kind: Int, x: Int, y: Int, w: Int, h: Int, list: ListView) {
-        val g = ui.graphics
-        val arrowWidth = g.width(NEXT); val arrowHeight = g.height(PREVIOUS)
-        val nameX = x + 25; val right = x + w - 3 - arrowWidth; val middle = right - 35 - arrowWidth
-        val nameWidth = middle - nameX - 2
-        val left = right - 30 - arrowWidth; val end = right + arrowWidth
-        var top = y
-        for ((line, n) in (list.first until list.count).withIndex()) {
-            if (top >= y + h) break
-            val i = items[goods[n]]; val chosen = n == list.selected
-            if (chosen) {
-                desk.forms.highlight(out, x, top, w, ROW, y + h, Forms.SELECTED, n == list.first)
-                val at = top + (ROW - arrowHeight shr 1)
-                ui.arrows(out, left, end, at)
-                ui.zones[Zones.PREVIOUS, left - 15, at - 15, arrowWidth + 30] = arrowHeight + 30
-                ui.zones[Zones.NEXT, end - arrowWidth - 5, at - 15, arrowWidth + 30] = arrowHeight + 30
-            }
-            if (top < y + h - 1) ui.zones[Zones.ROWS + line, x, top, w] = ROW
-            g.draw(out, i.icon, 0, x + 11, top + 18)
-            if (chosen) ui.marquee.draw(ui, out, line, desk.texts[i.name], Ui.PLAIN, nameX, top + 18, nameWidth, Align.MIDDLE)
-            else out.columns(nameX, nameWidth) { ui.text(out, desk.texts[i.name], Ui.PLAIN, nameX, top + 18, Align.MIDDLE) }
-            val have = game.bag[goods[n]] + if (chosen) count else 0
-            if (have > 0 || chosen) ui.text(out, "$have${desk.texts[OF]}${i.limit}", Ui.PLAIN, middle + (right - middle + arrowWidth + 3 shr 1), top + 18, Align.CENTER or Align.MIDDLE)
-            top += ROW
-            ui.fill(out, Desk.LINE, x, top, w, 1)
-        }
-        ui.fill(out, Desk.LINE, x + 22, y, 1, h); ui.fill(out, Desk.LINE, middle, y, 1, h)
-        ui.marquee.advance(25) // the long name runs faster here
+    override fun list(out: Frame, kind: Int, x: Int, y: Int, w: Int, h: Int, list: ListView) = desk.thingRows(out, x, y, w, h, list, items, arrows = true, allRun = false) { n ->
+        val chosen = n == list.selected
+        ThingRow(goods[n], game.bag[goods[n]] + if (chosen) count else 0, items[goods[n]].limit, chosen)
     }
-    private companion object { const val FORM = 25; const val ROW = 36; const val PREVIOUS = 669; const val NEXT = 671; const val NOT_FOR_SALE = 522; const val OF = 346 }
+    private companion object { const val FORM = 25; const val NOT_FOR_SALE = 522; const val OF = 346 }
 }
 
 /** Furniture for the house of the player: chosen from a list, then put to one of the marks. In a district it is delivered home. */
@@ -381,28 +358,6 @@ class JobOffer(desk: Desk, private val career: Int, private val position: Int) :
             desk.write(8, 7, Texts.clock(p.from) + t[855] + Texts.clock(p.to))
         }
     }
-}
-
-/** The page about the own work. */
-class OwnJob(desk: Desk) : Screen(desk) {
-    init { ui.marquee.clear(); desk.keys(4, 0) }
-    override fun input(k: Keys, ms: Int) { if (desk.back(k)) closed = true }
-    override fun draw(out: Frame, scene: () -> Unit) {
-        desk.prepare(this)
-        val career = game.careers[0]
-        if (career != -1) {
-            JobOffer.describe(desk, career, game.positions[0])
-            ui.slots[9] = 632; ui.slots[10] = Ui.EMPTY; ui.slots[11] = Ui.EMPTY
-            val flags = game.data.careers[career].positions[game.positions[0]].flags
-            // what comes with the position: at most three things
-            for ((i, a) in EXTRAS.filter { flags and it.first != 0 }.take(3).withIndex()) ui.slots[9 + i] = a.second
-        }
-        ui.slots[1] = 796
-        desk.forms.draw(out, if (career == -1) NO_JOB else JOB)
-        desk.bar(out)
-    }
-    private companion object { const val NO_JOB = 5; const val JOB = 6
-        val EXTRAS = listOf(16 to 627, 32 to 633, 1 to 628, 2 to 629, 4 to 630, 8 to 631) }
 }
 
 /** After a day of work: the pay, and now and then something has happened and the player is asked what to do. */

@@ -106,7 +106,7 @@ class Company(private val deeds: Deeds, private val texts: Texts, private val ra
         }
     }
     private fun reacts(who: Walker, what: Int, by: Walker, target: SceneObject?): Boolean {
-        if (who.sleeps || what == JEALOUS && data.people[who.id].group != (target as Walker).id) return false
+        if (who.sleeps || what == JEALOUS && data.people[who.id].partner != (target as Walker).id) return false
         val a = game.answer(by.id, who.id, what, false)
         if (a.reply == -1) return false
         who.interrupt()

@@ -8,7 +8,7 @@ class Zones {
     operator fun set(zone: Int, x: Int, y: Int, w: Int, h: Int) { at[zone * 4] = x; at[zone * 4 + 1] = y; at[zone * 4 + 2] = w; at[zone * 4 + 3] = h }
     /** The first zone under the point or -1. */
     fun find(x: Int, y: Int): Int = (0 until COUNT).indexOfFirst { at[it * 4 + 2] != -1 && x > at[it * 4] && x < at[it * 4] + at[it * 4 + 2] && y > at[it * 4 + 1] && y < at[it * 4 + 1] + at[it * 4 + 3] }
-    companion object { const val COUNT = 47; const val PREVIOUS = 1; const val NEXT = 2; /** The whole field of a minigame. */ const val FIELD = 9; const val ROWS = 12 }
+    companion object { const val COUNT = 47; const val PREVIOUS = 1; const val NEXT = 2; const val UP = 3; const val DOWN = 4; /** The whole field of a minigame. */ const val FIELD = 9; const val ROWS = 12 }
 }
 
 /** Long lines that run when they do not fit. Every line on the screen has a slot of its own. */
@@ -122,7 +122,7 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
     fun text(out: Frame, text: CharSequence?, font: Int, x: Int, y: Int, align: Int = 0) {
         if (text == null) return
         val f = use(font)
-        f.draw(out, text, x, if (align and Align.MIDDLE != 0) y - (f.lineHeight - f.leading shr 1) else y, align and (Align.CENTER or Align.RIGHT))
+        f.draw(out, text, x, if (align and Align.MIDDLE != 0) y - (f.lineHeight - f.leading shr 1) else y, align and (Align.CENTER or Align.RIGHT or Align.BOTTOM))
     }
     /** In the middle of the width, or cut with an ellipsis. */
     fun fitted(out: Frame, text: CharSequence, font: Int, x: Int, y: Int, width: Int) {
@@ -135,14 +135,14 @@ class Ui(val graphics: Graphics, val fonts: Array<Font>, val texts: Texts) {
     fun fill(out: Frame, color: Int, x: Int, y: Int, w: Int, h: Int) { out.color(graphics.colors[color]); out.fillRect(x, y, w, h) }
 
     /** A frame of 8 pieces: corners in the frames 0, 2, 4, 6, sides in 1, 3, 5, 7. */
-    fun frame(out: Frame, x: Int, y: Int, w: Int, h: Int, animation: Int, color: Int) {
+    fun frame(out: Frame, x: Int, y: Int, w: Int, h: Int, animation: Int, /** -1 leaves the middle as it is */ color: Int) {
         val g = graphics
         val cw = g.width(animation); val ch = g.height(animation)
         val left = x + cw; val right = x + w - cw; val top = y + ch; val bottom = y + h - ch
         g.draw(out, animation, 0, x, y); g.draw(out, animation, 2, right, y); g.draw(out, animation, 6, x, bottom); g.draw(out, animation, 4, right, bottom)
         out.rows(top, bottom - top) { g.draw(out, animation, 7, x, top); g.draw(out, animation, 3, right, top) }
         out.columns(left, right - left) { g.draw(out, animation, 1, left, y); g.draw(out, animation, 5, left, bottom) }
-        fill(out, color, left, top, right - left, bottom - top)
+        if (color != -1) fill(out, color, left, top, right - left, bottom - top)
     }
     fun panel(out: Frame, x: Int, y: Int, w: Int, h: Int) = frame(out, x, y, w, h, 693, 1)
     fun sheet(out: Frame, x: Int, y: Int, w: Int, h: Int) = frame(out, x, y, w, h, 694, 47)

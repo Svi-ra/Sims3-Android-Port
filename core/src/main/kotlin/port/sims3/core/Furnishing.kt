@@ -25,6 +25,15 @@ class FurnitureList(things: List<Furniture> = emptyList(), private val capacity:
     }
     /** A plot is another thing with what grows on it. */
     fun become(number: Int, type: Int) { get(number)?.let { places[number] = Furniture(type, it.x, it.y, it.direction) } }
+    /** The work that stands at home turns into the famous one when the top of a career is reached. Tells about every change: the old number, the new one. */
+    fun finishWork(career: Int, changed: (Int, Int) -> Unit) = each { i, f ->
+        if (f.type != Memory.PLACES[career]) return@each
+        val done = Furniture(Memory.TROPHIES[career], f.x, f.y, f.direction)
+        val number = add(done)
+        // the original falls when the house is full
+        if (number != -1) remove(i) else places[i] = done
+        changed(i, if (number != -1) number else i)
+    }
     inline fun each(action: (Int, Furniture) -> Unit) { for (i in 0 until size) get(i)?.let { action(i, it) } }
 }
 

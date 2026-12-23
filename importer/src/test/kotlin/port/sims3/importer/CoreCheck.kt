@@ -510,7 +510,7 @@ fun main(args: Array<String>) {
             b.toString().also { broken = it != line }
         }
     }
-    compareScreens(dir, g, archive, texts, fonts, places, world, frame) { it.print() }
+    for (name in listOf("screens", "pages")) compareScreens(name, dir, g, archive, texts, fonts, places, world, frame) { it.print() }
     compareMinigames(dir, g, archive, texts, fonts, places, world, frame, ::ToldOfDeeds) { it.print() }
     compare(dir, "people") { expected ->
         val streetTiles = readSheet("tileset_streetside", archive.read("tileset_streetside.png")); val wallTiles = readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png"))

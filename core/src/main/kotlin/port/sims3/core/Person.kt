@@ -68,7 +68,8 @@ class Figure(private val graphics: Graphics, private val wardrobe: Wardrobe) {
     fun advance(ms: Int, look: Look, front: Boolean) { if (!player.playing) stand(look, front); player.advance(ms) }
     /** Puts the middle of the person, not the feet, to the point. */
     fun drawCentered(out: Frame, look: Look, x: Int, y: Int) { val p = graphics.point(player.animation, 0, 1); draw(out, look, x - p[0], y - p[1]) }
-    fun drawFace(out: Frame, look: Look, x: Int, y: Int) = graphics.draw(out, if (look.male) 714 else 712, look[Look.HAIR], x, y, use = sheets)
+    /** [big] is for windows, the other one for the panel. */
+    fun drawFace(out: Frame, look: Look, x: Int, y: Int, big: Boolean = false) = graphics.draw(out, (if (look.male) 714 else 712) + if (big) 1 else 0, look[Look.HAIR], x, y, use = sheets)
     fun draw(out: Frame, look: Look, x: Int, y: Int) {
         player.draw(out, x, y, sheets)
         val head = graphics.point(player.animation, player.frame, 0)

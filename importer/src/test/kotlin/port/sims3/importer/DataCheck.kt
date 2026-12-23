@@ -11,7 +11,7 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
     }
     val all = ArrayList<Any>()
     fun <T> each(list: List<T>, vararg fields: (T) -> Any) { for (f in fields) all.add(list.map(f)) }
-    each(d.skills, { it.name }, { it.tools.map { t -> t.item } }, { it.tools.map { t -> t.uses } }, { it.gains }, { it.ingredients }, { it.levels })
+    each(d.skills, { it.name }, { it.tools.map { t -> t.item } }, { it.tools.map { t -> t.uses } }, { it.gains }, { it.pictures }, { it.levels })
     each(d.careers, { it.name }, { it.icon }, { it.place }, { it.boss }, { it.mishaps[0] }, { it.mishaps[1] }, { it.praise }, { it.praiseAtTop },
         { it.positions.map { p -> p.name } }, { it.positions.map { p -> p.pay } }, { it.positions.map { p -> p.flags } }, { it.positions.map { p -> p.from } },
         { it.positions.map { p -> p.to } }, { it.positions.map { p -> p.requirements.flatMap { r -> listOf(r.kind, r.amount) } } })
@@ -25,7 +25,7 @@ internal fun compareData(dir: File, archive: Archive) = compare(dir, "data") { e
     all += d.relationScales
     each(d.relations, { it.name }, { it.flags }, { it.news }, { it.about }, { it.turns.map { t -> t.to } }, { it.turns.map { t -> t.scale } }, { it.turns.map { t -> t.limit } })
     all += d.people.size
-    each(d.people, { it.name }, { it.character }, { it.look.values }, { it.home }, { it.flags }, { it.group }, { it.career }, { it.position }, { it.traits }, { it.favours })
+    each(d.people, { it.name }, { it.character }, { it.look.values }, { it.home }, { it.flags }, { it.partner }, { it.career }, { it.position }, { it.traits }, { it.favours })
     all += 0; all += "[]"; all += d.talkMoods
     all += d.actions.size
     each(d.actions, { it.name }, { it.label }, { it.flags }, { it.pose }, { it.steps }, { it.outcomes.map { o -> o.talkMood } }, { it.outcomes.map { o -> o.trait } },

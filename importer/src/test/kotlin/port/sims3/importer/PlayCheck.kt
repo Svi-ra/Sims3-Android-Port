@@ -17,7 +17,9 @@ internal class Player(private val content: Content, seed: Long, stored: String? 
     val session = Session(content, Random(seed), "1", stored)
     fun wait(ms: Int) { repeat(ms / 25) { session.step(25) } }
     fun tap(key: Int, ms: Int = 100) { session.key(key, true); session.step(25); session.key(key, false); wait(ms) }
-    fun messages() { var i = 0; while (session.play?.shown == "message" && i++ < 20) tap(Keys.OK, 200) }
+    /** What comes by itself and is closed with OK. */
+    var news = setOf("message", "WishCame", "Gathered", "Memory")
+    fun messages() { var i = 0; while (session.play?.shown in news && i++ < 60) tap(Keys.OK, 200) }
     /** Brings the cursor to a thing with touches and opens its menu. */
     fun touch(type: Int) = session.play!!.scene.objects.firstOrNull { it.type == type }?.let { touch(it) } ?: false
     fun touch(o: SceneObject): Boolean {
@@ -258,6 +260,7 @@ fun main(args: Array<String>) {
     fun content() = readContent { File(args[0], it).readBytes() }
     val original = File(args[0]).resolveSibling("save-load/sdk.rms")
     if (System.getenv("PLAY_ONLY") == "lives") exitProcess(if (lives(content(), original) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
+    if (System.getenv("PLAY_ONLY") == "pages") exitProcess(if (memories(content()) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "minigames") exitProcess(if (minigames(::content) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     Player(content(), 5).run {
         fun save(name: String) = ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, session.frame.pixels, 0, 240) }, "png", File(out, "play_$name.png"))
@@ -282,7 +285,7 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
@@ -327,5 +330,7 @@ fun main(args: Array<String>) {
     println("$seeds lives of $steps steps in ${(System.nanoTime() - started) / 1000000000} s, failed: $failed")
     for ((k, v) in TreeMap(seen)) print("$k: $v; ")
     println()
-    if (failed.get() > 0) exitProcess(1)
+    val missing = listOf("Pages", "Memory", "WishCame", "guide").filter { !seen.containsKey("screen $it") }
+    if (seeds >= 48 && missing.isNotEmpty()) println("FAIL never seen: $missing")
+    if (failed.get() > 0 || seeds >= 48 && missing.isNotEmpty()) exitProcess(1)
 }

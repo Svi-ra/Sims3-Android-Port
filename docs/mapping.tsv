@@ -213,3 +213,15 @@ p	var_int_j	postersRead	прочитано афиш	точно	код
 x	boolean_g()	saveSettings	запись настроек, запись 1 хранилища	точно	сверено в core
 x	boolean_h()	saveLife	запись жизни	точно	сверено в core
 x	p()	loadLife	чтение жизни; при ошибке новая	точно	сверено в core
+p	W	page	страница об игроке: 0–6 по кругу, 9 человек, 10 рецепт	точно	сверено в core
+p	ai	gathered	какая вещь собрана, −1 нет	точно	сверено в core
+p	void_e()	chooseSoftKeys	две клавиши под экраном по состоянию игры	точно	байт-код, сверено в core
+p	void_b(int n2)	enterState	новое состояние игры	точно	сверено в core
+x	var_int_Y	memoryKind	какая картинка воспоминаний: 0 смерть … 9 вершина карьеры	точно	сверено в core
+x	var_int_g	memoryPhase	1 камера идёт к игроку, 2 картинка, 3 конец	точно	сверено в core
+x	void_b(int n2, int n3, int n4, int n5)	openMemory	картинка: вид, человек, тексты сверху и снизу	точно	сверено в core
+x	z(int n2)	memoryTo	часть картинки и всё, что бывает после неё	точно	сверено в core
+x	void_e(int n2)	advanceMemory	время картинки	точно	сверено в core
+x	void_g()	memoryKeys	клавиши картинки	точно	сверено в core
+x	void_h()	drawMemory	рисование картинки	точно	сверено в core
+x	D()	shade	полосы затемнения под окном	точно	сверено в core

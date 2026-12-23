@@ -18,7 +18,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val look = slot.look.copy()
     private val figure = Figure(g, content.wardrobe).also { it.dress(look) }
     private val clothes = Array<Sheet?>(g.sheets.size) { i -> val s = g.sheets[i]; if (OF_PEOPLE.matches(s.id)) content.wardrobe.dress(look, s) else s }
-    private val home = FurnitureList(content.houses[0].furniture).also { list -> life?.get("home")?.let { list.load(it, types) } }
+    val home = FurnitureList(content.houses[0].furniture).also { list -> life?.get("home")?.let { list.load(it, types) } }
     /** Clothes of others, made when they are seen for the first time. */
     private val wardrobes = HashMap<Int, Array<Sheet?>>()
     override fun dress(who: Walker) {
@@ -32,7 +32,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     var over = false; private set
     /** The player is dead, and this life is not to be saved. */
     var died = false; private set
-    fun save() = Saved().also { if (game.allReached) game.rewarded = true; game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
+    fun save() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
 
     // the place
 
@@ -250,13 +250,47 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
                 if (house == 0) add(794) { open(Catalogue(desk, Furnishing(scene, home), scene, cursor, 0, ::sold).also { it.look() }) }
             }
             Game.Place.BUILDING -> { if (game.canGoToWork()) add(53) { goToWork() }; add(52) { goToTown(25) } }
-            Game.Place.TOWN -> { if (game.canGoToWork()) add(53) { goToWork() }; add(50) { goHome() } }
+            Game.Place.TOWN -> { if (game.canGoToWork()) add(53) { goToWork() }; add(50) { goHome() }; add(802) { openGuide() } }
         }
-        add(796) { open(OwnJob(desk)) }
+        for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
         return Choices(458, list, Menu.FRAMED, 225)
     }
     private fun pauseMenu() = Choices(625, listOf(Choice(779) { closeMenus() }, Choice(760) { closeMenus(); messages.add(0, Message(texts[761], 760, true) { over = true }) }), Menu.FRAMED, 225)
     private val stopped get() = menus.isNotEmpty() && menus.last().look == Menu.FRAMED
+
+    // the way to the places that were visited, shown over the map of the town
+
+    private class Guide(val places: List<SceneObject>) { var at = 0 }
+    private var guide: Guide? = null
+    private val back = AnimationPlayer(g).apply { play(674, true) }; private val forth = AnimationPlayer(g).apply { play(676, true) }
+    private fun openGuide() {
+        val places = types.types.indices.filter(game::hasVisited).mapNotNull { type -> scene.objects.firstOrNull { it.type == type } }
+        if (places.isEmpty()) return
+        watched = null; cursor.stop(); cursor.attach(places[0]); guide = Guide(places)
+    }
+    private fun stepGuide(of: Guide, k: Keys) {
+        desk.keys(4, 16)
+        if (desk.back(k)) { guide = null; return }
+        if (desk.yes(k)) { guide = null; return act() }
+        val by = if (k.pressed(Keys.LEFT)) -1 else if (k.pressed(Keys.RIGHT)) 1 else return
+        of.at = (of.at + by + of.places.size) % of.places.size
+        cursor.attach(of.places[of.at])
+        if (by < 0) back.play(675, false, true) else forth.play(677, false, true)
+    }
+    private fun draw(out: Frame, of: Guide) {
+        val o = of.places[of.at]
+        val px = (cursor.goalX - camera.x shr 16) + WIDTH / 2; val py = (cursor.goalY - camera.y shr 16) + HEIGHT / 2
+        g.draw(out, 741, 0, px, py)
+        g.point(741, 0, 0).let { ui.text(out, "${of.at + 1}", Ui.BOLD, px + it[0], py + it[1], Align.CENTER or Align.BOTTOM) }
+        val tall = g.height(700); val side = g.width(700, 3); val wide = g.width(674); val high = g.height(674)
+        ui.frame(out, 0, 0, WIDTH, HEIGHT, 700, -1)
+        ui.text(out, texts[802], Ui.BOLD, WIDTH / 2, tall shr 1, Align.CENTER or Align.MIDDLE)
+        ui.text(out, "${of.at + 1}${texts[559]}${if (o.has(NAMED) && o.of.nameText != Ui.EMPTY) texts[o.of.nameText] else ""}", Ui.PLAIN, WIDTH / 2, HEIGHT - (tall shr 1), Align.CENTER or Align.MIDDLE)
+        val y = HEIGHT - high - tall - 3; val left = side + 3; val right = 237 - wide - side
+        back.draw(out, left, y); forth.draw(out, right + wide + 1, y)
+        ui.zones[Zones.PREVIOUS, left - 5, y - 5, wide + 10] = high + 10
+        ui.zones[Zones.NEXT, right - 5, y - 5, wide + 10] = high + 10
+    }
 
     // windows and screens
 
@@ -264,9 +298,33 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val messages = ArrayList<Message>()
     private var screen: Screen? = null
     private var wishCame = false
+    /** Pictures to remember, shown one after another when no window is open. */
+    private val memories = ArrayList<() -> Memory>()
+    private fun remember(kind: Int, person: Int = -1, above: CharSequence? = null, below: CharSequence? = null) {
+        memories += { Memory(desk, kind, person, above, below, look, figure, content.wardrobe, { ms -> follow(ms); camera.arrived }) }
+    }
+    private fun showMemory() { game.pause(); closeMenus(); guide = null; cursor.stop(); ui.marquee.clear(); screen = memories.removeAt(0)() }
+    private fun after(m: Memory) {
+        when (m.kind) {
+            Memory.END -> over = true
+            // ten of such things in a day are too many
+            Memory.NIGHT -> if (game.playMinigame()) died(Texts.fill(texts[817], game.playerName))
+            Memory.PROMOTION -> if (game.positions[0] == data.careers[game.careers[0]].positions.size - 1) remember(Memory.WORK, 0)
+            Memory.WORK -> if (m.own) {
+                val career = game.careers[0]
+                home.finishWork(career) { was, now ->
+                    game.forgetThing(0, was)
+                    if (game.place == Game.Place.HOUSE && house == 0) scene.objects.firstOrNull { it.number == was && it.type == Memory.PLACES[career] }?.let { o ->
+                        o.remove(); scene.put(Memory.TROPHIES[career], o.x, o.y, o.direction, number = now)
+                    }
+                }
+                tell(if (m.skipped) 1057 else 1058, 1056)
+            }
+        }
+    }
     private val lessons = HashSet<Int>().also { set -> life?.get("lessons")?.let { set += it.toList() } }
     private fun tell(text: Int, title: Int) = message(texts[text], title)
-    private fun open(s: Screen) { closeMenus(); watched = null; screen = s }
+    private fun open(s: Screen) { closeMenus(); guide = null; watched = null; screen = s }
     private fun sold(o: SceneObject) { hero.reserve(null); queue.filter { it.target === o }.forEach(::cancel) }
 
     /** The menu of a piece of furniture, while the player arranges the house. */
@@ -293,13 +351,15 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         when {
             fading != LIGHT -> { desk.keys(0, 0); fade(keys, ms); tick(ms) }
             message != null -> stepMessage(message, keys, ms)
+            memories.isNotEmpty() -> { showMemory(); return stepScreen(screen!!, NO_KEYS, ms) }
             menus.isNotEmpty() -> { stepMenu(keys); if (!stopped) tick(ms) }
+            guide != null -> { stepGuide(guide!!, keys); if (menus.isEmpty()) tick(ms) }
             else -> stepPlace(keys, ms)
         }
         if (screen == null) desk.advance(ms)
     }
     private fun stepMessage(m: Message, k: Keys, ms: Int) {
-        if (!m.shown) { closeMenus(); cursor.stop(); ui.marquee.clear(); desk.prepare(NoContent); desk.ask(m.text, m.title); m.shown = true
+        if (!m.shown) { closeMenus(); guide = null; cursor.stop(); ui.marquee.clear(); desk.prepare(NoContent); desk.ask(m.text, m.title); m.shown = true
             // a long text gets the whole height and a scroll bar, as the help in the main menu does
             m.long = content.forms.page.size > SHORT
             if (m.long) content.forms.page.set(ui, m.text, 216 * 17 / 20 - ui.scrollBarWidth, false)
@@ -326,7 +386,11 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         }
         val placing = s is Catalogue && s.page != Catalogue.Page.LIST
         if (placing) follow(ms)
-        if (s.closed) { screen = null; menus.clear(); ui.marquee.clear(); cursor.choose(ANYTHING) }
+        if (!s.closed) return
+        screen = null; menus.clear(); ui.marquee.clear(); cursor.choose(ANYTHING)
+        if (s is Memory) after(s)
+        // from a page the player comes back to its line of the menu
+        if (s is Pages) gameMenu().let { m -> openMenu(m); m.menu.selected = m.list.indexOfFirst { it.name == s.page.title } }
     }
     /** The help and the menu of the pause lie over the minigame, which stands meanwhile. */
     private fun stepMinigame(s: Minigame, k: Keys, ms: Int) {
@@ -349,14 +413,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun stepPlace(k: Keys, ms: Int) {
         desk.keys(1, 1024)
         if (skipping) { skip(); return }
-        if (wishCame) {
-            wishCame = false
-            if (game.wish != -1) {
-                val room = -1 in game.keptWishes
-                messages += Message(texts[data.wishes[game.wish].text] + "||" + texts[if (room) 325 else 327], 798, room) { if (room) game.keepWish() }
-                return
-            }
-        }
+        if (game.dreamCameTrue && !game.wentOn) { game.wentOn = true; return remember(Memory.DREAM, -1, texts[data.characters[game.character].name], texts[643]) }
+        if (game.allReached && !game.rewarded) { game.allReached = false; game.rewarded = true; messages += Message(texts[502], 251) { remember(Memory.SUMMARY) }; return }
+        if (wishCame) { wishCame = false; if (game.wish != -1) return open(WishCame(desk)) }
         if (desk.back(k)) return openMenu(pauseMenu())
         if (desk.left(k)) return openMenu(gameMenu())
         cursor.steer(k, false)
@@ -369,7 +428,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         watched = null
         if (!cursor.arrived && cursor.gliding) return
         val o = cursor.target
-        if (o != null) { if (o !== hero) ask(o); return }
+        if (o != null) { if (o !== hero) ask(o) else if (game.place == Game.Place.TOWN) openGuide(); return }
         val x = Ground.x(cursor.x, cursor.y); val y = Ground.y(cursor.x, cursor.y)
         if (scene.grid.free(Grid.cell(x), Grid.cell(y))) plan(Deeds.GO, null, x, y)
     }
@@ -379,7 +438,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         // the menu of a person is on the left, that of a thing on the right
         if (at == null && menus.isNotEmpty() && !stopped) x += if (menus.last().look and Menu.LEFT != 0) -(WIDTH shl 14) else WIDTH shl 14
         val fromX = camera.x; val fromY = camera.y
-        camera.follow(scene.layers[0], x, y, ms)
+        camera.follow(scene.layers[0], x, y, ms, guide != null)
         if (at != null) cursor.shift(camera.x - fromX, camera.y - fromY)
     }
     private fun tick(ms: Int) {
@@ -390,6 +449,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (cursor.target?.gone == true) cursor.attach(null)
         follow(ms); ticker?.advance(ms)
         clock.play(if (stopped) CLOCK_STANDS else if (game.hurry) CLOCK_RUNS else CLOCK_GOES, true); clock.advance(ms)
+        back.advance(ms); forth.advance(ms); if (!back.playing) back.play(674, true); if (!forth.playing) forth.play(676, true)
         if (!stopped) { good.advance(ms); bad.advance(ms); crystal.advance(ms) }
         for (i in wishes.indices) { wishes[i].advance(ms); if (!wishes[i].playing && (wishes[i].animation == WISH_KEPT || game.keptWishes[i] != -1)) wishes[i].play(WISH, true) }
         val feeling = game.feelingStrength; val rest = feeling - shownFeeling
@@ -404,8 +464,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
 
     /** For checks: what takes the screen now. */
-    val shown get() = screen?.takeIf { it !is Minigame || messages.isEmpty() && menus.isEmpty() }?.let { it::class.java.simpleName } ?: if (fading != LIGHT) "dark" else if (messages.isNotEmpty()) "message" else if (menus.isNotEmpty()) "menu" else ""
+    val shown get() = screen?.takeIf { it !is Minigame || messages.isEmpty() && menus.isEmpty() }?.let { it::class.java.simpleName } ?: if (fading != LIGHT) "dark" else if (messages.isNotEmpty()) "message" else if (guide != null) "guide" else if (menus.isNotEmpty()) "menu" else ""
 
+    /** For checks: the page about the player or the kind of the picture that is shown, and where the guide is. */
+    val page get() = (screen as? Pages)?.page; val picture get() = (screen as? Memory)?.kind ?: -1; val guided get() = guide?.let { it.places[it.at] }
     /** For checks: the names in the open menu, the minigame that is on, also under a window, and the text of the window. */
     val lines get() = menus.lastOrNull()?.list?.map { it.name } ?: emptyList()
     val minigame get() = screen as? Minigame
@@ -420,7 +482,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         pressedRow = -1
         val s = screen
         val touch = desk.press(x, y) { row -> if (menus.isNotEmpty()) row(row) else s?.touch(row) }
-        if (touch.held != 0 || y >= HEIGHT || menus.isNotEmpty() || messages.isNotEmpty() || fading != LIGHT || !::scene.isInitialized) return touch
+        if (touch.held != 0 || y >= HEIGHT || menus.isNotEmpty() || guide != null || messages.isNotEmpty() || fading != LIGHT || !::scene.isInitialized) return touch
         if (s != null && !(s is Catalogue && s.page in ON_MAP)) return touch
         val there = cursor.touch(scene, camera.x + (x - WIDTH / 2 shl 16), camera.y + (y - HEIGHT / 2 shl 16))
         watched = null
@@ -455,7 +517,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             return
         }
         if (s != null) {
-            s.draw(out) { place(out, true) }
+            s.draw(out) { place(out, !s.overPlace, s !is Memory) }
             if (menus.isNotEmpty()) menu(out, menus.last())
             return
         }
@@ -469,12 +531,13 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         else menus.lastOrNull()?.let { if (it.look == Menu.FRAMED) ui.shade(out); menu(out, it) }
     }
     private fun menu(out: Frame, m: Choices) = m.menu.draw(ui, out, m.look, m.wide)
-    private fun place(out: Frame, arranging: Boolean) {
+    private fun place(out: Frame, arranging: Boolean, pointed: Boolean = true) {
         scene.draw(out, camera.x, camera.y, 0, 0, WIDTH, HEIGHT)
-        if (!arranging) plans(out)
-        time(out)
+        val guide = guide
+        if (guide == null) { if (!arranging) plans(out); time(out) }
         if (dark > 0) { val h = (dark * HEIGHT / 1000 shr 1) + 1; out.color(0); out.fillRect(0, 0, WIDTH, h); out.fillRect(0, HEIGHT - h, WIDTH, h) }
-        else if (menus.isEmpty() || stopped) {
+        else if (guide != null) draw(out, guide)
+        else if (pointed && (menus.isEmpty() || stopped)) {
             out.clip(0, 0, WIDTH, HEIGHT)
             cursor.draw(ui, out, WIDTH / 2 - (camera.x shr 16), HEIGHT / 2 - (camera.y shr 16), cursor.target?.let(::nameOf))
             out.noClip()
@@ -508,7 +571,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     private fun panel(out: Frame, arranging: Boolean) {
         val line = ticker; val tall = g.height(755)
-        if (!arranging) {
+        if (!arranging && guide == null) {
             var y = HEIGHT - if (line != null) tall else 0
             for (mood in game.moods) {
                 if (mood == -1) continue
@@ -543,14 +606,24 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
 
     // news
 
-    override fun message(text: CharSequence, title: Int, picture: Int) { messages += Message(text, title) }
+    override fun message(text: CharSequence, title: Int, picture: Int) {
+        messages += Message(text, title) {
+            when (picture) {
+                1 -> goToTown(25)
+                2 -> if (hero.task.action == Walker.WORK) hero.interrupt()
+                3 -> remember(Memory.JOB, -1, texts[947]); 4 -> remember(Memory.PROMOTION, -1, texts[496])
+                6 -> lesson(30, 1031, 1030); 7 -> lesson(29, 1029, 1028)
+            }
+        }
+    }
     override fun line(text: CharSequence) { ticker = Ticker(text, ui.width(text, Ui.BOLD)) }
     override fun lesson(number: Int, title: Int, text: Int) { if (settings.switches[TEACHING] == true && lessons.add(number)) tell(text, title) }
     override fun moodCame(mood: Int) { deeds?.moodCame(mood) }
     override fun moodWent(mood: Int) { deeds?.moodWent(mood) }
     override fun fellAsleep() { deeds?.fellAsleep() }
     override fun accident() { deeds?.accident() }
-    override fun died(text: CharSequence) { died = true; messages.add(0, Message(text, Ui.EMPTY) { over = true }) }
+    override fun died(text: CharSequence) { died = true; messages.clear(); memories.clear(); remember(Memory.END, -1, text) }
+    override fun married(person: Int) = remember(Memory.WEDDING, person, texts[143])
     override fun wishCame(wish: Int) { wishCame = wish != -1 }
     override fun wishLeft(wish: Int) = line("${texts[620]} ${texts[data.wishes[wish].text]}")
     override fun wishKept(place: Int) { wishes[place].play(WISH_KEPT, false, true) }
@@ -572,6 +645,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     } }
     /** Which minigame is on the screen, and the thing or the person it is played with. */
     private var playing = 0; private var playedAt: SceneObject? = null
+    override fun moment(number: Int, person: Int, text: Int) =
+        remember(number, person, texts[text], if (number == Memory.SKILL) Texts.fill(texts[856], texts[data.skills[person].name]) else null)
+    override fun memory(number: Int) = remember(Memory.WORK, number)
+    override fun gathered(item: Int, many: Int) { next = { open(Gathered(desk, content.items, item, many)) } }
     override fun shop(type: Int) { next = { open(Shop(desk, type, content.items)) } }
     override fun catalogue() { next = {
         val shop = if (game.place == Game.Place.BUILDING) 0x8000000 shl game.map - FIRST_DISTRICT else 0
@@ -603,6 +680,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         lesson(0, 923, 924)
     }
 
+    private val NO_KEYS = Keys(0, 0)
     private object NoContent : FormContent
     companion object {
         const val WIDTH = 240; const val HEIGHT = 265
@@ -618,6 +696,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private val CAREERS = intArrayOf(79, 81, 80, 82)
         private val WELCOME = mapOf(79 to intArrayOf(17, 905, 906), 81 to intArrayOf(19, 907, 908), 80 to intArrayOf(18, 909, 910), 82 to intArrayOf(20, 911, 912))
         private const val TEACHING = 937; private const val OWN_WILL = 142
+        /** The pages in the menu. */
+        private val ORDER = intArrayOf(803, 796, 804, 798, 805, 801, 800)
         private const val CANCEL = 795; private const val NOTHING = 44
         private const val NOT_LISTED = 0x40000; private const val SEEDS = 32
         private const val SLEEP = 128; private const val FALL_ASLEEP = 6; private const val LEAVE = 25

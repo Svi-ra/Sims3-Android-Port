@@ -541,22 +541,8 @@ class MainMenu(
         val given = settings.wishesGiven; val done = settings.wishesDone and given
         val all = data.wishes.indices
         val order = all.filter { done shr it and 1L != 0L } + all.filter { (given and done.inv()) shr it and 1L != 0L }
-        val tall = 3 * ui.lineHeight + 6; val icon = g.width(682); val textX = x + icon + 9; val width = x + w - textX - 3
-        ui.fill(out, 46, x + icon + 6, y, 1, h)
-        var top = y; var shown = 0
-        for (i in list.first until list.count) {
-            if (top >= h) break
-            val wish = order.getOrNull(i)
-            val text = texts[wish?.let { data.wishes[it].text } ?: 329]
-            val font = ui.use(Ui.PLAIN); val lines = font.wrap(text, width); val count = lines.size - 1
-            val more = if (count == 4) 4 else 0
-            out.rows(top, if (top + tall > y + h) h - shown * tall else tall + 9) {
-                font.drawLines(out, text, lines, textX, top + (tall shr 1) + more - (font.lineHeight * count shr 1), gap = 1)
-            }
-            g.draw(out, 682, if (wish == null) 2 else if (done shr wish and 1L != 0L) 1 else 0, x + 3, top + (tall - icon shr 1))
-            shown++
-            top += tall + if (count == 4) 10 else 0
-            ui.fill(out, 46, x, top, w, 1)
+        ui.wishRows(out, x, y, w, h, list, bottom = h) { i ->
+            order.getOrNull(i).let { if (it == null) WishRow(329, 682, 2) else WishRow(data.wishes[it].text, 682, if (done shr it and 1L != 0L) 1 else 0) }
         }
     }
     /** The description of the dream under the cursor. The box has room for the longest one, so the original never comes to scrolling it. */
@@ -572,19 +558,7 @@ class MainMenu(
         font.drawLines(out, text, lines, b.x + 4, b.y + 4 + line, gap = 1)
         return h
     }
-    private fun chosenTraits(out: Frame?, b: Box): Int {
-        val line = ui.lineHeight + 1; val h = 8 + 6 * line
-        if (out == null) return h
-        ui.box(out, b.x, b.y, b.w, h)
-        ui.text(out, texts[224], Ui.PLAIN, b.x + 4, b.y + 4)
-        var y = b.y + 5 + line
-        for ((i, t) in person.traits.withIndex()) {
-            ui.text(out, "${i + 1}${texts[559]}", Ui.PLAIN, b.x + 4, y)
-            if (t != -1) ui.text(out, texts[data.traits[t].name], Ui.PLAIN, b.x + 16, y) else ui.fill(out, 0, b.x + 16, y + line - 2, b.w - (b.w shr 1), 1)
-            y += line
-        }
-        return h
-    }
+    private fun chosenTraits(out: Frame?, b: Box) = ui.traitBox(out, b, 224, person.traits.toList(), data)
 
     companion object {
         const val NONE = -1

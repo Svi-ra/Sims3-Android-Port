@@ -27,7 +27,7 @@ public class News {
         "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
     private static final Map<String, List<String>> SHOW_SCREENS = Map.of(
         "p", List.of("c(I)V", "c(II)V", "b(II)V", "a(BII)V", "e(I)V", "f(I)V", "h(II)V", "r()V", "m(I)V", "c()V"),
-        "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("b(IIII)V"));
+        "r", List.of("o(I)V", "p(I)V", "F()V", "a(ILa;)V"), "h", List.of("a(II)Z"), "x", List.of("v(I)V"));
     /** Where a window leads to when it is set: it is not shown, and so the game must go on without it. */
     static java.lang.reflect.Field state;
     /** The player in a place, who takes part in what is told. */
