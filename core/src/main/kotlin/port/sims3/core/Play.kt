@@ -411,6 +411,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         }
         for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
         if (settings.extras && scene.view != null) { ui.written[VIEW] = word(0); list += Choice(-VIEW) { scrolled = 0; openMenu(viewMenu()) } }
+        else if (settings.extras) { ui.written[VIEW] = word(if (settings.light) 6 else 5); list += Choice(-VIEW) { closeMenus(); settings.light = !settings.light } }
         return Choices(458, list, Menu.FRAMED)
     }
 
@@ -438,7 +439,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     // how the house is shown
 
     private fun word(n: Int) = (if (texts.languages[texts.language] == "pl") VIEWS_PL else VIEWS_RU)[n]
-    private fun viewMenu() = Choices(-VIEW, (HouseView.ORIGINAL until HouseView.MODES).map { mode -> Choice(-VIEW, word(mode + 2)) { closeMenus(); show(mode) } }, Menu.FRAMED).also { it.menu.selected = settings.view + 1 }
+    private fun viewMenu() = Choices(-VIEW, (HouseView.ORIGINAL until HouseView.MODES).map { mode -> Choice(-VIEW, word(mode + 2)) { closeMenus(); show(mode) } } + Choice(-VIEW, word(if (settings.light) 6 else 5)) { closeMenus(); settings.light = !settings.light }, Menu.FRAMED).also { it.menu.selected = settings.view + 1 }
     /** The name of the look is seen for a while after it was changed. */
     private var viewNamed = 0
     private fun show(mode: Int) { settings.view = mode; viewNamed = 1500 }
@@ -578,6 +579,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
 
     /** First the keys, then all that moves by itself; both only of what is on the screen. */
     fun step(keys: Keys, ms: Int) {
+        sinceDrawn += ms
         arrive(); settle(); chooseKeys()
         val s = screen
         if (s is Minigame) return stepMinigame(s, keys, ms)
@@ -878,7 +880,12 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private val wishes = Array(4) { AnimationPlayer(g) }
     private var shownFeeling = 0
 
+    /** Whether there is a place in the frame that [Scene.light] has to be put on. */
+    var lit = false; private set
+    private var sinceDrawn = 0
+
     fun draw(out: Frame) {
+        lit = false; out.isPlain()
         out.noClip()
         if (arriving != null) { out.color(0); return out.fillRect(0, 0, WIDTH, 320) }
         desk.curtain = curtain.moving
@@ -915,6 +922,13 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     private fun place(out: Frame, arranging: Boolean, pointed: Boolean = true) {
         setView()
+        lit = settings.light && settings.extras && out.planes != null
+        if (!lit) scene.light = null
+        else {
+            val light = scene.light ?: Light(scene).also { scene.light = it }
+            light.move(sinceDrawn, game.exactMinute, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2, WIDTH, HEIGHT)
+        }
+        sinceDrawn = 0
         scene.draw(out, camera.x, camera.y, 0, 0, WIDTH, HEIGHT)
         (screen as? Placing)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
         (screen as? Building)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
@@ -1124,7 +1138,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private const val HOUSE_NAME = 10
         /** The same for the line about the look of the house. */
         private const val VIEW = 11; private const val BUILD = 12
-        private val VIEWS_RU = listOf("ВИД ДОМА", "КАК В ОРИГИНАЛЕ", "ПОЛ", "СТЕНЫ", "КРЫША"); private val VIEWS_PL = listOf("WIDOK DOMU", "JAK W ORYGINALE", "PODŁOGA", "ŚCIANY", "DACH")
+        private val VIEWS_RU = listOf("ВИД ДОМА", "КАК В ОРИГИНАЛЕ", "ПОЛ", "СТЕНЫ", "КРЫША", "ВКЛЮЧИТЬ ДЕНЬ И НОЧЬ", "ВЫКЛЮЧИТЬ ДЕНЬ И НОЧЬ"); private val VIEWS_PL = listOf("WIDOK DOMU", "JAK W ORYGINALE", "PODŁOGA", "ŚCIANY", "DACH", "WŁĄCZ DZIEŃ I NOC", "WYŁĄCZ DZIEŃ I NOC")
         const val WIDTH = 240; const val HEIGHT = 266
         private const val LONG_TEXT = 2; private const val SHORT = 11
         /** The small face on the sign of a talk has the skin of the player. */

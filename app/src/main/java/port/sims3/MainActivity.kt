@@ -2,6 +2,7 @@ package port.sims3
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -12,6 +13,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -19,6 +21,8 @@ import android.widget.TextView
 class MainActivity : Activity() {
     private lateinit var game: Game
     private lateinit var view: PhoneView
+    /** Null where there is no OpenGL ES 3: then the view draws the game. */
+    private var surface: GameSurface? = null
     private val prefs by lazy { getSharedPreferences("app", MODE_PRIVATE) }
     private var errorShown = false
 
@@ -30,14 +34,27 @@ class MainActivity : Activity() {
         view.clickMs = prefs.getInt("clickMs", Vibration.DEFAULT_CLICK_MS)
         val saved = prefs.getString(SKIN, null)
         view.skin = saved?.let { Skin.load(this, it) } ?: Skin.load(this, DEFAULT_SKIN)
-        setContentView(view)
+        val both = FrameLayout(this)
+        if (GameSurface.isPossible(this)) surface = GameSurface(this, game, ::withoutSurface).also { s ->
+            both.addView(s, FrameLayout.LayoutParams(1, 1))
+            // the view is being laid out itself when it tells the place
+            view.onPlace = { r -> val at = Rect(r); s.post { s.layoutParams = FrameLayout.LayoutParams(at.width(), at.height()).apply { leftMargin = at.left; topMargin = at.top } } }
+        } else game.shades = true
+        both.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(both)
         @Suppress("DEPRECATION")
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(0) { showMenu() }
     }
 
+    private fun withoutSurface() {
+        val s = surface ?: return
+        surface = null; game.shades = true; view.onPlace = null; (s.parent as FrameLayout).removeView(s)
+    }
+
     override fun onStart() {
         super.onStart()
-        game.onFrame = { if (game.startError == null) view.postInvalidateOnAnimation() else runOnUiThread(::showError) }
+        surface?.onResume()
+        game.onFrame = { if (game.startError == null) surface?.requestRender() ?: view.postInvalidateOnAnimation() else runOnUiThread(::showError) }
         game.onExit = { runOnUiThread(::quit) }
         game.resume()
         if (game.startError != null) showError()
@@ -46,6 +63,7 @@ class MainActivity : Activity() {
         view.releaseAll()
         game.onFrame = null
         game.pause()
+        surface?.onPause()
         super.onStop()
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {

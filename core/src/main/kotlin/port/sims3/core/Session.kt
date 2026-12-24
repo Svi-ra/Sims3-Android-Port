@@ -6,6 +6,9 @@ package port.sims3.core
  */
 class Session(private val content: Content, private val random: Random, private val version: String, stored: String? = null, speaker: Speaker = object : Speaker {}) {
     val frame = Frame(240, 320)
+    /** The light to put on the [frame], or null when it is shown as it is. Only for a frontend that has asked with [lighting]. */
+    val light: Light? get() = play?.takeIf { it.lit }?.scene?.light
+    fun lighting() { frame.planes = Planes(frame.pixels.size) }
     private val slots = List(3) { Slot() }
     val settings = Settings()
     private val sounds = Sounds(settings, speaker)

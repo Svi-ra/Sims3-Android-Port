@@ -30,6 +30,8 @@ class Settings {
     var language = -1
     /** How houses are shown, see [HouseView.mode]. */
     var view = HouseView.ORIGINAL
+    /** Day and night, lamps and shadows. */
+    var light = true
     /** Off for the comparison with the original, which has no such lines in its menus. */
     var extras = true
     /** New lives begin in the [SmallHouse], not in the house of the original. */

@@ -17,6 +17,18 @@ class Sheet(val id: String, val width: Int, val height: Int, val pixels: ByteArr
     /** The whole picture in colours, for what is drawn very often. */
     val colors by lazy(LazyThreadSafetyMode.PUBLICATION) { IntArray(width * height) { palette[pixels[it].toInt() and 255] } }
     fun color(x: Int, y: Int) = palette[pixels[x + y * width].toInt() and 255]
+    /** Which colours are windows of buildings, for the light; null for most sheets. */
+    val glass by lazy(LazyThreadSafetyMode.PUBLICATION) { Planes.glassOf(id, palette) }
+    /** The number of the window that a point of glass belongs to, 0 if it only has the colour: panes with a thin bar between them are one. */
+    val windows by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val n = IntArray(width * height); val glass = BooleanArray(n.size) { Planes.isPane(this, it) }; val todo = ArrayDeque<Int>()
+        for (i in n.indices) if (n[i] == 0 && glass[i]) {
+            n[i] = i + 1; todo += i
+            while (todo.isNotEmpty()) { val k = todo.removeLast(); val x = k % width; val y = k / width
+                for (v in maxOf(0, y - 2)..minOf(height - 1, y + 2)) for (u in maxOf(0, x - 2)..minOf(width - 1, x + 2)) { val o = u + v * width; if (n[o] == 0 && glass[o]) { n[o] = i + 1; todo += o } } }
+        }
+        n
+    }
     private companion object { const val UNUSED = 0xFF00FF }
 }
 

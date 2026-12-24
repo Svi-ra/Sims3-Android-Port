@@ -28,7 +28,7 @@ PLAY_ONLY=pages ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # только 
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
 COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
-bash tools/check.sh                           # всё своё ядро разом: сверка с готовым эталоном, сценарии, 48 случайных жизней; около 3,5 минуты на половине процессора (tools/half.sh), журналы в work/check. После правок в tools/oracle нужен core-check.sh
+bash tools/check.sh                           # всё своё ядро разом: сверка с готовым эталоном, сценарии, 48 случайных жизней; около 8 минут на половине процессора (tools/half.sh), журналы в work/check. После правок в tools/oracle нужен core-check.sh
 python -X utf8 tools/finish.py                # отделка дома из D:/SimsResearch в art/finish; нужна перед сборкой, см. BUILDING.md
 python -X utf8 tools/sides.py                 # недостающие стороны мебели из art/_sides в art/finish (sides0..2.png, sides.tsv); что рисовал PixelLab, записано в tools/sides.tsv; все стороны рядом — work/preview/sides_new.png
 PLAY_ONLY=sides ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # мебель с четырёх сторон: картинки, места подхода, стены сзади, люди в ней; 5 секунд
@@ -62,6 +62,8 @@ ANDROID_HOME=D:/Android/Sdk ANDROID_AVD_HOME=D:/Android/avd D:/Android/Sdk/emula
 ```
 
 - Телефон пользователя может быть подключён одновременно: всегда указывать устройство (`adb -s`, `ADB_SERIAL`).
+- Свет: `adb shell setprop log.tag.GameLight DEBUG` до запуска игры сверяет каждый кадр шейдера с ядром (`adb logcat -s GameLight`), `log.tag.GameNoGL DEBUG` включает вывод без OpenGL. Вернуть: `INFO`.
+- Картинки мест по часам на ПК: класс `LightPreviewKt` (`work/oracle/res work/preview 12,19.5,23 macromap,walls0`), проверки света: `LightCheckKt work/oracle/res`. Запускать классами тестов `importer`, как в `tools/check.sh`.
 - Если выключить эмулятор сразу после установки, установка может пропасть.
 - Пути вида `/data/...` в Git Bash портятся: нужен `MSYS_NO_PATHCONV=1`.
 

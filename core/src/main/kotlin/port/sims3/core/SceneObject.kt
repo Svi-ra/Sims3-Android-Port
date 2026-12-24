@@ -6,7 +6,7 @@ import kotlin.math.abs
 private const val WATER = 2; private const val STEAMING = 3; private const val COOKING = 7; private const val DOOR = 9
 private const val FLUSHED = 16; private const val WASHED = 18; private const val PLOT = 15
 private const val SWITCHED = 14; private const val LIT = 17; private const val PLAYING = 21
-internal const val PUFF = 5; internal const val AMOUNT = 6; private const val PUDDLE = 7; private const val EMPTY_PLOT = 41; private const val MAT = 54; private const val DISPLAY = 65
+internal const val PUFF = 5; internal const val AMOUNT = 6; internal const val SIGN = 4; private const val PUDDLE = 7; private const val EMPTY_PLOT = 41; private const val MAT = 54; private const val DISPLAY = 65
 
 /**
  * An object of a scene. x and y are ground coordinates, 16.16. direction 0..3.

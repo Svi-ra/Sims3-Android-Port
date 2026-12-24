@@ -42,6 +42,9 @@ class Game private constructor(private val app: Context) : Host {
 
     /** Copies the last finished frame. */
     fun copyFrame(out: IntArray) = synchronized(front) { front.copyInto(out) }
+    /** The original has no light of its own. */
+    fun copyShot(out: Shot) = copyFrame(out.pixels)
+    @Volatile var shades = false
 
     /** Runs an input callback of the game; like a real phone, an error in it must not close the application. */
     private inline fun input(action: () -> Unit) {

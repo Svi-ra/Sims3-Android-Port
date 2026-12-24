@@ -16,6 +16,9 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
     var skin: Skin? = null
         set(value) { releaseAll(); field = value; place(); invalidate() }
     var clickMs = Vibration.DEFAULT_CLICK_MS
+    /** Where the game is shown by a surface under this view, which leaves a hole there; without one it draws the game itself. */
+    var onPlace: ((Rect) -> Unit)? = null
+        set(value) { field = value; place(); invalidate() }
 
     private val frame = IntArray(Game.W * Game.H)
     private val screen = Bitmap.createBitmap(Game.W, Game.H, Bitmap.Config.ARGB_8888).apply { setHasAlpha(false) }
@@ -62,6 +65,7 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
         val left = dst.centerX() - Game.W * gameScale / 2
         val top = dst.centerY() - Game.H * gameScale / 2
         gameRect.set(left, top, left + Game.W * gameScale, top + Game.H * gameScale)
+        onPlace?.invoke(gameRect)
         up = if (s.smooth) Bitmap.createScaledBitmap(s.up, w, h, true) else s.up
         down = if (s.smooth) Bitmap.createScaledBitmap(s.down, w, h, true) else s.down
     }
@@ -76,16 +80,18 @@ class PhoneView(context: Context, private val game: Game, private val onMenu: ()
 
     override fun onDraw(canvas: Canvas) {
         val s = skin ?: return
+        if (onPlace != null) canvas.clipOutRect(gameRect)
         canvas.drawColor(s.background)
         drawBody(canvas, s, up, whole.apply { set(0, 0, s.width, s.height) })
         for (i in 0 until held.size()) (held.valueAt(i) as? Skin.Key)?.let { drawBody(canvas, s, down, it.rect) }
-        game.copyFrame(frame)
-        screen.setPixels(frame, 0, Game.W, 0, 0, Game.W, Game.H)
         if (s.frame != 0) {
             val b = (2 * scale).roundToInt()
             framePaint.color = s.frame
             canvas.drawRect(gameRect.left - b.toFloat(), gameRect.top - b.toFloat(), gameRect.right + b.toFloat(), gameRect.bottom + b.toFloat(), framePaint)
         }
+        if (onPlace != null) return
+        game.copyFrame(frame)
+        screen.setPixels(frame, 0, Game.W, 0, 0, Game.W, Game.H)
         canvas.drawBitmap(screen, null, gameRect, paint)
     }
 

@@ -384,9 +384,11 @@ private fun random(args: Array<String>, content: () -> Content) {
                 // every second one lives in the small house, every fourth in that of the original and every fourth in that one built anew
                 var p = Player(content, seed.toLong(), small = seed % 2 == 0); p.enter(seed % 3)
                 if (seed % 4 == 1 && !content.surfaces.empty) { p = Player(content, seed.toLong(), rebuilt(content, p.session.store())); p.enter(seed % 3); check(p.session.play!!.scene.view!!.shape.built) { "the house is not built anew" } }
-                val s = p.session
+                val s = p.session; s.lighting(); val shown = IntArray(240 * 320)
                 val keys = intArrayOf(1, 1, 1, 1, 4, 8, 16, 32, 64, 8, 16, 32, 64, 128, 1024, 2048, 2048, 4096, 8192)
                 while (i < steps && !s.quit) {
+                    // the light is put on some of the frames, as phones without OpenGL do
+                    if (r.nextInt(8) == 0) s.light?.let { it.shade(s.frame, shown); seen.getOrPut(if (it.night > 0) "screen Night" else "screen Day") { AtomicInteger() }.incrementAndGet() }
                     when (r.nextInt(8)) {
                         0, 1, 2 -> { val k = keys[r.nextInt(keys.size)]; last = "key $k"; s.key(k, true); val n = 1 + r.nextInt(if (k in 8..1024) 25 else 3); repeat(n) { s.step(25) }; s.key(k, false); i += n }
                         3 -> { val x = r.nextInt(240); val y = r.nextInt(320); last = "touch $x $y"; repeat(1 + r.nextInt(2)) { s.press(x, y); s.step(25); if (r.nextInt(4) == 0) { s.drag(x - 40 + r.nextInt(80), y - 60 + r.nextInt(120)); s.step(25) }; s.release(x, y); s.step(25) } }

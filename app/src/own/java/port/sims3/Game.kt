@@ -26,7 +26,7 @@ class Game private constructor(private val app: Context) {
         private set
     val vibration = Vibration(app)
 
-    private val front = IntArray(W * H)
+    private val front = Shot()
     private val people = AtomicFile(File(app.filesDir, "people.txt"))
     private val events = ConcurrentLinkedQueue<(Session) -> Unit>()
     @Volatile private var content: Content? = null
@@ -44,7 +44,8 @@ class Game private constructor(private val app: Context) {
             this.content = content
             val sound = Audio(app, content.sounds, vibration)
             synchronized(lock) { audio = sound; if (paused) sound.pause() }
-            val session = Session(content, Random(System.currentTimeMillis()), "0.7", stored, sound)
+            val session = Session(content, Random(System.currentTimeMillis()), version(), stored, sound)
+            session.lighting()
             Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - started} ms")
             var last = SystemClock.elapsedRealtime(); var sinceStored = 0L; var steps = 0; var work = 0L; var longest = 0L
             while (!session.quit) {
@@ -62,7 +63,7 @@ class Game private constructor(private val app: Context) {
                 val begin = SystemClock.elapsedRealtime()
                 val ms = begin - last; last = begin; sinceStored += ms
                 session.step(ms.toInt().coerceIn(1, 1000))
-                synchronized(front) { session.frame.pixels.copyInto(front) }
+                synchronized(front) { take(session) }
                 onFrame?.invoke()
                 val spent = SystemClock.elapsedRealtime() - begin
                 work += spent; longest = maxOf(longest, spent)
@@ -77,6 +78,7 @@ class Game private constructor(private val app: Context) {
             onFrame?.invoke()
         }
     }
+    private fun version() = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty().substringBefore('-')
     private fun finish(name: String): ByteArray? = try { app.assets.open("finish/$name").use { it.readBytes() } } catch (e: IOException) { null }
     /** Add-ons are folders in Android/data/port.sims3.core/files/addons; what became of each is written beside them. */
     private fun withAddons(content: Content): Content {
@@ -93,7 +95,23 @@ class Game private constructor(private val app: Context) {
     }
 
     /** Copies the last finished frame. */
-    fun copyFrame(out: IntArray) = synchronized(front) { front.copyInto(out) }
+    fun copyFrame(out: IntArray) = synchronized(front) { front.pixels.copyInto(out) }
+    fun copyShot(out: Shot) = synchronized(front) { out.set(front) }
+    /** On when there is no OpenGL: then the light is put on the frame here. */
+    @Volatile var shades = false
+    private fun take(session: Session) {
+        val light = session.light; val planes = session.frame.planes
+        front.lit = false; front.expected = null
+        if (light == null || planes == null) { session.frame.pixels.copyInto(front.pixels); return }
+        if (shades) return light.shade(session.frame, front.pixels)
+        session.frame.pixels.copyInto(front.pixels)
+        if (GameSurface.checks) front.expected = IntArray(W * H).also { light.shade(session.frame, it) }
+        front.lit = true; planes.foot.copyInto(front.foot); planes.glass.copyInto(front.glass)
+        front.size(light.width, light.height); light.ground.copyInto(front.ground); light.sky.copyInto(front.sky)
+        front.toU[0] = light.ux; front.toU[1] = light.uy; front.toU[2] = light.u0 + light.left * light.ux + light.top * light.uy
+        front.toV[0] = light.vx; front.toV[1] = light.vy; front.toV[2] = light.v0 + light.left * light.vx + light.top * light.vy
+        front.night = light.night; front.windows = light.windows; front.halosCount = light.halosCount; light.halos.copyInto(front.halos)
+    }
 
     fun key(code: Int, down: Boolean) { val mask = mask(code); if (mask != 0) events += { it.key(mask, down) } }
     /** The core counts the time of held keys itself. */

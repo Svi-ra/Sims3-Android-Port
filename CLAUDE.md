@@ -8,7 +8,7 @@
 2. [docs/DECISIONS.md](docs/DECISIONS.md): принятые решения и причины. Не пересматривать без нового повода.
 3. [docs/PLAN.md](docs/PLAN.md): этапы и условия готовности.
 4. По необходимости: [WORKFLOW](docs/WORKFLOW.md) (команды и ловушки), [ARCHITECTURE-ORIGINAL](docs/ARCHITECTURE-ORIGINAL.md),
-   [FORMATS](docs/FORMATS.md), [SKINS](docs/SKINS.md), [ADDONS](docs/ADDONS.md), [mapping.tsv](docs/mapping.tsv) (имена полей и методов оригинала).
+   [FORMATS](docs/FORMATS.md), [SKINS](docs/SKINS.md), [ADDONS](docs/ADDONS.md), [BACKLOG](docs/BACKLOG.md) (отложенные идеи), [mapping.tsv](docs/mapping.tsv) (имена полей и методов оригинала).
 
 ## Правила
 

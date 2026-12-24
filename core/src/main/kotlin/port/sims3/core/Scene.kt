@@ -118,6 +118,9 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     val entrances = ArrayList<Furniture>()
     /** Only in houses: the look with whole walls or a roof. */
     var view: HouseView? = null; internal set
+    /** The light of the hour and of lamps, or null for the look of the original. */
+    var light: Light? = null
+        set(value) { field = value; view?.light = value }
     /** Cells closed by the street. */
     internal var fences = IntArray(0)
     /** The walls of the house are others now: so are the ways, and whoever is going somewhere looks for a new one. */
@@ -224,6 +227,8 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     fun draw(out: Frame, cameraX: Int, cameraY: Int, x: Int, y: Int, w: Int, h: Int) {
         val left = (cameraX - (w shr 1 shl 16)) shr 16; val top = (cameraY - (h shr 1 shl 16)) shr 16
         val view = view?.takeIf { it.drawn }
+        out.planes?.let { it.left = left - x; it.top = top - y }
+        out.isGround()
         if (view != null) view.begin(out, left, top, x, y, w, h) else for (layer in layers) layer.draw(out, left, top, x, y, w, h)
         out.clip(x, y, w, h)
         if (came) people // who has come is looked for before anything is painted, to load the pictures; not in the town, where all look the same
@@ -240,11 +245,16 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
                 // a door is wider than its cell and stands before the wall it is in
                 val by = if (o.of.kind == ObjectType.KIND_DOOR) 1 else 0
                 view.before(out, cx + by, cy + by)
+                out.standsAt(oy)
                 if (view.replaces(o) || by == 1 && view.drawDoor(out, o, graphics, types.picture(o.of.states[0], o.direction), ox, oy)) continue
             }
+            if (o.type == AMOUNT || o.type == SIGN || light?.shines(o) == true) out.isPlain() else out.standsAt(if (o.of.kind == ObjectType.KIND_DOOR) oy + 12 else oy)
+            val light = light; out.planes?.building = light != null && light.isBuilding(o)
             o.draw(out, ox, oy)
+            out.planes?.building = false
         }
         view?.end(out)
+        out.isPlain()
         out.noClip()
     }
 }

@@ -7,6 +7,13 @@ import kotlin.math.sqrt
 /** Picture memory, 0xAARRGGBB. The game draws into one of 240x320; the platform shows it. Drawing allocates nothing. */
 class Frame(val width: Int, val height: Int) {
     val pixels = IntArray(width * height)
+    /** For the light, see [Light]: absent when nobody asks for it. */
+    var planes: Planes? = null
+    /** What is drawn from now on touches the ground at this row; is ground itself; is lit by the sky only; or always stays as it is painted. */
+    fun standsAt(row: Int) { planes?.row = row }
+    fun isGround() { planes?.row = Planes.FLAT_ROW }
+    fun isOpen() { planes?.row = Planes.OPEN_ROW }
+    fun isPlain() { planes?.row = Planes.PLAIN_ROW }
     var color = 0xFF000000.toInt(); private set
     private var x0 = 0; private var y0 = 0
     private var x1 = width; private var y1 = height
@@ -27,14 +34,16 @@ class Frame(val width: Int, val height: Int) {
     val clipWidth get() = x1 - x0
     val clipHeight get() = y1 - y0
 
-    private fun dot(x: Int, y: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
+    private fun dot(x: Int, y: Int) = plot(x, y, color)
     /** One point, 0xAARRGGBB. */
-    fun plot(x: Int, y: Int, color: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
+    fun plot(x: Int, y: Int, color: Int) { if (x in x0 until x1 && y in y0 until y1) { pixels[y * width + x] = color; planes?.set(y * width + x, y) } }
+    /** The rows of what was copied there, [from] until [to]. */
+    private fun cover(from: Int, to: Int, y: Int) { val p = planes ?: return; if (from < to) { p.foot.fill(p.value(y), y * width + from, y * width + to); p.glass.fill(0, y * width + from, y * width + to) } }
     /** Both ends included. */
     private fun span(from: Int, to: Int, y: Int) {
         if (y < y0 || y >= y1) return
         val a = maxOf(from, x0); val b = minOf(to, x1 - 1)
-        if (a <= b) pixels.fill(color, y * width + a, y * width + b + 1)
+        if (a <= b) { pixels.fill(color, y * width + a, y * width + b + 1); cover(a, b + 1, y) }
     }
 
     fun fillRect(x: Int, y: Int, w: Int, h: Int) {
@@ -101,14 +110,16 @@ class Frame(val width: Int, val height: Int) {
         val left = maxOf(x, x0); val right = minOf(x + w, x1)
         val step = if (mirrored) -1 else 1
         val first = if (mirrored) sx + w - 1 - (left - x) else sx + left - x
-        val source = sheet.pixels; val palette = sheet.palette; val out = pixels
+        val source = sheet.pixels; val palette = sheet.palette; val out = pixels; val p = planes; val glass = if (p == null || !p.building) null else sheet.glass
         for (j in maxOf(y, y0) until minOf(y + h, y1)) {
-            var s = (sy + j - y) * sheet.width + first
+            var s = (sy + j - y) * sheet.width + first; val foot = p?.value(j) ?: 0
             for (o in j * width + left until j * width + right) {
-                val c = palette[source[s].toInt() and 255]
-                s += step
+                val n = source[s].toInt() and 255; val c = palette[n]
                 val alpha = c ushr 24
                 if (alpha == 255) out[o] = c else if (alpha != 0) out[o] = blend(c, out[o], alpha)
+                // what is seen through keeps its light
+                if (p != null && alpha > 127) { p.foot[o] = foot; p.glass[o] = if (glass != null && glass[n] && sheet.windows[s] != 0) Planes.window((sheet.windows[s] * 31 + x + p.left) * 1009 + y + p.top) else 0 }
+                s += step
             }
         }
     }
@@ -117,18 +128,22 @@ class Frame(val width: Int, val height: Int) {
         val left = maxOf(x, x0); val right = minOf(x + picture.width, x1); val source = picture.pixels
         for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) {
             var s = (j - y) * picture.width + left - x
-            for (o in j * width + left until j * width + right) { val c = source[s++]; if (c != 0) pixels[o] = c }
+            for (o in j * width + left until j * width + right) {
+                val c = source[s]
+                if (c != 0) { pixels[o] = c; val p = planes; if (p != null) { val own = picture.planes; if (own != null) { p.foot[o] = own.foot[s]; p.glass[o] = own.glass[s] } else p.set(o, j) } }
+                s++
+            }
         }
     }
     /** The same for a picture without holes. */
     fun lay(picture: Frame, x: Int, y: Int) {
         val left = maxOf(x, x0); val right = minOf(x + picture.width, x1)
-        if (left < right) for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) ((j - y) * picture.width + left - x).let { picture.pixels.copyInto(pixels, j * width + left, it, it + right - left) }
+        if (left < right) for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) ((j - y) * picture.width + left - x).let { picture.pixels.copyInto(pixels, j * width + left, it, it + right - left); cover(left, right, j) }
     }
     /** A part of a picture without holes. */
     fun lay(from: IntArray, across: Int, sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int) {
         val left = maxOf(x, x0); val right = minOf(x + w, x1)
-        if (left < right) for (j in maxOf(y, y0) until minOf(y + h, y1)) { val s = (sy + j - y) * across + sx + left - x; from.copyInto(pixels, j * width + left, s, s + right - left) }
+        if (left < right) for (j in maxOf(y, y0) until minOf(y + h, y1)) { val s = (sy + j - y) * across + sx + left - x; from.copyInto(pixels, j * width + left, s, s + right - left); cover(left, right, j) }
     }
     private fun blend(c: Int, d: Int, alpha: Int): Int {
         val rest = 255 - alpha

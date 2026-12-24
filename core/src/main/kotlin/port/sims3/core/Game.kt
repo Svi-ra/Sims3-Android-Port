@@ -60,6 +60,8 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     var minutes = START; private set
     private var fraction = 0
     val minuteOfDay get() = minutes % DAY
+    /** With the part of the minute that has gone. */
+    val exactMinute get() = minuteOfDay + fraction / 1000f
     val dayOfWeek get() = minutes / DAY % 7
     val daysPlayed get() = (minutes - START) / DAY
     /** Time stands still for a while after great events; only the clock goes on. */
