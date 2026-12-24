@@ -373,7 +373,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         if (of.kind == STEAMING) layer(2)?.let { if (it.playing) it.draw(out, sx, sy) }
         if (has(ObjectType.COVER)) {
             for (i in guests) i?.drawOver(out, sx - screenX, sy - screenY)
-            graphics.draw(out, scene.types.picture(of.states.getOrElse(1) { 0 }, direction), 0, sx, sy)
+            graphics.draw(out, scene.types.picture(of.cover, direction), 0, sx, sy)
         }
     }
 

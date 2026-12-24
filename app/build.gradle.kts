@@ -36,8 +36,8 @@ android {
         applicationId = "port.sims3"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8"
+        versionCode = 10
+        versionName = "0.10"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

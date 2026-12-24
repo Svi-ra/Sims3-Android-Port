@@ -179,14 +179,17 @@ private class AddonReader(private val p: Parts, private val source: AddonSource,
     private fun addThing(e: Fields, id: String) {
         val like = p.types[type(e, "like")]
         if (like.price == -1 || !like.has(ObjectType.FURNITURE)) e.fail("\"like\" must be something that is sold in the catalogue")
-        val states = e.list("states")
-        if (states.size != like.states.size) e.fail(if (like.states.isEmpty()) "\"like\" has no states, so there must be a \"picture\"" else "\"states\" must have ${like.states.size} as in \"like\"")
-        val one = if (like.states.isEmpty()) picture(e, "picture", e.any("picture"), false) else ObjectType.NO_ANIMATION
+        val states = e.list("states"); val none = like.single
+        if (states.size != if (none) 0 else like.states.size) e.fail(if (none) "\"like\" has no states, so there must be a \"picture\"" else "\"states\" must have ${like.states.size} as in \"like\"")
+        val one = if (none) picture(e, "picture", e.any("picture"), false) else ObjectType.NO_ANIMATION
         val shop = e.choice("shop", SHOPS, like.flags and ObjectType.ANY_SHOP)
         val price = e.number("price", 0..30000, like.price)
-        val made = ObjectType(like.kind, text(e, "name"), like.flags and (ObjectType.ANY_SHOP or ObjectType.VISITED).inv() or shop, price, e.number("resale", 0..price, price / 2),
-            like.width, like.depth, one, IntArray(states.size) { state(e, states[it]) }, like.spots, like.uses, like.actions + actions(e, id, like), like.icon)
-        p.types += made; p.typeNames += id
+        val made = IntArray(states.size) { state(e, states[it]) }
+        // of the sides that the original did not have, those for which every state has a picture
+        val sides = if (none) 0 else (0..3).filter { d -> like.sides and (1 shl d) != 0 && made.all { p.pictures[(it - p.base.types.states) * 4 + d] != ObjectType.NO_ANIMATION } }.sumOf { 1 shl it }
+        val flags = like.flags and (ObjectType.ANY_SHOP or ObjectType.VISITED or ((like.sides and sides.inv()) * ObjectType.FACES)).inv() or shop
+        p.types += ObjectType(like.kind, text(e, "name"), flags, price, e.number("resale", 0..price, price / 2), like.width, like.depth, one, made, like.spots, like.uses, like.actions + actions(e, id, like), like.icon, sides)
+        p.typeNames += id
     }
     /** The actions of a new thing, after those it has like the original one. Returns their numbers. */
     private fun actions(thing: Fields, of: String, like: ObjectType): IntArray {
@@ -198,7 +201,7 @@ private class AddonReader(private val p: Parts, private val source: AddonSource,
             if (!seen.add(id)) e.fail("there is another one with this id")
             var flags = if (like.has(ObjectType.BREAKS)) NOT_BROKEN else 0
             val state = e.choice("when", WHEN, 0)
-            if (state != 0 && like.states.isEmpty()) e.fail("\"when\": \"like\" cannot be switched on")
+            if (state != 0 && like.single) e.fail("\"when\": \"like\" cannot be switched on")
             flags = flags or state
             val needs = e.any("needs")?.let { n ->
                 val q = Fields(n as? Map<*, *> ?: e.fail("\"needs\" must be { \"fun\": 30 }"), "needs of action $id of $of")

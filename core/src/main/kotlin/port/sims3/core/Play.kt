@@ -160,6 +160,16 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (now == -1 || o.isTaken) return false
         putTool(tool, o, now); return true
     }
+    /** The player moves a thing of a career: what is used at home or what the career has brought. */
+    private fun putThing(o: SceneObject) {
+        val tool = toolAt(o); if (tool != -1) return putTool(tool, o, maxOf(o.type, game.bought(tool)))
+        o.settle(false); o.marks = o.marks or SceneObject.LIFTED; val x = o.x; val y = o.y
+        open(Placing(desk, o, Construction(scene, home), cursor, scene) { at ->
+            o.marks = o.marks and SceneObject.LIFTED.inv()
+            if (at != null) { o.move(Grid.middle(at.first), Grid.middle(at.second)); home.put(o.number, at.first, at.second, o.direction) } else o.move(x, y)
+            o.settle(); scene.people.forEach { it.seekAgain() }
+        })
+    }
     private fun putTool(tool: Int, was: SceneObject, type: Int) {
         val number = was.number; val x = was.x; val y = was.y; val before = was.type
         fun other(o: SceneObject, to: Int): SceneObject { if (o.type == to) return o; val d = o.direction; o.remove(); return scene.put(to, o.x, o.y, d, number = number)!! }
@@ -350,7 +360,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (o.has(ObjectType.GETS_DIRTY) && o.marked(SceneObject.DIRTY)) add(117)
         if (!o.timed) for (a in o.of.actions) if (allowed(o, a)) add(a)
         if (o.has(GO_TO) && (hero.reserved !== o || game.place == Game.Place.TOWN)) add(Deeds.GO)
-        if (settings.extras && scene.view != null && !o.isTaken) toolAt(o).let { if (it != -1) list += Choice(86) { closeMenus(); putTool(it, o, maxOf(o.type, game.bought(it))) } }
+        if (settings.extras && scene.view != null && !o.isTaken && house == 0 && game.place == Game.Place.HOUSE && o.type in CAREER_THINGS) list += Choice(86) { closeMenus(); putThing(o) }
         if (list.isEmpty()) list += Choice(NOTHING) { closeMenus() }
         return Choices(title, list, Menu.RIGHT)
     }
@@ -394,21 +404,28 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             Game.Place.HOUSE -> {
                 if (game.canGoToWork()) add(53) { goToWork() }
                 town()
-                if (house == 0) add(794) { open(Catalogue(desk, Furnishing(scene, home), scene, cursor, 0, ::sold).also { it.look() }) }
+                if (house == 0) if (canBuild) list += Choice(794) { scrolled = 0; openMenu(buildMenu()) } else add(794) { arrange() }
             }
             Game.Place.BUILDING -> { if (game.canGoToWork()) add(53) { goToWork() }; town() }
             Game.Place.TOWN -> { if (game.canGoToWork()) add(53) { goToWork() }; list += Choice(50) { goHome() }; add(802) { openGuide() } }
         }
         for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
-        if (settings.extras && house == 0 && scene.view != null && !content.surfaces.empty) { ui.written[BUILD] = built(Building.TITLE); list += Choice(-BUILD) { scrolled = 0; openMenu(buildMenu()) } }
         if (settings.extras && scene.view != null) { ui.written[VIEW] = word(0); list += Choice(-VIEW) { scrolled = 0; openMenu(viewMenu()) } }
         return Choices(458, list, Menu.FRAMED)
     }
 
-    // the house of the player in other colours
+    // the house of the player: its furniture, walls and colours have one menu
+
+    private val canBuild get() = settings.extras && scene.view != null && !content.surfaces.empty
+    /** The furniture is turned, moved and sold; things of the careers are only moved, their trophies are turned too. */
+    private fun arrange() = open(Catalogue(desk, Furnishing(scene, home), scene, cursor, 0, ::sold, if (settings.extras && scene.view != null) CAREER_THINGS else emptySet()).also { it.look() })
+    /** The line of that menu from which a tool was opened: the player comes back to it. */
+    private var tool = -1
+    /** A thing of a career is moved while the furniture is arranged. */
+    private var amongFurniture = false
 
     private fun built(n: Int) = (if (texts.languages[texts.language] == "pl") Building.PL else Building.RU)[n]
-    private fun buildMenu() = Choices(-BUILD, Building.Tool.entries.map { t -> Choice(-BUILD, built(t.named)) { closeMenus(); open(Building(desk, t, scene.view!!, content.surfaces, content.styles, scene, home, cursor) { if (t <= Building.Tool.DEMOLISH) wallsMoved = true; paint = scene.view!!.shape.changes() }) } }, Menu.FRAMED)
+    private fun buildMenu() = Choices(794, listOf(Choice(-BUILD, built(Building.ARRANGE)) { closeMenus(); arrange(); tool = 0 }) + Building.Tool.entries.map { t -> Choice(-BUILD, built(t.named)) { closeMenus(); tool = t.ordinal + 1; open(Building(desk, t, scene.view!!, content.surfaces, content.styles, scene, home, cursor) { if (t <= Building.Tool.DEMOLISH) wallsMoved = true; paint = scene.view!!.shape.changes() }) } }, Menu.FRAMED)
     /** People who are on their way have to look for another one. */
     private var wallsMoved = false
     /** Where to put the sample, with the prices. */
@@ -541,7 +558,11 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     private fun furnitureMenu(c: Catalogue, o: SceneObject): Choices {
         val f = Furnishing(scene, home); val list = ArrayList<Choice>()
         fun add(name: Int, action: () -> Unit) { list += Choice(name) { closeMenus(); action() } }
-        if (f.inUse(o)) add(64) {} else {
+        if (o.type in CAREER_THINGS) if (o.isTaken) add(64) {} else {
+            if (o.type in Memory.TROPHIES && f.canTurn(o)) add(99) { c.turn() }
+            add(86) { amongFurniture = true; putThing(o) }
+        }
+        else if (f.inUse(o)) add(64) {} else {
             if (f.canTurn(o)) add(99) { c.turn() }
             if (f.canMove(o)) add(86) { c.move() }
             if (f.canSell(o)) add(101) { c.sell() }
@@ -657,6 +678,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         screen = null; closeMenus(); desk.keys(1, 1024); ui.marquee.clear(); cursor.stop(); cursor.choose(ANYTHING)
         if (s is Building && wallsMoved) { wallsMoved = false; scene.people.forEach { it.seekAgain() } }
         if (s is Memory) after(s)
+        if (s is Placing && amongFurniture) { amongFurniture = false; val at = s.thing; arrange(); if (!at.gone) cursor.attach(at); return }
+        if ((s is Catalogue || s is Building) && tool != -1) { scrolled = 0; openMenu(buildMenu().also { it.menu.selected = tool }); tool = -1 }
         // from a page the player comes back to its line of the menu
         if (s is Pages) gameMenu().let { m -> openMenu(m); m.menu.selected = m.list.indexOfFirst { it.name == s.page.title } }
     }
@@ -1136,6 +1159,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private const val ABOVE = 40
         /** The name of [FurnitureList.chosen] in a saved life. */
         const val TOOLS_AT = "home.tools"
+        private val CAREER_THINGS = FurnitureList.TOOLS.flatMap { it + 1..it + 3 }.toSet() + Memory.TROPHIES.toList()
         private val ON_MAP = setOf(Catalogue.Page.LOOK, Catalogue.Page.PLACE, Catalogue.Page.MOVE)
     }
 }

@@ -30,6 +30,8 @@ SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинк�
 COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
 bash tools/check.sh                           # всё своё ядро разом: сверка с готовым эталоном, сценарии, 48 случайных жизней; около 3,5 минуты на половине процессора (tools/half.sh), журналы в work/check. После правок в tools/oracle нужен core-check.sh
 python -X utf8 tools/finish.py                # отделка дома из D:/SimsResearch в art/finish; нужна перед сборкой, см. BUILDING.md
+python -X utf8 tools/sides.py                 # недостающие стороны мебели из art/_sides в art/finish (sides0..2.png, sides.tsv); что рисовал PixelLab, записано в tools/sides.tsv; все стороны рядом — work/preview/sides_new.png
+PLAY_ONLY=sides ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # мебель с четырёх сторон: картинки, места подхода, стены сзади, люди в ней; 5 секунд
 PLAY_ONLY=building ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # стройка, двери и окна: клавишами и 10 000 случайных работ, меньше минуты; картинки build_*, дома целиком (built_*) рисует :importer:scenePreview
 PLAY_ONLY=views ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # режимы просмотра и отделка дома, 5 секунд; картинки view_* в work/preview, дома целиком (view0walls и т. д.) рисует :importer:scenePreview
 PLAY_ONLY=addons ./gradlew -q :importer:play  # пробное дополнение, сохранения с ним и без него, ошибки в описаниях

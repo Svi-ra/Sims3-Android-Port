@@ -264,7 +264,7 @@ class Construction(private val scene: Scene, private val list: FurnitureList, /*
         /** The cells behind the back of a thing. */
         fun backing(x: Int, y: Int, width: Int, depth: Int, direction: Int): List<Pair<Int, Int>> {
             val by = if (direction < 2) 1 else -1
-            return (0 until depth).map { if (direction and 1 == 0) x - width * by to y - it * by else x - it * by to y - width * by }
+            return (0 until depth).map { if (direction and 1 == 0) (if (by > 0) x - width else x + 1) to y - it else x - it to (if (by > 0) y - width else y + 1) }
         }
     }
 }

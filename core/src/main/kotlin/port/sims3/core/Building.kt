@@ -261,6 +261,8 @@ class Building(desk: Desk, val tool: Tool, private val view: HouseView, private 
         /** The cell itself, then those around it. */
         private val AROUND = (-1..1).flatMap { x -> (-1..1).map { x to it } }.sortedBy { (x, y) -> kotlin.math.abs(x) + kotlin.math.abs(y) }
         private val OLD_FLOORS = listOf(0, 1, 2)
+        /** The line of the menu for the furniture, the last of the words. */
+        val ARRANGE get() = RU.lastIndex
         const val TITLE = 0; private const val WHOLE_ROOM = 5; private const val ONE_CELL = 6; private const val LEFT_WALLS = 7; private const val RIGHT_WALLS = 8; private const val WHOLE_FRONT = 9; private const val LEFT_FRONT = 10
         private const val RIGHT_FRONT = 11; private const val WHOLE_ROOF = 12; private const val UNDO = 13; const val NOTHING = 14; private const val OLD_FLOOR = 15; private const val OLD_WALL = 18
         private const val TOOL_ROOM = 22; private const val TOOL_PARTITION = 23; private const val TOOL_DEMOLISH = 24; private const val FROM_HERE = 25; private const val BUILD_IT = 26; private const val OPENING = 27; private const val NO_WALL = 28; private const val NO_ROOM = 29
@@ -271,11 +273,11 @@ class Building(desk: Desk, val tool: Tool, private val view: HouseView, private 
             "СИНЕЕ ПОКРЫТИЕ", "СЕРАЯ ПЛИТКА", "КРАСНОЕ ПОКРЫТИЕ", "КИРПИЧ", "БЕЖЕВЫЙ УЗОР", "ГОЛУБАЯ ПОЛОСКА", "СИРЕНЕВАЯ ПОЛОСКА",
             "КОМНАТА", "СТЕНА", "СНОС", "НАЧАТЬ ОТСЮДА", "ПОСТРОИТЬ", "СДЕЛАТЬ ПРОХОД", "УБРАТЬ СТЕНУ", "СНЕСТИ КОМНАТУ",
             "ЗДЕСЬ НЕЛЬЗЯ", "МЕСТО ЗАНЯТО ИГРОЙ", "МЕШАЮТ ВЕЩИ", "МЕШАЮТ ЛЮДИ", "НЕТ ПРОХОДА", "К ВЕЩИ НЕ ПОДОЙТИ", "НА СТЕНЕ ВЕЩЬ", "МНОГО КОМНАТ", "МАЛО МЕСТА", "НЕЧЕГО СТРОИТЬ",
-            "ШИРОКИЙ ПРОХОД", "ДВЕРЬ", "ОКНО", "ПОСТАВИТЬ ДВЕРЬ", "ПОСТАВИТЬ ОКНО", "УБРАТЬ ДВЕРЬ", "УБРАТЬ ОКНО")
+            "ШИРОКИЙ ПРОХОД", "ДВЕРЬ", "ОКНО", "ПОСТАВИТЬ ДВЕРЬ", "ПОСТАВИТЬ ОКНО", "УБРАТЬ ДВЕРЬ", "УБРАТЬ ОКНО", "РАССТАВИТЬ ВЕЩИ")
         val PL = listOf("BUDOWA", "PODŁOGA", "TAPETA", "FASADA", "DACH", "CAŁY POKÓJ", "JEDNO POLE", "ŚCIANY Z LEWEJ", "ŚCIANY Z PRAWEJ", "CAŁA FASADA", "LEWA STRONA", "PRAWA STRONA", "CAŁY DACH", "COFNIJ", "WSKAŻ POKÓJ",
             "NIEBIESKA WYKŁADZINA", "SZARE PŁYTKI", "CZERWONA WYKŁADZINA", "CEGŁA", "BEŻOWY WZÓR", "BŁĘKITNE PASKI", "LILIOWE PASKI",
             "POKÓJ", "ŚCIANA", "ROZBIÓRKA", "ZACZNIJ TUTAJ", "ZBUDUJ", "ZRÓB PRZEJŚCIE", "USUŃ ŚCIANĘ", "ZBURZ POKÓJ",
             "TU NIE MOŻNA", "MIEJSCE ZAJĘTE", "RZECZY STOJĄ", "LUDZIE STOJĄ", "BRAK PRZEJŚCIA", "BRAK DOJŚCIA", "RZECZ NA ŚCIANIE", "ZA DUŻO POKOI", "ZA MAŁO MIEJSCA", "NIC DO BUDOWY",
-            "SZEROKIE PRZEJŚCIE", "DRZWI", "OKNO", "WSTAW DRZWI", "WSTAW OKNO", "USUŃ DRZWI", "USUŃ OKNO")
+            "SZEROKIE PRZEJŚCIE", "DRZWI", "OKNO", "WSTAW DRZWI", "WSTAW OKNO", "USUŃ DRZWI", "USUŃ OKNO", "USTAW RZECZY")
     }
 }

@@ -41,6 +41,9 @@ fun main(args: Array<String>) {
     }
     // the house of new lives, without the tools of careers and with them
     for ((name, mode) in listOf("original" to -1, "floor" to 0, "walls" to 1, "all" to 1, "roof" to 2)) save("small_$name", builder.house(SmallHouse.of(world.houses[0]), street, walls, home = true) { if (it in bought) -1 else it }.also { s -> s.view!!.mode = mode; if (name == "all") s.view!!.look(-30, -30) else s.view!!.look(6, 5) })
+    // the front door shut and open in every look, with the wall whole and low
+    for ((plan, of) in listOf("small" to SmallHouse.of(world.houses[0]), "old" to world.houses[0])) for (open in 0..1) for ((name, mode) in listOf("original" to -1, "floor" to 0, "walls" to 1, "all" to 1, "roof" to 2))
+        save("front_${plan}_$name$open", builder.house(of, street, walls, home = true) { if (it in bought) -1 else it }.also { s -> s.view!!.mode = mode; if (name == "all") s.view!!.look(-30, -30) else s.view!!.look(9, 4); s.objects.filter { it.of.kind == ObjectType.KIND_DOOR }.forEach { it.change(open) } })
     save("small_tools", builder.house(SmallHouse.of(world.houses[0]), street, walls, home = true) { if (it in bought) it + 3 else it })
     // the same house with rooms beside it, one taken down and two made one
     run {
@@ -55,6 +58,16 @@ fun main(args: Array<String>) {
         for (o in s.objects.toList()) if (o.of.kind == ObjectType.KIND_DOOR) o.change(1)
         for (i in v.shape.kind.indices) if (v.shape.kind[i] == HouseShape.OPENING && v.shape.fit[i] != 0) s.putPerson(1, readGameData(archive).people[1].look, 1, Grid.middle(HouseShape.x(i)), Grid.middle(HouseShape.y(i)), 0)
         v.move(1000, s.objects); save("fitted_open", s)
+    }
+    // the furniture of the house of new lives as it can be turned, one picture for each turn
+    run {
+        val (g, types) = readSides(graphics, world.types, ::finishFile); val turning = SceneBuilder(g, types, world.styles, Random(1), readSurfaces(listOf("pl", "ru")) { finishFile(it) })
+        val list = FurnitureList(world.houses[0].furniture); val s = turning.house(world.houses[0], street, walls, list, home = true) { if (it in bought) -1 else it }; val f = Furnishing(s, list); s.view!!.mode = HouseView.FLOOR
+        for (n in 0..3) { save("turned$n", s); for (o in s.objects.toList()) if (o.number >= 0 && list[o.number] != null && o.has(ObjectType.FURNITURE) && f.canTurn(o)) f.turn(o) }
+        // and one of each kind on the grass, all four ways
+        var k = 0
+        for (t in types.types.indices) if (types[t].sides != 0 && !types[t].has(ObjectType.SMALL)) { for (d in 0..3) s.putInCell(t, -28 + k % 6 * 4, -20 + k / 6 * 4, d).also { k++ } }
+        save("turned_all", s)
     }
     for (p in places) save(p.name, if (p.name == "macromap") builder.town(p) else builder.district(p))
     println("${world.houses.size + places.size} places drawn to $out")

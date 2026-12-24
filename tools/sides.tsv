@@ -1,0 +1,37 @@
+# What PixelLab has drawn for tools/sides.py, 24.12.2026. Tool rotate_image, view "high top-down", the picture of the game as the image and its mirrored copy in direction_images (58: one picture, looks south).
+# thing_state	looks to	job	description
+33_0	south-east	9131ddec-89d0-48e9-be39-65412276bd29	isometric upright framed painting of a dog, sprite; from behind it is plain canvas on a wooden stretcher frame
+34_0	south-east	8c39e2c4-cf59-4755-b527-00d289b4507f	isometric tailor's dummy with a shiny turquoise dress on an orange stand, sprite; seen from behind the back of the dress
+35_0	south-east	afb80c5e-c66f-45b3-aa88-1ebadb86878c	isometric golden electric guitar trophy with grey feathered wings, sprite; from behind the plain back of the guitar body between the wings
+36_0	south-east	85cfbd36-370a-4851-9d21-8dd3a9383fe9	isometric golden trophy cup on a black square base with a name plate on one side, sprite; from behind the base has no name plate
+47_0	south-west	4a860fa0-f1af-4b4c-8640-03037b5d179a	isometric cream pedestal washbasin with a tap at its back edge, furniture sprite; from behind a plain back and the tap near the viewer
+48_0	south-west	3ea19c8c-fc0c-4d0c-ba02-9405c03b81f6	isometric double bed with brass headboard and footboard, blue dotted blanket, two pillows at the headboard, furniture sprite
+49_0	south-west	680322e0-3f43-4d92-99ea-53f46dc35b80	isometric wooden bookcase with books, a photo and a plant on top, furniture sprite; its back is a plain wooden panel
+51_0	south-west	b5c36e0f-f221-47ac-9399-a480bd5c4dd1	isometric small coffee machine with a glass pot, kitchen appliance sprite; plain back
+52_0	south-west	1a5e17f3-2367-46fa-ad01-bd1136facdd1	isometric floral fabric sofa with wooden legs, furniture sprite; the back of the sofa is plain floral fabric
+56_0	south-west	b0f9d4bd-e28d-4f07-b7df-4ab273afed28	isometric old cream refrigerator, furniture sprite; its back is a plain panel with a dark cooling grille
+56_1	south-west	74edd246-6b85-4170-bd74-60a7719e1fbb	isometric old cream refrigerator with its door open; seen from behind: a plain back panel with a dark cooling grille, the open door sticks out on the far side
+57_0	south-west	018ae04f-4807-4045-a82a-a80824d5048a	isometric blue kitchen counter cabinet with a wooden worktop and a raised metal rim along its back edge, furniture sprite; its back is a plain blue panel without doors
+58_0	south	3d804a22-4aa5-4690-aa04-887de27a482f	(not used) isometric blue corner kitchen counter with a wooden worktop, a raised metal rim along the two back edges only, no rim on the two front edges, furniture sprite
+61_0	south-west	3a2f42f5-68c3-4909-aa1e-af10aec130e0	isometric glass shower cabin with a white frame, open top, furniture sprite; its back sides are plain glass and tiles without a door
+62_0	south-west	e86d3c4b-4364-48bb-b9ae-1af8f01976bb	isometric white kitchen stove with four burners and a raised panel along its back edge, furniture sprite; its back is a plain white metal panel without an oven door
+64_0	south-west	635247d4-da4b-4921-9307-a46f93edd8a6	isometric white old toilet with a high cistern on a pipe at its back, furniture sprite; from behind the cistern and the pipe are near the viewer, the bowl behind them
+66_0	north-west	8b2e40df-ac30-4b74-94d7-20f38b50de41	isometric old wooden television set with antenna and short legs, seen from behind; from the front it has a large dark grey glass screen and two knobs, furniture sprite
+67_0	south-west	46d63251-a206-4cc3-93bc-eba5dc87558e	isometric worn grey mattress on the floor with one brown pillow at its far end, furniture sprite; from the other side the pillow is near the viewer
+72_0	south-west	e2743311-2568-464f-9361-b3a54ecdaf91	isometric blue plastic camping water tank with a tap on a wooden stand, furniture sprite; plain back without a tap
+75_0	south-west	dd565457-922b-49d7-8d94-9d2a5e70ba22	isometric art nouveau wooden kitchen counter cabinet with golden rim, furniture sprite; its back is a plain wooden panel
+78_0	south-west	1c34d49c-ace2-4763-be8d-fcac9fb2598b	isometric art nouveau blue toilet with orange wooden seat and low cistern at its back, furniture sprite; from behind the cistern is near the viewer and hides the bowl
+79_0	south-west	4422e29f-353d-49ec-a4be-c8312f0b90a2	isometric green tiled stove with a fire opening and a round hotplate on top, furniture sprite; its back is plain green tiles without an opening
+80_0	south-west	8c8551f6-413f-4877-8c46-8ebd86157283	isometric octagonal blue tiled washbasin with a cream top and a tap at its back edge, furniture sprite; from behind the tap is near the viewer
+82_0	south-west	3d5170e6-a6d5-47b7-a61f-a2592b25b90c	isometric art nouveau wooden refrigerator with a green glass door, bulging sides and golden feet, furniture sprite; its back is a plain wooden panel
+82_1	south-west	cfb7cb4c-ecc5-44f9-bd6c-0b3771dfc229	isometric art nouveau wooden refrigerator with its door open, bulging sides and golden feet; seen from behind: a plain wooden back panel, the open door sticks out on the far side
+83_0	south-west	faafbc8a-e0c7-4e62-ba8e-b2094e2c2009	isometric long bathtub with blue tiled sides, green inside, taps at its foot end near the viewer; from the other side the taps are at the far end, furniture sprite
+84_0	south-west	afd24971-b836-4ea7-9998-6a2536741c7d	isometric modern double bed, low black frame, white blanket, two white pillows at its head end, furniture sprite; from the other side the pillows are near the viewer
+85_0	south-west	a29769e8-a2ee-4e8f-b803-b98d614c1afa	isometric purple bookcase with metal posts, books, a photo and a plant on top, furniture sprite, open back
+87_0	south-west	04e6333a-7c72-4ed8-bd2b-136d387db13f	isometric modern magenta sofa with curved dark metal sides, furniture sprite; its back is plain magenta upholstery
+88_0	south-west	1281007f-c1cf-4c4b-ac23-10fd162841e5	isometric small table lamp with a flat metal base and a pale shade, sprite
+89_0	south-west	5b637e6d-cf3d-4d36-8ee6-1c5bcb3c0754	isometric floor lamp with a flat metal base, thin post and pale shade, sprite
+90_0	south-west	cc87da69-2dc8-401d-889f-a33e53641cd1	isometric dark grey hi-fi stereo system with round speakers, furniture sprite; its back is plain dark grey panels with a few sockets, no speakers
+92_0	south-west	553ed799-a516-4fa2-a603-89c37dd3f358	isometric small dark night table with drawers, furniture sprite; its back is a plain dark panel without drawers
+94_0	south-west	1bc21e46-305d-4225-b274-d4465995aa19	isometric pink toy-like side table made of a big and a small box with a red slot, furniture sprite; plain back without the slot
+95_0	south-west	dd1d3323-87fa-471b-9125-2c7da0bb77fc	isometric sofa shaped like a brown leather baseball glove, the fingers are its backrest, furniture sprite; its back is plain leather with stitches

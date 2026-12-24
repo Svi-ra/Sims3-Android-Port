@@ -482,9 +482,33 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         if (at != null) crystal?.invoke(out, at[0], at[1])
     }
 
+    /**
+     * The original has beds and baths only with the head at the far end, and so are its pictures of people who lie. When the head is at the near end,
+     * the picture for the opposite side is shown turned round, all of it over the bed. While they lie down or get up they first sit.
+     */
+    private val headNear: Boolean get() = seat.let { it != null && it.direction >= 2 && it.of.sides != 0 && (it.of.kind == BED || it.of.kind == BATH) }
+    private fun lies() = when (poseNumber) { 15 -> true; 17 -> player.frame * 2 >= graphics[player.animation].frames; 16 -> player.frame * 2 < graphics[player.animation].frames; else -> false }
+    private fun drawTurned(out: Frame, sx: Int, sy: Int, sheets: Array<out Sheet?>) {
+        val part = turnedPart ?: Frame(TURNED * 2, TURNED * 2).also { turnedPart = it }; part.pixels.fill(0)
+        val frame = if (poseNumber == 15) player.frame else 0; val tall = if (direction < 2) NEAR else FAR
+        var top: IntArray? = null
+        for (over in listOf(false, true)) {
+            val picture = scene.types.person(figure, 15, over); if (picture == 0) continue
+            val a = scene.types.picture(picture, direction + 2 and 3); if (a == ObjectType.NO_ANIMATION) continue
+            graphics.drawPerson(part, a, minOf(frame, graphics[a].frames - 1), TURNED, TURNED, if (figure == MAN) 601 else 499, look[Look.HAIR], sheets)?.let { top = it }
+        }
+        for (j in 0 until TURNED * 2) for (i in 0 until TURNED * 2) { val c = part.pixels[j * TURNED * 2 + i]; if (c != 0) out.plot(sx + TURNED - i, sy + TURNED - j - tall, c) }
+        top?.let { crystal?.invoke(out, sx + TURNED - it[0], sy + TURNED - it[1] - tall) }
+    }
+
     override fun draw(out: Frame, sx: Int, sy: Int) {
         val sheets = sheets ?: return
         if (activity == HIDDEN) return
+        if (headNear && poseNumber in 15..17) {
+            // the rest is drawn over the bed
+            if (!lies()) figure(out, scene.types.picture(scene.types.person(figure, 19, false), direction), 0, sx, sy, sheets)
+            return
+        }
         if (poseNumber != IN_STEAM) {
             if (!scene.town && (goal == STANDING || goal == 6)) graphics.draw(out, SHADOW, 0, sx, sy)
             if (scene.town) { player.draw(out, sx, sy, sheets); crystal?.invoke(out, sx, sy - 16) } else figure(out, player.animation, player.frame, sx, sy, sheets)
@@ -500,7 +524,14 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
 
     /** The part of the figure that is in front of others or of the furniture. The place of the scene on the screen is given. */
     fun drawOver(out: Frame, left: Int, top: Int) {
-        val picture = scene.types.person(figure, poseNumber, true); val sheets = sheets ?: return
+        val sheets = sheets ?: return
+        if (headNear && poseNumber in 15..17) {
+            if (lies()) return drawTurned(out, left + screenX, top + screenY, sheets)
+            val sits = scene.types.picture(scene.types.person(figure, 19, true), direction)
+            if (sits != ObjectType.NO_ANIMATION) figure(out, sits, 0, left + screenX, top + screenY, sheets)
+            return
+        }
+        val picture = scene.types.person(figure, poseNumber, true)
         if (picture == 0) return
         val animation = scene.types.picture(picture, direction)
         if (animation == ObjectType.NO_ANIMATION) return
@@ -512,6 +543,10 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
     companion object {
         private val NOTHING = Task(0, intArrayOf(0), 0)
         private const val NO_POSE = Int.MIN_VALUE
+        private const val BATH = 3; private const val BED = 4
+        /** Half of the place for a picture that is turned round, and twice the height people lie at on the near side of the bed and on the far one. */
+        private const val TURNED = 72; private const val NEAR = 34; private const val FAR = 24
+        private var turnedPart: Frame? = null
         const val MAN = 0; const val WOMAN = 1; const val ON_FOOT = 2; const val IN_CAR = 3
         /** Activities. */
         const val REST = 1; const val MOVING = 2; const val WALKING = 3; const val BUSY = 4; const val WAITING = 6; const val TALKED_TO = 7; const val HIDDEN = 8; const val GONE = 9

@@ -17,13 +17,25 @@ class ObjectType(
     val actions: IntArray = IntArray(0),
     /** For the list of what the player is going to do. */
     val icon: Int = NO_ANIMATION,
+    /** Directions, by bits, that the original does not have for this thing. */
+    val sides: Int = 0,
+    /** The state whose picture is drawn over people in it, 0 is none. */
+    val cover: Int = states.getOrElse(1) { 0 },
+    /** The original has one picture for it and no states. */
+    val single: Boolean = states.isEmpty(),
 ) {
+    /** The same with more directions, with another picture over people, or with the state [only] in place of its one picture. */
+    fun sided(sides: Int = this.sides, cover: Int = this.cover, only: Int = 0) = ObjectType(kind, nameText, flags or (sides * FACES), price, resale, width, depth, if (only != 0) NO_ANIMATION else animation, if (only != 0) intArrayOf(only) else states,
+        spots, uses, actions, icon, sides, cover, single)
+
     fun has(flag: Int) = flags and flag != 0
     val spotCount get() = spots.size / 2
     fun spotX(spot: Int, direction: Int) = turnedX(spots[spot * 2], spots[spot * 2 + 1], direction)
     fun spotY(spot: Int, direction: Int) = turnedY(spots[spot * 2], spots[spot * 2 + 1], direction)
-    fun turnedX(x: Int, y: Int, direction: Int) = when (direction) { 1 -> y; 2 -> 1 - x - maxOf(depth, 1); 3 -> 1 - maxOf(width, 1) - y; else -> x }
-    fun turnedY(x: Int, y: Int, direction: Int) = when (direction) { 1 -> x; 2 -> 1 - y - maxOf(width, 1); 3 -> 1 - maxOf(depth, 1) - x; else -> y }
+    /** The original has no rule for sides it does not have, and its own one is right only for square things: there it is the opposite side turned round the middle. */
+    private fun round(direction: Int) = sides and (1 shl direction) != 0 && (direction >= 2 || sides and (4 shl direction) == 0)
+    fun turnedX(x: Int, y: Int, direction: Int): Int = if (round(direction)) 1 - maxOf(if (direction and 1 == 1) depth else width, 1) - turnedX(x, y, direction xor 2) else when (direction) { 1 -> y; 2 -> 1 - x - maxOf(depth, 1); 3 -> 1 - maxOf(width, 1) - y; else -> x }
+    fun turnedY(x: Int, y: Int, direction: Int): Int = if (round(direction)) 1 - maxOf(if (direction and 1 == 1) width else depth, 1) - turnedY(x, y, direction xor 2) else when (direction) { 1 -> x; 2 -> 1 - y - maxOf(width, 1); 3 -> 1 - maxOf(depth, 1) - x; else -> y }
 
     companion object {
         /** People are not objects of a scene in this sense: they live their own life. */
@@ -60,10 +72,12 @@ class ObjectType(
 }
 
 /** [directions] has four animations for every state of an object. */
-class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ private val poses: List<IntArray>,
+class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ val poses: List<IntArray>,
     /** How many types the original has; those of add-ons come after them. */ val original: Int = types.size) {
     /** The same with other types and with more states, four pictures for each. */
     fun with(types: Array<ObjectType>, pictures: List<Int>) = ObjectTypes(types, directions + pictures, poses, original)
+    /** The same with other types, other pictures for some of state * 4 + direction, new states and other poses. */
+    fun with(types: Array<ObjectType>, pictures: List<Int>, changes: Map<Int, Int>, poses: List<IntArray>) = ObjectTypes(types, directions.copyOf().also { for ((at, to) in changes) it[at] = to } + pictures, poses, original)
     val states get() = directions.size / 4
     operator fun get(type: Int) = types[type]
     fun picture(state: Int, direction: Int) = directions[state * 4 + direction]
@@ -71,7 +85,7 @@ class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray
     fun portrait(type: Int): Int {
         val of = types[type]; val first = of.states.firstOrNull() ?: 0
         if (of.animation != ObjectType.NO_ANIMATION || first == 0) return of.animation
-        return picture(first, 1).let { if (it == ObjectType.NO_ANIMATION) picture(first, 2) else it }
+        return picture(first, if (of.single) 0 else 1).let { if (it == ObjectType.NO_ANIMATION) picture(first, 2) else it }
     }
     fun person(figure: Int, pose: Int, over: Boolean): Int { val p = poses[figure]; val i = pose * 2 + if (over) 1 else 0; return if (i < p.size) p[i] else if (over) 0 else p[0] }
 }
@@ -226,7 +240,7 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
                 // a door is wider than its cell and stands before the wall it is in
                 val by = if (o.of.kind == ObjectType.KIND_DOOR) 1 else 0
                 view.before(out, cx + by, cy + by)
-                if (view.replaces(o)) continue
+                if (view.replaces(o) || by == 1 && view.drawDoor(out, o, graphics, types.picture(o.of.states[0], o.direction), ox, oy)) continue
             }
             o.draw(out, ox, oy)
         }

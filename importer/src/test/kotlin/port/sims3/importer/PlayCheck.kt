@@ -293,13 +293,13 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
             val o = play.scene.objects.firstOrNull { it.type == type && it !in known }
             check("$label bought: $place, $put, $asks, $list, paid ${money - game.money}", o != null && place == Catalogue.Page.PLACE && put && asks == Catalogue.Page.BUY && list == Catalogue.Page.LIST && money - game.money == all.types[type].price && play.shown == "")
             if (o == null) continue
-            fun look() { p.tap(Keys.LEFT_SOFT, 200); repeat(play.lines.indexOf(794)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 300) }
+            fun look() { p.tap(Keys.LEFT_SOFT, 200); repeat(play.lines.indexOf(794)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 300); p.tap(Keys.OK, 300) }
             fun line(n: Int): Boolean { val k = play.lines.indexOf(n); if (k == -1) return false; repeat(k) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 300); return true }
             look(); val from = o.x to o.y; val opened = at(o); val may = line(86); val moving = play.arranging; val others = play.scene.objects.filter { it.of.has(ObjectType.PLACEMARK) && it.x to it.y != from }
             val there = others.first(); val to = there.x to there.y; val dropped = at(there); val moved = o.x to o.y; val seen = play.arranging
             check("$label moved: $opened, $may, $moving, $dropped, $seen, $from to $moved", opened && may && moving == Catalogue.Page.MOVE && dropped && moved == to && seen == Catalogue.Page.LOOK)
-            val rich = game.money; at(o); val sells = line(101); val page = play.arranging; left(); val back = play.arranging; right()
-            check("$label sold: $sells, $page, $back, for ${game.money - rich}", sells && page == Catalogue.Page.SELL && back == Catalogue.Page.LOOK && o.gone && game.money - rich == all.types[type].resale && play.shown == "")
+            val rich = game.money; at(o); val sells = line(101); val page = play.arranging; left(); val back = play.arranging; right(); val menu = play.shown; right()
+            check("$label sold: $sells, $page, $back, for ${game.money - rich}", sells && page == Catalogue.Page.SELL && back == Catalogue.Page.LOOK && o.gone && game.money - rich == all.types[type].resale && menu == "menu" && play.shown == "")
         }
     }
     fun withSomebody() = Life(31).run {
@@ -334,6 +334,7 @@ fun main(args: Array<String>) {
     if (System.getenv("PLAY_ONLY") == "addons") exitProcess(if (addons(plain(), added, ::shot)) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "people") exitProcess(if (people(content(), ::shot)) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "views") exitProcess(if (views(content(), ::shot)) 0 else 1)
+    if (System.getenv("PLAY_ONLY") == "sides") exitProcess(if (sides(content(), ::shot)) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "building") exitProcess(if (building(content(), ::shot)) 0 else 1)
     val original = File(args[0]).resolveSibling("save-load/sdk.rms")
     if (System.getenv("PLAY_ONLY") == "random") return random(args, ::content)
@@ -363,7 +364,7 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }, { addons(plain(), added, ::picture) }, { views(content(), ::picture) }, { building(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }, { addons(plain(), added, ::picture) }, { views(content(), ::picture) }, { sides(content(), ::picture) }, { building(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     if (System.getenv("PLAY_ONLY") != "fixed") random(args, ::content)
@@ -402,8 +403,8 @@ private fun random(args: Array<String>, content: () -> Content) {
                         if (r.nextInt(100) == 0) q.game.changeNeed(r.nextInt(5), 100 shl 16)
                         if (r.nextInt(300) == 0 && q.shown == "") q.game.takeJob(r.nextInt(4), 0)
                         if (q.game.canGoToWork() && q.shown == "" && r.nextInt(3) == 0) { p.tap(Keys.LEFT_SOFT); p.tap(Keys.OK, 100) }
-                        // the line "build" is the last but one
-                        if (r.nextInt(300) == 0 && q.shown == "" && q.house == 0 && q.game.place == Game.Place.HOUSE) { p.tap(Keys.LEFT_SOFT, 200); repeat(q.lines.size - 2) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200); repeat(r.nextInt(Building.Tool.entries.size)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200) }
+                        // a line of the menu "building"
+                        if (r.nextInt(300) == 0 && q.shown == "" && q.house == 0 && q.game.place == Game.Place.HOUSE) { p.tap(Keys.LEFT_SOFT, 200); repeat(q.lines.indexOf(794)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200); repeat(r.nextInt(Building.Tool.entries.size + 1)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200) }
                         if (q.house == 0 && q.game.place == Game.Place.HOUSE && q.scene.view?.shape?.built == true) { seen.getOrPut("screen rebuilt") { AtomicInteger() }.incrementAndGet(); q.scene.view!!.let { v -> if (v.shape.fit.indices.any { v.isOpen(it) }) seen.getOrPut("screen open door") { AtomicInteger() }.incrementAndGet() } }
                         for (name in listOf("${q.game.place} ${if (q.game.place == Game.Place.BUILDING) q.game.map else ""}", "screen ${q.shown}", "action ${q.hero.task.action}")) seen.getOrPut(name) { AtomicInteger() }.incrementAndGet()
                     } ?: seen.getOrPut("menu") { AtomicInteger() }.incrementAndGet()

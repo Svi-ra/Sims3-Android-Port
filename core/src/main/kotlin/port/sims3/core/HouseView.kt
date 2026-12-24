@@ -150,7 +150,29 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
     private fun overDoor(x: Int, y: Int): Boolean {
         val f = shape.front; if (f == -1 || shape.fit[f] != 0) return false
         val fx = HouseShape.x(f); val fy = HouseShape.y(f)
-        return kotlin.math.abs(fx - x) + kotlin.math.abs(fy - y) <= 1 && (mode == ROOF || !isLow(fx, fy))
+        return kotlin.math.abs(fx - x) + kotlin.math.abs(fy - y) <= 1 && isWhole(fx, fy)
+    }
+    /** Whether the wall is high at both sides of an opening. */
+    private fun isWhole(x: Int, y: Int) = mode == ROOF || !isLow(x, y) && if (shape.across(shape.kind, HouseShape.at(x, y)) == 1) !isLow(x, y - 1) && !isLow(x, y + 1) else !isLow(x - 1, y) && !isLow(x + 1, y)
+
+    private var ajar: Frame? = null; private var ajarOf = 0
+    /** The front door of the original opens into the house: where the wall before it is high, only what is seen through its frame is drawn. Returns false when it has to be drawn as always. */
+    fun drawDoor(out: Frame, o: SceneObject, graphics: Graphics, shut: Int, sx: Int, sy: Int): Boolean {
+        val x = Grid.cell(o.x); val y = Grid.cell(o.y)
+        if (o.of.kind != ObjectType.KIND_DOOR || !o.marked(SceneObject.ON) || HouseShape.at(x, y) != shape.front || !isWhole(x, y)) return false
+        if (shape[x + 1, y] != HouseShape.OUTSIDE && shape[x, y + 1] != HouseShape.OUTSIDE) return false // in a far wall it opens to the eye
+        val k = o.player.animation * 64 + o.player.frame
+        if (ajar == null || ajarOf != k) {
+            val open = Frame(DOOR_WIDTH, DOOR_HEIGHT); val frame = Frame(DOOR_WIDTH, DOOR_HEIGHT)
+            graphics.draw(open, o.player.animation, o.player.frame, DOOR_WIDTH / 2, DOOR_FOOT); graphics.draw(frame, shut, 0, DOOR_WIDTH / 2, DOOR_FOOT)
+            for (column in 0 until DOOR_WIDTH) {
+                val rows = (0 until DOOR_HEIGHT).filter { frame.pixels[column + it * DOOR_WIDTH] != 0 }
+                for (row in 0 until DOOR_HEIGHT) if (rows.isEmpty() || row < rows.first() || row > rows.last()) open.pixels[column + row * DOOR_WIDTH] = 0
+            }
+            ajar = open; ajarOf = k
+        }
+        out.draw(ajar!!, sx - DOOR_WIDTH / 2, sy - DOOR_FOOT)
+        return true
     }
     /** Whether a cell has the outside, or without [side] the house, beside it. */
     private fun outer(x: Int, y: Int, side: Boolean = true): Boolean { for (i in -1..1) for (j in -1..1) if ((shape[x + i, y + j] == HouseShape.OUTSIDE) == side) return true; return false }
@@ -382,6 +404,8 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
         /** What is left of a door in a low wall. */
         private const val SILL = 2; private const val GLASS = 0x84B2D0
         /** What is over the front door begins here; the bit of it in the state of a cell. */
+        /** The picture of the open front door, and where its point is in it. */
+        private const val DOOR_WIDTH = 96; private const val DOOR_HEIGHT = 160; private const val DOOR_FOOT = 120
         private const val LINTEL = 54; private const val OVER_DOOR = 1 shl 20
         /** How far doors and windows reach into the cells beside theirs; there is none, or it is low. */
         private const val OVERHANG = (Surfaces.FIT_WIDTH - 16) / 2; private const val NONE = 3

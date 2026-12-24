@@ -17,7 +17,8 @@ fun readSurfaces(languages: List<String>, open: (String) -> ByteArray?): Surface
 /** Everything the game needs. [open] gives the bytes of a file of the original by its name. */
 fun readContent(/** files of tools/finish.py; the game goes without them */ finish: (String) -> ByteArray? = { null }, open: (String) -> ByteArray): Content {
     val archive = Archive(open); val texts = readTexts(open)
-    val ui = Ui(readGraphics(archive), readFonts(archive), texts); val world = readWorld(archive); val places = readPlaces(archive)
-    return Content(ui, Forms(ui, readForms(archive)), readGameData(archive), readWardrobe(archive), world.types, world.styles, world.items, world.recipes, world.houses,
+    val world = readWorld(archive); val (graphics, types) = readSides(readGraphics(archive), world.types, finish)
+    val ui = Ui(graphics, readFonts(archive), texts); val places = readPlaces(archive)
+    return Content(ui, Forms(ui, readForms(archive)), readGameData(archive), readWardrobe(archive), types, world.styles, world.items, world.recipes, world.houses,
         places.associateBy { it.name }, places.first { it.name == "streetside" }.ground.tileset, readSheet("tileset_wall_styles", archive.read("tileset_wall_styles.png")), Sounds.NAMES.map { archive.read(it) }, surfaces = readSurfaces(texts.languages, finish))
 }

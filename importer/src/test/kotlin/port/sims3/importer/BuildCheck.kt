@@ -15,8 +15,8 @@ internal fun building(content: Content, save: (String, Session) -> Unit): Boolea
     Player(content, 33, rich).run {
         enter(); messages(); wait(1000); messages()
         val play = session.play!!; val scene = play.scene; val shape = scene.view!!.shape
-        fun idle() { var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { messages(); wait(200) } }
-        fun open(tool: Building.Tool) { idle(); tap(Keys.LEFT_SOFT, 300); repeat(play.lines.size - 2) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); save("build_tools", session); repeat(tool.ordinal) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300) }
+        fun idle() { var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { if (play.shown == "menu") tap(Keys.BACK); messages(); wait(200) } }
+        fun open(tool: Building.Tool) { idle(); tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); save("build_tools", session); repeat(tool.ordinal + 1) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300) }
         fun point(x: Int, y: Int) { play.pointAt(Ground.mapX(Grid.middle(x), Grid.middle(y)), Ground.mapY(Grid.middle(x), Grid.middle(y))); wait(1500) }
         val money = play.game.money; val first = scene.grid.cells.copyOf()
         open(Building.Tool.ROOM); check("the tool is open: ${play.building?.page}", play.building?.page == Building.Page.PLACE)
@@ -115,9 +115,9 @@ private fun delivery(content: Content, small: Boolean, save: (String, Session) -
         point(o, 24, 6); save("tool_wrong$small", session); tap(Keys.OK, 300); check("$label: not on the street", play.shown == "Placing")
         point(o, Grid.cell(people.x), Grid.cell(people.y)); tap(Keys.OK, 300); check("$label: not on the player", play.shown == "Placing")
         point(o, 6, 14); save("tool_right$small", session); tap(Keys.OK, 300); val lawn = play.scene.view!!.shape.let { s -> s.kind.indices.filter { s.kind[it] == HouseShape.OUTSIDE && s.plot[it] }.reversed() }; for (c in lawn) { if (play.shown != "Placing") break; point(o, HouseShape.x(c), HouseShape.y(c)); tap(Keys.OK, 100) }; wait(200)
-        val x = Grid.cell(o.x); val y = Grid.cell(o.y); check("$label: it stands at $x, $y", play.shown == "" && a.stands(25, 27, x, y) && (x to y) != (at.x to at.y))
+        var x = Grid.cell(o.x); var y = Grid.cell(o.y); check("$label: it stands at $x, $y", play.shown == "" && a.stands(25, 27, x, y) && (x to y) != (at.x to at.y))
         // somebody can come to it
-        var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { messages(); wait(200) }
+        var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { if (play.shown == "menu") tap(Keys.BACK); messages(); wait(200) }
         check("$label: it has a menu with a line to move it: ${touch(o)}, ${play.lines}", play.lines.size > 1 && play.lines.last() == 86)
         save("tool_menu$small", session); repeat(play.lines.size - 1) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); check("$label: it is lifted by the menu: ${play.shown}", play.shown == "Placing" && o.marked(SceneObject.LIFTED))
         tap(Keys.BACK, 300); check("$label: and stays", play.shown == "" && a.stands(25, 27, x, y))
@@ -128,6 +128,30 @@ private fun delivery(content: Content, small: Boolean, save: (String, Session) -
             for (c in shape.kind.indices.filter { shape.kind[it] == HouseShape.ROOM }) { point(t, HouseShape.x(c), HouseShape.y(c)); tap(Keys.OK, 100); if (play.shown == "") { done = true; break } }
             save("tool_inside$small", session); check("$label: the first thing is in the house at ${Grid.cell(t.x)}, ${Grid.cell(t.y)}", done && shape[Grid.cell(t.x), Grid.cell(t.y)] == HouseShape.ROOM)
         }
+        // the same from the menu "building", with a reward of a career too
+        i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { messages(); wait(200) }
+        val shape = play.scene.view!!.shape
+        fun lawn(o: SceneObject, not: Int) { for (c in shape.kind.indices.filter { shape.kind[it] == HouseShape.OUTSIDE && shape.plot[it] && it != not }) { if (play.shown != "Placing") break; point(o, HouseShape.x(c), HouseShape.y(c)); tap(Keys.OK, 100) } }
+        play.furniture.finishWork(1) { _, _ -> }; play.visit(0, -1, true); wait(3000); messages(); wait(300)
+        val reward = play.scene.objects.firstOrNull { it.type == Memory.TROPHIES[1] }; check("$label: the reward stands", reward != null)
+        tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); val lines = play.lines.size; tap(Keys.OK, 300)
+        check("$label: things are arranged from the menu of $lines lines: ${play.arranging}", lines == Building.Tool.entries.size + 1 && play.arranging == Catalogue.Page.LOOK)
+        for (r in listOfNotNull(reward, a.thing(25))) {
+            // the finger brings the cursor to it
+            var k = 0; while (play.cursorAt !== r && k++ < 40) { val (px, py) = play.onScreen(r).let { (u, v) -> u.coerceIn(5, 235) to (v + 28).coerceIn(5, 262) }; session.press(px, if (k % 2 == 0) 230 else 40); session.step(25); session.drag(px, py); session.step(25); session.release(px, py); wait(400) }
+            tap(Keys.OK, 300); save("career_menu${r.type}$small", session); val menu = play.lines
+            // a trophy is turned to all its sides first
+            val sides = HashSet<Int>()
+            if (99 in menu) { repeat(4) { if (play.lines.isEmpty()) tap(Keys.OK, 300); tap(Keys.OK, 300); sides += r.direction }; if (play.lines.isEmpty()) tap(Keys.OK, 300); tap(Keys.DOWN, 50) }
+            // in the old house it stands so close to the wall that nobody could come to its other side
+            val turns = r === reward && r.of.sides != 0; if (turns && small) check("$label: ${r.type} is turned to $sides", sides.size == 4)
+            tap(Keys.OK, 300); val lifted = play.shown; val from = HouseShape.at(Grid.cell(r.x), Grid.cell(r.y)); lawn(r, from); wait(200)
+            var kept: Furniture? = null; play.furniture.each { n, f -> if (n == r.number) kept = f }
+            check("$label: ${r.type} is moved while arranging: $menu, $lifted, then ${play.arranging}", menu.last() == 86 && menu.size == (if (turns && small) 2 else 1) && lifted == "Placing" && play.arranging == Catalogue.Page.LOOK && HouseShape.at(Grid.cell(r.x), Grid.cell(r.y)) != from && kept!!.x == Grid.cell(r.x) && kept!!.y == Grid.cell(r.y) && !r.marked(SceneObject.LIFTED))
+            if (turns) check("$label: there it can be turned", Furnishing(play.scene, play.furniture).canTurn(r))
+        }
+        tap(Keys.BACK, 300); val menu = play.shown; tap(Keys.BACK, 300); messages(); check("$label: back through the menu: $menu", menu == "menu" && play.shown == "")
+        x = Grid.cell(a.thing(25)!!.x); y = Grid.cell(a.thing(25)!!.y)
         stored = session.store(); val was = listOf(17, 25).map { a.place(it).let { f -> f.x to f.y } }
         Player(content, 21, stored, small = false).run { enter(); messages(); wait(500); messages(); val b = At(this)
             check("$label: stored and read again", b.play.shown == "" && b.stands(25, 27, x, y) && listOf(17, 25).map { b.place(it).let { f -> f.x to f.y } } == was)
@@ -145,10 +169,10 @@ private fun doors(content: Content, rich: String, save: (String, Session) -> Uni
     Player(content, 33, rich).run {
         enter(); messages(); wait(1000); messages()
         val play = session.play!!; val scene = play.scene; val view = scene.view!!; val shape = view.shape; val money = play.game.money
-        fun idle() { var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { messages(); wait(200) } }
-        fun open(tool: Building.Tool) { idle(); tap(Keys.LEFT_SOFT, 300); repeat(play.lines.size - 2) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); repeat(tool.ordinal) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300) }
+        fun idle() { var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 300) { if (play.shown == "menu") tap(Keys.BACK); messages(); wait(200) } }
+        fun open(tool: Building.Tool) { idle(); tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); repeat(tool.ordinal + 1) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300) }
         fun point(i: Int) { play.pointAt(Ground.mapX(Grid.middle(HouseShape.x(i)), Grid.middle(HouseShape.y(i))), Ground.mapY(Grid.middle(HouseShape.x(i)), Grid.middle(HouseShape.y(i)))); wait(1500) }
-        fun leave() { var i = 0; while (play.building != null && i++ < 4) tap(Keys.BACK, 300) }
+        fun leave() { var i = 0; while ((play.building != null || play.shown == "menu") && i++ < 5) tap(Keys.BACK, 300) }
         val cells = shape.kind.indices; val inner = cells.filter { shape.kind[it] == HouseShape.OPENING && !shape.isKept(it) }
         open(Building.Tool.DOOR); check("the list of doors: ${play.building?.page}", play.building?.page == Building.Page.LIST); tap(Keys.DOWN, 50); tap(Keys.DOWN, 50); save("door_list", session); tap(Keys.OK, 300)
         for ((n, i) in inner.withIndex()) if (shape.fit[i] == 0 && shape.kind[i] == HouseShape.OPENING) { point(i); if (n == 0) save("door_place", session); tap(Keys.OK, 300); if (n == 0) save("door_menu", session); tap(Keys.OK, 300) }

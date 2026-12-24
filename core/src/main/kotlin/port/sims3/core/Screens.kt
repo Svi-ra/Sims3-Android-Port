@@ -172,7 +172,8 @@ class Shop(desk: Desk, private val type: Int, private val items: List<Item>) : S
 /** Furniture for the house of the player: chosen from a list, then put to one of the marks. In a district it is delivered home. */
 class Catalogue(desk: Desk, private val furnishing: Furnishing, private val scene: Scene, private val cursor: Cursor,
     /** 0 at home, else the flag of the district, see [forSale]. */ private val shop: Int = 0,
-    /** A thing goes away: whoever was about to use it has to forget it. */ private val sold: (SceneObject) -> Unit = {}) : Screen(desk) {
+    /** A thing goes away: whoever was about to use it has to forget it. */ private val sold: (SceneObject) -> Unit = {},
+    /** Types that are no furniture but can be moved too: things of the careers. */ private val also: Set<Int> = emptySet()) : Screen(desk) {
     enum class Page { LOOK, LIST, NO_PLACE, PLACE, BUY, DONE, NO_MONEY, SELL, MOVE, DELIVERED, NO_ROOM, FULL }
     var page = Page.LIST; private set
     private val goods = desk.types.forSale(shop)
@@ -192,7 +193,7 @@ class Catalogue(desk: Desk, private val furnishing: Furnishing, private val scen
     private fun go(to: Page) {
         val of = if (type == -1) null else desk.types[type]
         when (to) {
-            Page.LOOK -> cursor.choose(ObjectType.FURNITURE)
+            Page.LOOK -> cursor.choose(ObjectType.FURNITURE, also)
             Page.LIST -> if (page !in KEEP_LIST || list.row != Forms.ROW) list.set(goods.size, Forms.ROW, 0)
             Page.NO_ROOM -> desk.ask(505, 506)
             Page.DELIVERED -> desk.ask(504, 506)

@@ -28,6 +28,8 @@ class Frame(val width: Int, val height: Int) {
     val clipHeight get() = y1 - y0
 
     private fun dot(x: Int, y: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
+    /** One point, 0xAARRGGBB. */
+    fun plot(x: Int, y: Int, color: Int) { if (x in x0 until x1 && y in y0 until y1) pixels[y * width + x] = color }
     /** Both ends included. */
     private fun span(from: Int, to: Int, y: Int) {
         if (y < y0 || y >= y1) return

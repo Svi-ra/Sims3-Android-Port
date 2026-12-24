@@ -170,10 +170,15 @@ class Furnishing(private val scene: Scene, val list: FurnitureList) {
         return scene.people.any { it.seat === o }
     }
 
+    /** A trophy stands by the rules of the things of careers, on the grass too. */
+    private fun sides(o: SceneObject): Int { val x = Grid.cell(o.x); val y = Grid.cell(o.y)
+        if (o.type !in Memory.TROPHIES || scene.view == null) return allowed(rules(), o.type, x, y)
+        val rules = Construction(scene, list); return (0..3).filter { o.has(ObjectType.FACES shl it) && rules.stands(o.of, x, y, it) == HouseShape.FINE }.sumOf { 1 shl it }
+    }
     /** The next direction it can have here, or the one it has. */
     private fun nextDirection(o: SceneObject): Int {
         if (!o.has(ObjectType.SMALL)) o.settle(false)
-        val can = if (o.has(ObjectType.SMALL)) directions(o.type, Grid.cell(o.x), Grid.cell(o.y)) else { val m = o.marks; o.marks = m or SceneObject.LIFTED; allowed(rules(), o.type, Grid.cell(o.x), Grid.cell(o.y)).also { o.marks = m } }
+        val can = if (o.has(ObjectType.SMALL)) directions(o.type, Grid.cell(o.x), Grid.cell(o.y)) else { val m = o.marks; o.marks = m or SceneObject.LIFTED; sides(o).also { o.marks = m } }
         if (!o.has(ObjectType.SMALL)) o.settle()
         return (1..4).map { (o.direction + it) % 4 }.firstOrNull { can and (1 shl it) != 0 } ?: o.direction
     }

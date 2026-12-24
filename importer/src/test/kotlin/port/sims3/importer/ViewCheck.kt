@@ -15,9 +15,9 @@ private fun paints(content: Content, save: (String, Session) -> Unit): Boolean {
         enter(); messages(); wait(1000); messages()
         val play = session.play!!; val shape = play.scene.view!!.shape; val first = shape.changes()
         fun open(tool: Building.Tool) {
-            var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 200) { messages(); wait(200) }
-            tap(Keys.LEFT_SOFT, 300); repeat(play.lines.size - 2) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); if (tool == Building.Tool.FLOOR) save("paint_tools", session)
-            repeat(tool.ordinal) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300)
+            var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 200) { if (play.shown == "menu") tap(Keys.BACK); messages(); wait(200) }
+            tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); if (tool == Building.Tool.FLOOR) save("paint_tools", session)
+            repeat(tool.ordinal + 1) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300)
         }
         /** Sample [n], then the line [at] of the places. */
         fun use(n: Int, at: Int, name: String) {
@@ -32,7 +32,7 @@ private fun paints(content: Content, save: (String, Session) -> Unit): Boolean {
         tap(Keys.OK, 300); tap(Keys.OK, 300)
         check("back with the money: ${play.game.money}", play.game.money == money && shape.changes() == first)
         tap(Keys.BACK, 200); use(3, 1, "cell"); check("one cell: ${shape.changes()["paint.floor"]?.toList()}", shape.changes()["paint.floor"]?.size == 2)
-        tap(Keys.BACK, 200); tap(Keys.BACK, 300); check("the game goes on: ${play.shown}", play.shown == "")
+        tap(Keys.BACK, 200); tap(Keys.BACK, 300); check("back in the menu: ${play.shown}", play.shown == "menu" && play.lines.size == Building.Tool.entries.size + 1); tap(Keys.BACK, 300); check("the game goes on: ${play.shown}", play.shown == "")
         open(Building.Tool.WALL); use(37, 0, "wall"); tap(Keys.BACK, 200); tap(Keys.BACK, 300)
         open(Building.Tool.FRONT); use(12, 0, "front"); tap(Keys.BACK, 200); tap(Keys.BACK, 300)
         open(Building.Tool.ROOF); use(2, 0, "roof"); tap(Keys.BACK, 200); tap(Keys.BACK, 300)
@@ -54,7 +54,7 @@ private fun paints(content: Content, save: (String, Session) -> Unit): Boolean {
         Player(content, 21, stored.replace(Regex("(?m)^money=.*"), "money=1")).run {
             enter(); messages(); wait(1000); messages(); val p = session.play!!; val was = p.scene.view!!.shape.changes()
             var i = 0; while ((p.shown != "" || p.hero.task.action !in 0..2) && i++ < 200) { messages(); wait(200) }
-            tap(Keys.LEFT_SOFT, 300); repeat(p.lines.size - 2) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); repeat(Building.Tool.ROOF.ordinal) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); tap(Keys.OK, 300); tap(Keys.OK, 300); tap(Keys.OK, 300)
+            tap(Keys.LEFT_SOFT, 300); repeat(p.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); repeat(Building.Tool.ROOF.ordinal + 1) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); tap(Keys.OK, 300); tap(Keys.OK, 300); tap(Keys.OK, 300)
             save("paint_poor", session); check("no money: ${p.building?.page}, ${p.game.money}", p.building?.page == Building.Page.NO_MONEY && p.game.money >= 0 && same(was, p.scene.view!!.shape.changes()))
             tap(Keys.OK, 300); check("goes on: ${p.building?.page}", p.building?.page == Building.Page.PLACE)
         }
@@ -105,13 +105,13 @@ internal fun views(content: Content, save: (String, Session) -> Unit): Boolean {
         check("the look is stored: ${again.session.settings.view}", again.session.settings.view == HouseView.ROOF)
         // back to the first look through the menu; the line is the last one
         val play = session.play!!
-        var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 200) { messages(); wait(200) }
+        var i = 0; while ((play.shown != "" || play.hero.task.action !in 0..2) && i++ < 200) { if (play.shown == "menu") tap(Keys.BACK); messages(); wait(200) }
         tap(Keys.LEFT_SOFT, 300); repeat(play.lines.size) { tap(Keys.DOWN, 50) }; save("view_menu", session); tap(Keys.OK, 300); save("view_list", session)
         repeat(4) { tap(Keys.UP, 50) }; tap(Keys.OK, 300)
         check("the menu brings the original back: ${session.settings.view}, ${play.shown}", session.settings.view == HouseView.ORIGINAL && play.shown == "")
         // the furniture is arranged with walls, but never under the roof
         repeat(3) { tap(Keys.STAR) }
-        tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300)
+        tap(Keys.LEFT_SOFT, 300); repeat(play.lines.indexOf(794)) { tap(Keys.DOWN, 50) }; tap(Keys.OK, 300); save("build_menu", session); tap(Keys.OK, 300)
         val under = play.scene.view!!.mode; val page = play.arranging; save("view_arranging", session)
         tap(Keys.STAR); val walls = play.scene.view!!.mode; tap(Keys.STAR); val floor = play.scene.view!!.mode
         check("arranging: $page, looks $under, $walls, $floor", page == Catalogue.Page.LOOK && under == HouseView.FLOOR && walls == HouseView.WALLS && floor == HouseView.FLOOR)

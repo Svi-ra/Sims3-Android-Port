@@ -24,7 +24,10 @@ class Cursor(private val graphics: Graphics) {
     fun place(x: Int, y: Int) { this.x = x; this.y = y; attach(null); rest = 0; player.play(OVER, true, true) }
     /** The camera has moved by itself and takes the cursor along. */
     fun shift(dx: Int, dy: Int) { x += dx; y += dy }
-    fun choose(mask: Int) { this.mask = mask; if (target?.has(mask) != true) attach(null) }
+    /** [also]: types that can be chosen without such a flag. */
+    fun choose(mask: Int, also: Set<Int> = emptySet()) { this.mask = mask; this.also = also; if (target?.let(::can) != true) attach(null) }
+    private var also = emptySet<Int>()
+    private fun can(o: SceneObject) = o.has(mask) || o.type in also
 
     fun attach(o: SceneObject?) {
         target = o
@@ -81,7 +84,7 @@ class Cursor(private val graphics: Graphics) {
         var best = (reach shr 8).toLong() * (reach shr 8)
         var found: SceneObject? = null
         for (o in scene.arranged()) {
-            if (o === target || !o.has(mask)) continue
+            if (o === target || !can(o)) continue
             val ox = o.pointX(); val oy = o.pointY()
             if (abs(x - ox) > VIEW_WIDTH || abs(y - oy) > VIEW_HEIGHT || x == ox && y == oy) continue
             if (direction != null && abs(Fixed.turn(Fixed.turn(direction) - Fixed.angle(ox - x, oy - y))) >= CONE) continue
@@ -95,7 +98,7 @@ class Cursor(private val graphics: Graphics) {
     fun attachNearest(scene: Scene) {
         var best = Int.MAX_VALUE; var found: SceneObject? = null
         for (o in scene.arranged()) {
-            if (o === target || !o.has(mask)) continue
+            if (o === target || !can(o)) continue
             val d = Fixed.length(x - o.pointX() shr 8, y - o.pointY() shr 8)
             if (d < best) { found = o; best = d }
         }
