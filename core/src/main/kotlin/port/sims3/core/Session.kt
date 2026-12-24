@@ -71,17 +71,19 @@ class Session(private val content: Content, private val random: Random, private 
     private inner class Kept(of: Slot) {
         val life = of.life; val safe = of.safe; val person = Slot().also { it.set(of) }
         val given = settings.wishesGiven; val done = settings.wishesDone
+        val addedGiven = settings.addedGiven.toSet(); val addedDone = settings.addedDone.toSet()
     }
     /** As the player saved the life last, or as it was when it was begun or gone on with. */
     private var saved: Kept? = null
     private fun giveUp() {
         val s = slots[slot]; val k = saved!!
         s.life = k.life; s.safe = k.safe; s.set(k.person); settings.wishesGiven = k.given; settings.wishesDone = k.done
+        settings.addedGiven.clear(); settings.addedGiven += k.addedGiven; settings.addedDone.clear(); settings.addedDone += k.addedDone
     }
     /** Whether a life can be gone on with; it is tried on a game that nobody plays. */
     fun whole(life: Saved) = try {
-        val game = Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}); game.load(life)
-        life["home"]?.let { FurnitureList(emptyList()).load(it, content.types) }
+        val game = Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}); val now = content.names.enter(life); game.load(now)
+        now["home"]?.let { FurnitureList(emptyList()).load(it, content.types) }
         life["feeling"] = intArrayOf(game.feeling)
         true
     } catch (_: IllegalArgumentException) { false } catch (_: IndexOutOfBoundsException) { false }
@@ -93,6 +95,7 @@ class Session(private val content: Content, private val random: Random, private 
         val p = play ?: return; val s = slots[slot]
         if (p.died) { s.life = s.safe; s.life?.let { s.show(it) }; return }
         settings.wishesGiven = settings.wishesGiven or p.game.wishesSeen; settings.wishesDone = settings.wishesDone or p.game.wishesEver
+        settings.addedGiven += p.game.addedSeen; settings.addedDone += p.game.addedEver
         val now = p.save(); s.life = now; s.show(now)
         val since = s.safe?.let { p.game.minutes - it.number("minutes", 0) }
         if (since == null || p.game.safe && (leaving || since >= Game.DAY)) s.safe = now
@@ -110,6 +113,7 @@ class Session(private val content: Content, private val random: Random, private 
         val s = slots[at]
         s.set(person); s.name = person.name; s.used = true; s.life = life.copy(); s.safe = life.copy(); s.show(life)
         settings.wishesGiven = settings.wishesGiven or from.wishesGiven; settings.wishesDone = settings.wishesDone or from.wishesDone
+        settings.addedGiven += from.addedGiven; settings.addedDone += from.addedDone
         if (settings.language != -1) { sounds.silence(); openMenu(MainMenu.MAIN) }
         return true
     }

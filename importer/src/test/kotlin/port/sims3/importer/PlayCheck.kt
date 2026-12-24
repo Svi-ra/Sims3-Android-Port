@@ -325,7 +325,12 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
 /** args: files of the original, directory for pictures, how many random lives, steps in each. */
 fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
-    fun content() = readContent { File(args[0], it).readBytes() }
+    // ADDONS=1: the random lives are played with the add-ons of the project
+    val added = File(args[0]).resolve("../../../addons")
+    fun plain() = readContent { File(args[0], it).readBytes() }
+    fun content() = plain().let { if (System.getenv("ADDONS") == null) it else it.with(addonsIn(added)) }
+    fun shot(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
+    if (System.getenv("PLAY_ONLY") == "addons") exitProcess(if (addons(plain(), added, ::shot)) 0 else 1)
     val original = File(args[0]).resolveSibling("save-load/sdk.rms")
     if (System.getenv("PLAY_ONLY") == "lives") exitProcess(if (lives(content(), original) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "pages") exitProcess(if (memories(content()) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
@@ -353,7 +358,7 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }, { addons(plain(), added, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
     val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
@@ -381,7 +386,7 @@ fun main(args: Array<String>) {
                     }
                     s.play?.let { q ->
                         // money and the bag let the random player reach shops, work and cooking
-                        if (r.nextInt(400) == 0) { q.game.pay(1000); val item = r.nextInt(77); q.game.carry(item, 1) }
+                        if (r.nextInt(400) == 0) { q.game.pay(1000); val item = r.nextInt(content.items.size); q.game.carry(item, 1) }
                         if (r.nextInt(100) == 0) q.game.changeNeed(r.nextInt(5), 100 shl 16)
                         if (r.nextInt(300) == 0 && q.shown == "") q.game.takeJob(r.nextInt(4), 0)
                         if (q.game.canGoToWork() && q.shown == "" && r.nextInt(3) == 0) { p.tap(Keys.LEFT_SOFT); p.tap(Keys.OK, 100) }

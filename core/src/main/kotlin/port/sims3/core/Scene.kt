@@ -60,7 +60,11 @@ class ObjectType(
 }
 
 /** [directions] has four animations for every state of an object. */
-class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ private val poses: List<IntArray>) {
+class ObjectTypes(val types: Array<ObjectType>, private val directions: IntArray, /** for every figure: pictures of its poses, each with the part that is drawn over others */ private val poses: List<IntArray>,
+    /** How many types the original has; those of add-ons come after them. */ val original: Int = types.size) {
+    /** The same with other types and with more states, four pictures for each. */
+    fun with(types: Array<ObjectType>, pictures: List<Int>) = ObjectTypes(types, directions + pictures, poses, original)
+    val states get() = directions.size / 4
     operator fun get(type: Int) = types[type]
     fun picture(state: Int, direction: Int) = directions[state * 4 + direction]
     /** What the thing looks like in the catalogue. */

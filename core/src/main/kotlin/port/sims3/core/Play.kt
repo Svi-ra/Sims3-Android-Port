@@ -3,19 +3,24 @@ package port.sims3.core
 /** All that is read from the files once and never changes. */
 class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wardrobe, val types: ObjectTypes, val styles: WallStyles, val items: List<Item>, val recipes: List<Recipe>,
     val houses: List<HousePlan>, /** by names of the original */ val places: Map<String, Place>, val streetTiles: Sheet, val wallTiles: Sheet,
-    /** files, see [Sounds.NAMES] */ val sounds: List<ByteArray> = emptyList())
+    /** files, see [Sounds.NAMES] */ val sounds: List<ByteArray> = emptyList(),
+    /** How entries are called in saved lives. */
+    val names: Names = Names(Named(types.types.size), Named(items.size), Named(data.people.size), Named(data.wishes.size), types))
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
  * [slot] is the person. A [life] goes on at home, as in the original, wherever it was left; without it a new one begins.
  */
-class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, life: Saved? = null, private val sounds: Sounds = Sounds(settings), private val keep: () -> Unit = {}) : News, Errands {
+class Play(private val content: Content, slot: Slot, private val settings: Settings, private val random: Random, stored: Saved? = null, private val sounds: Sounds = Sounds(settings), private val keep: () -> Unit = {}) : News, Errands {
     override fun sound(number: Int) = sounds.play(number)
     override fun shake(ms: Int) = sounds.shake(ms)
 
     private val ui = content.ui; private val g = ui.graphics; private val texts = ui.texts; private val data = content.data; private val types = content.types
+    private val life = stored?.let(content.names::enter)
+    /** What the life has of add-ons that are not there. */
+    private val absent = stored?.let(content.names::absent) ?: emptyMap()
     val game = Game(data, types, content.items, texts, random, this).apply {
-        playerName = slot.name; character = slot.character; slot.traits.copyInto(traits); wishesSeen = settings.wishesGiven; wishesEver = settings.wishesDone
+        playerName = slot.name; character = slot.character; slot.traits.copyInto(traits); wishesSeen = settings.wishesGiven; wishesEver = settings.wishesDone; addedSeen += settings.addedGiven; addedEver += settings.addedDone
         if (life != null) load(life) else begin()
     }
     private val desk = Desk(ui, content.forms, game, types)
@@ -48,7 +53,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     var abandoned = false; private set
     /** The player is dead, and this life is not to be saved. */
     var died = false; private set
-    fun save() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
+    fun save() = content.names.leave(numbers()).also { for ((k, v) in absent) it[k] = v }
+    private fun numbers() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
 
     // the place
 
@@ -924,7 +930,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     override fun wishLeft(wish: Int) = run(texts[620], texts[data.wishes[wish].text])
     override fun wishKept(place: Int) { wishes[place].play(WISH_KEPT, false, true) }
     override fun wishDone(wish: Int, place: Int) {
-        settings.wishesDone = settings.wishesDone or (1L shl wish); settings.wishesGiven = settings.wishesGiven or (1L shl wish)
+        val id = data.wishes[wish].id
+        if (id != null) { settings.addedDone += id; settings.addedGiven += id } else { settings.wishesDone = settings.wishesDone or (1L shl wish); settings.wishesGiven = settings.wishesGiven or (1L shl wish) }
         run(texts[348], texts[data.wishes[wish].text])
         if (place != -1) wishes[place].play(WISH_DONE, false, true)
         deeds?.wishCameTrue()

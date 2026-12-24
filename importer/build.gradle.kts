@@ -28,3 +28,9 @@ tasks.register<JavaExec>("play") {
     args(rootProject.file("work/oracle/res").path, rootProject.file("work/preview").path, findProperty("seeds") ?: 8, findProperty("steps") ?: 60000)
     jvmArgs("-Dstdout.encoding=UTF-8")
 }
+// All tables of the game with names, for those who write add-ons: work/tables.txt
+tasks.register<JavaExec>("tables") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "port.sims3.importer.TablesKt"
+    args(rootProject.file("work/oracle/res").path, rootProject.file("work/tables.txt").path)
+}

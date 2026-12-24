@@ -17,6 +17,7 @@ class Font(
     val lineHeight get() = ascent + descent + leading
 
     private fun glyph(c: Char): Glyph? { val i = codes.binarySearch(c); return if (i < 0) null else glyphs[i] }
+    fun has(c: Char) = glyph(c) != null
     private fun width(c: Char) = (glyph(c)?.width ?: blankWidth) + spacing
     fun width(text: CharSequence, from: Int = 0, to: Int = text.length): Int {
         var w = 0
@@ -98,6 +99,8 @@ class Texts(val languages: List<String>, private val strings: List<Array<String>
     var language = 0
     val size get() = strings[0].size
     operator fun get(id: Int): String = strings[language][id]
+    /** With more phrases at the end, by languages. */
+    fun with(more: List<List<String>>) = Texts(languages, strings.mapIndexed { i, s -> s + more[i] }).also { it.language = language }
     /** The name of a language in that language. */
     fun languageName(index: Int): String = strings[index][0]
     fun money(amount: Int): String {

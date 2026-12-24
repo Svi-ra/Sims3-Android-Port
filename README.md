@@ -7,6 +7,7 @@
 - [CLAUDE.md](CLAUDE.md) — вход для новой рабочей сессии
 - [docs/ARCHITECTURE-ORIGINAL.md](docs/ARCHITECTURE-ORIGINAL.md) — как устроена оригинальная игра
 - [docs/FORMATS.md](docs/FORMATS.md) — форматы ресурсов
+- [docs/ADDONS.md](docs/ADDONS.md) — как сделать дополнение
 
 | Папка | Что внутри |
 |---|---|

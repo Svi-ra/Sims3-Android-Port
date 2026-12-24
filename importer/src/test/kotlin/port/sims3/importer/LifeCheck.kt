@@ -76,7 +76,7 @@ internal fun lives(content: Content, original: File, save: (String, Session) -> 
 
     // the original
     if (!original.exists()) { check("no record of the original, run its script save-load", false); return false }
-    val converter = OriginalSave(content.data, content.items.size); val file = original.readBytes(); val records = converter.records(file); val found = converter.open(records)
+    val converter = OriginalSave(content); val file = original.readBytes(); val records = converter.records(file); val found = converter.open(records)
     check("people of the original: ${found.people.map { it.used }}, lost ${found.lost.size}", found.people.map { it.used && it.life != null } == listOf(true, false, false) && found.lost.isEmpty())
     val o = Player(content, 6); o.session.settings.language = 0; o.session.settings.wishesDone = 1L shl 40; o.session.settings.switches[780] = false
     val before = o.session.people(); val taken = o.session.adopt(found.people[0], 0, found.settings); o.wait(500)
@@ -121,12 +121,13 @@ internal fun checkStored(content: Content, session: Session, slot: Int) {
     val text = session.store()
     check(Player(content, 1, text).session.store() == text) { "the file is read in another way" }
     val lines = text.lines(); val from = lines.indexOf("#life $slot"); if (from == -1) return
-    val saved = Saved.read(lines.drop(from + 1).takeWhile { !it.startsWith("#") })
+    val stored = Saved.read(lines.drop(from + 1).takeWhile { !it.startsWith("#") }); val saved = content.names.enter(stored.copy())
     // compared before anything happens: coming home changes some of it at once
     val again = Saved(); Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}).run { load(saved); save(again) }
     again["home"] = FurnitureList(emptyList()).run { load(saved["home"]!!, content.types); save() }
     for (n in saved.names - setOf("look", "lessons")) check(again[n] contentEquals saved[n]) { "$n is ${again[n]?.toList()}, was ${saved[n]?.toList()}" }
-    val play = Play(content, Slot(), Settings(), Random(1), saved)
-    for (n in listOf("money", "home", "skills", "lessons")) check(play.save()[n] contentEquals saved[n]) { "at home $n is ${play.save()[n]?.toList()}, was ${saved[n]?.toList()}" }
+    val play = Play(content, Slot(), Settings(), Random(1), stored)
+    val kept = play.save()
+    for (n in listOf("money", "home", "skills", "lessons") + stored.names.filter { "@" in it }) check(kept[n] contentEquals stored[n]) { "at home $n is ${kept[n]?.toList()}, was ${stored[n]?.toList()}" }
     repeat(200) { play.step(Keys(0, 0), 25) }
 }

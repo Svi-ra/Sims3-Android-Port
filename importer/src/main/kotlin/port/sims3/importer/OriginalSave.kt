@@ -8,7 +8,9 @@ import java.io.IOException
 import port.sims3.core.*
 
 /** Records of the original: the settings and three lives. The layout is written once, [Record] either reads or writes by it. */
-class OriginalSave(private val data: GameData, private val items: Int) {
+class OriginalSave(private val data: GameData, private val items: Int, private val people: Int = data.people.size) {
+    /** The original knows nothing of add-ons. */
+    constructor(content: Content) : this(content.data, content.names.items.base, content.names.people.base)
     private class Record(val saved: Saved, private val input: DataInputStream?, private val output: DataOutputStream?) {
         fun one(size: Int, value: Int): Int = if (input != null) when (size) { 1 -> input.readByte().toInt(); 2 -> input.readShort().toInt(); else -> input.readInt() }
             else { when (size) { 1 -> output!!.writeByte(value); 2 -> output!!.writeShort(value); else -> output!!.writeInt(value) }; value }
@@ -37,7 +39,6 @@ class OriginalSave(private val data: GameData, private val items: Int) {
         repeat(10) { r.one(4, -1) } // never used by the original
         r.number("visits"); r.list("needs", data.needs.size, 4)
         r.rows(6, Triple("moods", 2, -1), Triple("moodTime", 4, 0))
-        val people = data.people.size
         val relations = s["relations"] ?: IntArray(people); val marks = s["marks"] ?: IntArray(people)
         for (p in 1 until people) {
             relations[p] = r.one(1, relations[p]); marks[p] = r.one(2, marks[p])

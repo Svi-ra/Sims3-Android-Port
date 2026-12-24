@@ -19,7 +19,10 @@ class Career(val name: Int, val icon: Int, val place: Int, val boss: Int, val mi
 
 /** What the player dreams of: decides which wishes come. */
 class Character(val name: Int, val about: Int, val picture: Int, val mask: Int)
-class Wish(val text: Int, val mask: Int)
+class Wish(val text: Int, val mask: Int, /** the name of a wish of an add-on; those of the original are known by their numbers and come true in the code */ val id: String? = null, val goal: Goal? = null)
+/** When a wish of an add-on comes true: the player does [deed] with the entry [what]. Brings [pay]. */
+class Goal(val deed: Deed, val what: Int, val pay: Int)
+enum class Deed { BUY_OBJECT, BUY_ITEM, SELL_ITEM, COOK, BEFRIEND }
 
 class Need(val name: Int, val atStart: Int, /** change in a minute */ val change: Int, val bit: Int, val low: Int, val whenHigh: Int, val whenLow: Int)
 /**

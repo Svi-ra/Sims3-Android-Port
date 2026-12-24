@@ -141,7 +141,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
      * and four spots for every type, and takes what is there for a spot. This happens often in districts, so it is kept. Null if the table ends.
      */
     fun standing(grid: Grid): Pair<Int, Int>? {
-        for (n in type * TABLE_ROW + 1 until scene.types.types.size * TABLE_ROW) {
+        for (n in type * TABLE_ROW + 1 until scene.types.original * TABLE_ROW) {
             val row = scene.types[n / TABLE_ROW]; val i = n % TABLE_ROW - 1
             val sx: Int; val sy: Int
             if (i < 0) { sx = row.spotCount; sy = row.spotCount } else { sx = row.spots.getOrElse(i * 2) { 0 }; sy = row.spots.getOrElse(i * 2 + 1) { 0 } }

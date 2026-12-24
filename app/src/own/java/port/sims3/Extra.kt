@@ -25,7 +25,7 @@ object Extra {
             val found = try {
                 val file = activity.contentResolver.call(Uri.parse("content://port.sims3.lives"), "read", null, null)
                 if (file == null) return@ask tell(activity.getString(R.string.bring_old))
-                file.getByteArray("sdk")?.let { bytes -> OriginalSave(content.data, content.items.size).run { open(records(bytes)) } }
+                file.getByteArray("sdk")?.let { bytes -> OriginalSave(content).run { open(records(bytes)) } }
             } catch (e: IllegalArgumentException) { // also when there is no such provider
                 Log.w(TAG, "bring", e); return@ask tell(activity.getString(R.string.bring_old))
             } catch (e: SecurityException) { Log.w(TAG, "bring", e); return@ask tell(activity.getString(R.string.bring_old))

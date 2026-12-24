@@ -318,7 +318,7 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         when (step) {
             EAT -> { over(Game.HUNGER); if (kind == FRIDGE) { at!!.busy(false); at.wearOut(15) } }
             READ -> over(Game.FUN)
-            COOK -> if (!cut && kind == STOVE) { at!!.change(0); game.hurry = false; game.wishDone(15) }
+            COOK -> if (!cut && kind == STOVE) { at!!.change(0); game.hurry = false; game.wishDone(15); if (who.isHero()) game.did(Deed.COOK, task.p) }
             CLEAN -> { if (!cut) at!!.clean(); game.hurry = false }
             REPAIR -> { if (!cut) at!!.repair(); game.hurry = false }
             NAP, SLEEP -> {

@@ -22,6 +22,9 @@ PLAY_ONLY=pages ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # только 
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
 COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
+PLAY_ONLY=addons ./gradlew -q :importer:play  # пробное дополнение, сохранения с ним и без него, ошибки в описаниях
+ADDONS=1 ./gradlew -q :importer:play -Pseeds=48  # все сценарии и случайные жизни с дополнениями из папки addons
+./gradlew -q :importer:tables                 # таблицы игры с номерами и названиями в work/tables.txt
 python -X utf8 tools/mapping_check.py         # существуют ли члены из mapping.tsv
 ```
 

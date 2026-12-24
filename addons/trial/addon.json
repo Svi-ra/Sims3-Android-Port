@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "id": "trial",
+  "name": { "ru": "Грибной сезон", "pl": "Sezon na grzyby" },
+  "version": "1.0",
+  "about": "Пробное дополнение: по одной записи каждого вида.",
+
+  "objects": [
+    {
+      "id": "mushroom_lamp",
+      // ведёт себя как лампа 59: включается и выключается, занимает одну клетку
+      "like": 59,
+      "name": { "ru": "ЛАМПА-ГРИБ", "pl": "LAMPA GRZYB" },
+      "price": 180,
+      "resale": 90,
+      "shop": "home",
+      "states": [
+        { "all": { "file": "lamp.png", "x": 0, "w": 24, "h": 46, "zero": [12, 43], "top": 44 } },
+        { "all": [
+          { "file": "lamp.png", "x": 24, "w": 24, "h": 46, "zero": [12, 43], "top": 44, "ms": 500 },
+          { "file": "lamp.png", "x": 48, "w": 24, "h": 46, "zero": [12, 43], "top": 44, "ms": 500 }
+        ] }
+      ]
+    }
+  ],
+
+  "items": [
+    {
+      "id": "mushroom", "like": 40,
+      "name": { "ru": "ЛЕСНОЙ ГРИБ", "pl": "GRZYB LEŚNY" },
+      "icon": { "file": "icons.png", "x": 0, "w": 18, "h": 18 },
+      "price": 6, "limit": 10, "shop": "food"
+    },
+    {
+      "id": "soup", "like": 60,
+      "name": { "ru": "ГРИБНОЙ СУП", "pl": "ZUPA GRZYBOWA" },
+      "icon": { "file": "icons.png", "x": 18, "w": 18, "h": 18 },
+      "price": 50, "shop": "food"
+    }
+  ],
+
+  "recipes": [
+    { "id": "soup", "dish": "soup", "food": 95, "needs": ["mushroom", 40, 38] }
+  ],
+
+  "people": [
+    {
+      "id": "sofia",
+      "name": { "ru": "СОФИЯ", "pl": "SOFIA" },
+      "look": { "sex": "female", "skin": 1, "hair": 2, "hair_color": 3, "hair_shade": 2, "shirt": 5, "sleeves": 1, "trousers": 2, "legs": 1, "shoes": 3 },
+      "town_color": 2,
+      "home": 3,
+      "likes": ["music", "art"],
+      "traits": [2, 9, 13, 18]
+    }
+  ],
+
+  "wishes": [
+    {
+      "id": "lamp",
+      "name": { "ru": "КУПИТЬ ЛАМПУ-ГРИБ. НАГРАДА: 50 $.", "pl": "KUPIĆ LAMPĘ GRZYB. NAGRODA: 50$." },
+      "when": "buy_object", "what": "mushroom_lamp", "pay": 50
+    },
+    {
+      "id": "soup",
+      "name": { "ru": "СВАРИТЬ ГРИБНОЙ СУП.", "pl": "UGOTOWAĆ ZUPĘ GRZYBOWĄ." },
+      "when": "cook", "what": "soup"
+    }
+  ]
+}

@@ -11,7 +11,10 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import port.sims3.core.Content
 import port.sims3.core.Random
 import port.sims3.core.Session
+import port.sims3.importer.AddonResult
+import port.sims3.importer.addonsIn
 import port.sims3.importer.readContent
+import port.sims3.importer.with
 
 /** The game over the own core, on its own thread. The same members as in the "original" build. */
 class Game private constructor(private val app: Context) {
@@ -37,7 +40,7 @@ class Game private constructor(private val app: Context) {
         try {
             var stored = try { people.readFully().toString(Charsets.UTF_8) } catch (e: FileNotFoundException) { null }
             val started = SystemClock.elapsedRealtime()
-            val content = readContent { name -> app.assets.open("game/$name").use { it.readBytes() } }
+            val content = withAddons(readContent { name -> app.assets.open("game/$name").use { it.readBytes() } })
             this.content = content
             val sound = Audio(app, content.sounds, vibration)
             synchronized(lock) { audio = sound; if (paused) sound.pause() }
@@ -73,6 +76,15 @@ class Game private constructor(private val app: Context) {
             startError = e
             onFrame?.invoke()
         }
+    }
+    /** Add-ons are folders in Android/data/port.sims3.core/files/addons; what became of each is written beside them. */
+    private fun withAddons(content: Content): Content {
+        val dir = app.getExternalFilesDir("addons") ?: return content
+        val results = ArrayList<AddonResult>()
+        val all = try { content.with(addonsIn(dir), results) } catch (e: Exception) { Log.e(TAG, "add-ons", e); return content }
+        for (r in results) Log.i(TAG, "add-on $r")
+        try { File(dir, "report.txt").writeText(results.joinToString("\n", postfix = "\n")) } catch (e: IOException) { Log.w(TAG, "add-ons", e) }
+        return all
     }
     private fun save(text: String) {
         val out = try { people.startWrite() } catch (e: IOException) { Log.w(TAG, "save", e); return }

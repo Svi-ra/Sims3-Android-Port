@@ -10,6 +10,7 @@ class Saved(private val values: MutableMap<String, IntArray> = LinkedHashMap()) 
     val names get() = values.keys
     operator fun get(name: String): IntArray? = values[name]
     operator fun set(name: String, numbers: IntArray) { values[name] = numbers }
+    fun remove(name: String) { values.remove(name) }
     fun number(name: String, or: Int) = values[name]?.firstOrNull() ?: or
     fun copy() = Saved(values.mapValuesTo(LinkedHashMap()) { it.value.copyOf() })
 

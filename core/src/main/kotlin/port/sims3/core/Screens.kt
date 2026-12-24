@@ -241,7 +241,7 @@ class Catalogue(desk: Desk, private val furnishing: Furnishing, private val scen
         val price = desk.types[type].price
         when {
             game.money < price -> go(Page.NO_MONEY)
-            shop != 0 -> if (furnishing.deliver(type)) { go(Page.DELIVERED); game.boughtFurniture(price) } else go(Page.NO_ROOM)
+            shop != 0 -> if (furnishing.deliver(type)) { go(Page.DELIVERED); game.boughtFurniture(price, type) } else go(Page.NO_ROOM)
             furnishing.list.full -> go(Page.FULL)
             furnishing.offer(type) > 0 -> go(Page.PLACE)
             else -> go(Page.NO_PLACE)
@@ -251,7 +251,7 @@ class Catalogue(desk: Desk, private val furnishing: Furnishing, private val scen
         val price = desk.types[type].price
         scene.showAmount(mark.x, mark.y, price)
         cursor.attach(furnishing.buy(type, mark))
-        game.boughtFurniture(price)
+        game.boughtFurniture(price, type)
         go(Page.DONE)
     }
     private fun drop(mark: SceneObject?) { val o = moved!!; furnishing.drop(o, mark); if (mark != null) cursor.attach(o); moved = null; go(Page.LOOK) }

@@ -117,6 +117,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     fun buy(item: Int, many: Int, price: Int) {
         val i = items[item]
         carry(item, many)
+        did(Deed.BUY_ITEM, item)
         if (i.has(Item.GIFT)) wishDone(42)
         if (i.has(Item.INGREDIENT)) wishDone(3)
         if (i.has(Item.FOR_WORK)) {
@@ -129,6 +130,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     fun sell(item: Int, many: Int) {
         val i = items[item]
         carry(item, -many)
+        did(Deed.SELL_ITEM, item)
         val made = i.has(Item.MADE)
         if (made) for (c in 0..3) if (i.has(Item.OF_CAREER shl c)) {
             sold[c] += many
@@ -137,7 +139,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         }
         pay(many * i.resale, if (made) Purpose.SALES else null)
     }
-    fun boughtFurniture(price: Int) { pay(-price); wishDone(43); spentOnFurniture += price; if (spentOnFurniture >= 5000) wishDone(54) }
+    fun boughtFurniture(price: Int, type: Int = -1) { pay(-price); did(Deed.BUY_OBJECT, type); wishDone(43); spentOnFurniture += price; if (spentOnFurniture >= 5000) wishDone(54) }
 
     fun cook(recipe: Recipe): Boolean {
         if (recipe.needs.any { bag[it] < 1 }) return false
@@ -474,6 +476,12 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     /** Bits that are kept for all lives: shown in the menu, and those that came true. */
     var wishesSeen = 0L
     var wishesEver = 0L
+    /** The same for wishes of add-ons, by their names. */
+    val addedSeen = HashSet<String>(); val addedEver = HashSet<String>()
+    private fun everDone(n: Int) = data.wishes[n].id.let { if (it != null) it in addedEver else wishesEver and (1L shl n) != 0L }
+    private fun wishSeen(n: Int) { val id = data.wishes[n].id; if (id != null) addedSeen += id else wishesSeen = wishesSeen or (1L shl n) }
+    /** Wishes of add-ons may come true by this. */
+    fun did(deed: Deed, what: Int) { for ((n, w) in data.wishes.withIndex()) if (w.goal != null && w.goal.deed == deed && w.goal.what == what) wishDone(n) }
     private val characterMask get() = if (character == -1) 0 else data.characters[character].mask
 
     /** Numbers of the wishes of the character; [wishesDone] counts them in this order. */
@@ -496,13 +504,14 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
             if (i == n && wishesDone and bit == 0) { wishesDone = wishesDone or bit; news = true }
             if (wishesDone and bit != 0) done++
         }
-        if (news) { wishesSeen = wishesSeen or (1L shl n); wishesEver = wishesEver or (1L shl n); this.news.wishDone(n, kept) }
+        if (news) { wishSeen(n); val id = data.wishes[n].id; if (id != null) addedEver += id else wishesEver = wishesEver or (1L shl n); this.news.wishDone(n, kept) }
         if (done == all) {
             dreamCameTrue = true
-            if (!rewarded && !allReached && data.wishes.indices.all { data.wishes[it].mask and 2 != 0 || wishesEver and (1L shl it) != 0L }) { allReached = true; pay(5000) }
+            if (!rewarded && !allReached && data.wishes.indices.all { data.wishes[it].id != null || data.wishes[it].mask and 2 != 0 || everDone(it) }) { allReached = true; pay(5000) }
         }
         if (news && !allReached && !(dreamCameTrue && !wentOn)) this.news.sound(1)
         if (news && n in PAID_WISHES) pay(600, Purpose.GIFTS)
+        data.wishes[n].goal?.let { if (news && it.pay > 0) pay(it.pay, Purpose.GIFTS) }
     }
     /** The reward for everything has been given in this life. */
     var rewarded = false
@@ -520,13 +529,13 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
     /** For wish 22. */
     var talksInRow = 0
     private fun newWish() {
-        fun fresh(n: Int) = wishesEver and (1L shl n) == 0L && n !in keptWishes
+        fun fresh(n: Int) = !everDone(n) && n !in keptWishes
         var n = FIRST_WISHES.getOrNull(character)?.firstOrNull { fresh(it) } ?: -1
         if (n == -1) for (i in data.wishes.indices) {
             val other = random.range(0, data.wishes.size - 1)
             if (fresh(other) && data.wishes[other].mask and 2 == 0 && possible(other)) { n = other; break }
         }
-        if (n != -1) wishesSeen = wishesSeen or (1L shl n)
+        if (n != -1) wishSeen(n)
         wish = n; wishTime = 0
         news.wishCame(n)
     }
@@ -598,7 +607,7 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         val before = data.relations[relations[person]]; val now = data.relations[relation]
         relations[person] = relation
         scales[person].fill(0)
-        if (before.flags and Relation.FRIEND == 0 && now.flags and Relation.FRIEND != 0) checkFriends(person)
+        if (before.flags and Relation.FRIEND == 0 && now.flags and Relation.FRIEND != 0) { checkFriends(person); did(Deed.BEFRIEND, person) }
         if (before.flags and Relation.LOVER == 0 && now.flags and Relation.LOVER != 0 && place == Place.BUILDING && map == 81) wishDone(5)
         if (relation == MARRIED) news.married(person) else news.message(Texts.fill(texts[now.about], texts[data.people[person].name]), now.name)
     }

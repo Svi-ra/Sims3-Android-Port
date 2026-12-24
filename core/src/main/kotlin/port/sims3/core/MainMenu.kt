@@ -30,6 +30,10 @@ class Settings {
     var language = -1
     /** Wishes that came and that came true in any game, by bits. */
     var wishesGiven = 0L; var wishesDone = 0L
+    /** The same for wishes of add-ons, by their names. */
+    val addedGiven = sortedSetOf<String>(); val addedDone = sortedSetOf<String>()
+    fun given(wish: Wish, n: Int) = if (wish.id != null) wish.id in addedGiven else wishesGiven shr n and 1L != 0L
+    fun done(wish: Wish, n: Int) = if (wish.id != null) wish.id in addedDone else wishesDone shr n and 1L != 0L
     companion object {
         const val SOUND = 847; const val VIBRATION = 938
         /** What can be switched while a life is played. */
@@ -186,7 +190,7 @@ class MainMenu(
         if (window == HELP_TEXT || window == ABOUT) forms.page.move(ui, k, ms)
         else if (window == RESET && ok(k)) {
             for (i in slots.indices) forget(i)
-            settings.wishesGiven = 0; settings.wishesDone = 0
+            settings.wishesGiven = 0; settings.wishesDone = 0; settings.addedGiven.clear(); settings.addedDone.clear()
             person.startAgain()
             main.select(622)
             show(NONE)
@@ -385,8 +389,8 @@ class MainMenu(
             SPLASH -> drawSplash(out)
             MAIN -> { backdrop(out); drawMain(out) }
             GOALS -> {
-                ui.written[9] = "${texts[350]}${java.lang.Long.bitCount(settings.wishesDone)}${texts[346]}${data.wishes.size}"
-                ui.written[8] = "${texts[351]}${java.lang.Long.bitCount(settings.wishesGiven)}${texts[346]}${data.wishes.size}"
+                ui.written[9] = "${texts[350]}${java.lang.Long.bitCount(settings.wishesDone) + data.wishes.count { it.id != null && it.id in settings.addedDone }}${texts[346]}${data.wishes.size}"
+                ui.written[8] = "${texts[351]}${java.lang.Long.bitCount(settings.wishesGiven) + data.wishes.count { it.id != null && it.id in settings.addedGiven }}${texts[346]}${data.wishes.size}"
                 ui.slots[1] = -9; ui.slots[2] = -8
                 forms.draw(out, 3); soft.draw(ui, out)
             }
@@ -551,11 +555,12 @@ class MainMenu(
     }
     /** First the wishes that came true, then those that came, then the unknown ones. */
     private fun goals(out: Frame, x: Int, y: Int, w: Int, h: Int, list: ListView) {
-        val given = settings.wishesGiven; val done = settings.wishesDone and given
+        fun given(n: Int) = settings.given(data.wishes[n], n)
+        fun done(n: Int) = given(n) && settings.done(data.wishes[n], n)
         val all = data.wishes.indices
-        val order = all.filter { done shr it and 1L != 0L } + all.filter { (given and done.inv()) shr it and 1L != 0L }
+        val order = all.filter(::done) + all.filter { given(it) && !done(it) }
         ui.wishRows(out, x, y, w, h, list, bottom = h) { i ->
-            order.getOrNull(i).let { if (it == null) WishRow(329, 682, 2) else WishRow(data.wishes[it].text, 682, if (done shr it and 1L != 0L) 1 else 0) }
+            order.getOrNull(i).let { if (it == null) WishRow(329, 682, 2) else WishRow(data.wishes[it].text, 682, if (done(it)) 1 else 0) }
         }
     }
     /** The description of the dream under the cursor. The box has room for the longest one, so the original never comes to scrolling it. */

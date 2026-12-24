@@ -6,6 +6,8 @@ object Stored {
         append(FORMAT).append('\n')
         append(settings.language).append(' ').append(settings.wishesGiven).append(' ').append(settings.wishesDone)
         for ((k, v) in settings.switches.toSortedMap()) append(' ').append(k).append('=').append(v)
+        for (w in settings.addedGiven) append(" +").append(w)
+        for (w in settings.addedDone) append(" *").append(w)
         for (s in slots) append('\n').append(s.used).append(' ').append(s.name).append(' ').append(s.character).append(' ').append(s.look.values.joinToString(",")).append(' ').append(s.traits.joinToString(","))
         for ((i, s) in slots.withIndex()) for ((name, life) in listOf("life" to s.life, "safe" to s.safe)) if (life != null) append("\n#").append(name).append(' ').append(i).append('\n').append(life.write().trimEnd())
     }
@@ -22,7 +24,7 @@ object Stored {
             slot.name = p[1]; slot.character = p[2].toInt(); slot.look = Look(look); traits.copyInto(slot.traits); slot.used = p[0].toBoolean()
         }
         settings.wishesGiven = s[1].toLong(); settings.wishesDone = s[2].toLong()
-        for (w in s.drop(3)) settings.switches[w.substringBefore('=').toInt()] = w.substringAfter('=').toBoolean()
+        for (w in s.drop(3)) if (w[0] == '+') settings.addedGiven += w.substring(1) else if (w[0] == '*') settings.addedDone += w.substring(1) else settings.switches[w.substringBefore('=').toInt()] = w.substringAfter('=').toBoolean()
         settings.language = s[0].toInt()
         val starts = lines.indices.filter { lines[it].startsWith("#") }
         for ((k, at) in starts.withIndex()) try {
