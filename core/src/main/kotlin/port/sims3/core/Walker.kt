@@ -499,7 +499,7 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         const val STANDING = 0; const val SITTING = 1; const val LYING = 2; const val ASLEEP = 4
         /** Steps. */
         const val WALK = 1; const val SAY = 5; const val SAY_MORE = 6; const val SAY_ONCE = 7; const val WAIT_FOR_SPOT = 9; const val STAND = 29
-        private val CUT = intArrayOf(5, 6, 7, 8, 9, 11, 13, 14, 15, 20, 21, 22, 24, 27, 47, 48)
+        private val CUT = intArrayOf(5, 6, 7, 8, 9, 11, 13, 14, 15, 20, 21, 22, 24, 27, 47, 48, Deeds.ACT)
         private val GIVEN_UP = intArrayOf(1, 12, 23, 38, 39, 40, 43, 44)
         /** Nothing can stop this action. */
         const val ACCIDENT = 4

@@ -14,11 +14,15 @@
       "price": 180,
       "resale": 90,
       "shop": "home",
+      // своё действие: появляется в меню, пока лампа включена
+      "actions": [
+        { "id": "admire", "name": { "ru": "ПОЛЮБОВАТЬСЯ", "pl": "PODZIWIAĆ" }, "when": "on", "pose": "cheer", "seconds": 4, "needs": { "fun": 30 } }
+      ],
       "states": [
-        { "all": { "file": "lamp.png", "x": 0, "w": 24, "h": 46, "zero": [12, 43], "top": 44 } },
+        { "all": { "file": "lamp.png", "x": 0, "w": 20, "h": 52, "zero": [10, 48] } },
         { "all": [
-          { "file": "lamp.png", "x": 24, "w": 24, "h": 46, "zero": [12, 43], "top": 44, "ms": 500 },
-          { "file": "lamp.png", "x": 48, "w": 24, "h": 46, "zero": [12, 43], "top": 44, "ms": 500 }
+          { "file": "lamp.png", "x": 20, "w": 20, "h": 52, "zero": [10, 48], "ms": 500 },
+          { "file": "lamp.png", "x": 40, "w": 20, "h": 52, "zero": [10, 48], "ms": 500 }
         ] }
       ]
     }
@@ -28,13 +32,13 @@
     {
       "id": "mushroom", "like": 40,
       "name": { "ru": "ЛЕСНОЙ ГРИБ", "pl": "GRZYB LEŚNY" },
-      "icon": { "file": "icons.png", "x": 0, "w": 18, "h": 18 },
+      "icon": { "file": "icons.png", "x": 0, "w": 17, "h": 17 },
       "price": 6, "limit": 10, "shop": "food"
     },
     {
       "id": "soup", "like": 60,
       "name": { "ru": "ГРИБНОЙ СУП", "pl": "ZUPA GRZYBOWA" },
-      "icon": { "file": "icons.png", "x": 18, "w": 18, "h": 18 },
+      "icon": { "file": "icons.png", "x": 17, "w": 17, "h": 17 },
       "price": 50, "shop": "food"
     }
   ],

@@ -59,17 +59,17 @@ private class Parts(val base: Content) {
     private val g = base.ui.graphics; private val d = base.data
     var texts = base.ui.texts.languages.map { ArrayList<String>() }
     var sheets = g.sheets.toList(); var sprites = g.sprites.toList(); var animations = g.animations.toList(); var pictures = emptyList<Int>()
-    var types = base.types.types.toList(); var items = base.items; var recipes = base.recipes; var people = d.people; var wishes = d.wishes
+    var types = base.types.types.toList(); var items = base.items; var recipes = base.recipes; var people = d.people; var wishes = d.wishes; var actions = d.actions
     var typeNames = emptyList<String>(); var itemNames = emptyList<String>(); var peopleNames = emptyList<String>()
 
     fun copy() = Parts(base).also { p ->
         p.texts = texts.map { ArrayList(it) }; p.sheets = sheets; p.sprites = sprites; p.animations = animations; p.pictures = pictures; p.types = types; p.items = items; p.recipes = recipes
-        p.people = people; p.wishes = wishes; p.typeNames = typeNames; p.itemNames = itemNames; p.peopleNames = peopleNames
+        p.people = people; p.wishes = wishes; p.actions = actions; p.typeNames = typeNames; p.itemNames = itemNames; p.peopleNames = peopleNames
     }
     val firstText = base.ui.texts.size
     fun content(): Content {
         val ui = Ui(Graphics(sheets.toTypedArray(), sprites.toTypedArray(), animations.toTypedArray(), g.colors), base.ui.fonts, base.ui.texts.with(texts))
-        val data = GameData(d.skills, d.careers, d.characters, wishes, d.needs, d.moods, d.traits, d.relationScales, d.relations, people, d.talkMoods, d.actions, d.events, d.favours)
+        val data = GameData(d.skills, d.careers, d.characters, wishes, d.needs, d.moods, d.traits, d.relationScales, d.relations, people, d.talkMoods, actions, d.events, d.favours)
         val all = base.types.with(types.toTypedArray(), pictures)
         fun named(count: Int, added: List<String>) = Named(count - added.size, added)
         return Content(ui, Forms(ui, base.forms.forms), data, base.wardrobe, all, base.styles, items, recipes, base.houses, base.places, base.streetTiles, base.wallTiles, base.sounds,
@@ -185,8 +185,31 @@ private class AddonReader(private val p: Parts, private val source: AddonSource,
         val shop = e.choice("shop", SHOPS, like.flags and ObjectType.ANY_SHOP)
         val price = e.number("price", 0..30000, like.price)
         val made = ObjectType(like.kind, text(e, "name"), like.flags and (ObjectType.ANY_SHOP or ObjectType.VISITED).inv() or shop, price, e.number("resale", 0..price, price / 2),
-            like.width, like.depth, one, IntArray(states.size) { state(e, states[it]) }, like.spots, like.uses, like.actions, like.icon)
+            like.width, like.depth, one, IntArray(states.size) { state(e, states[it]) }, like.spots, like.uses, like.actions + actions(e, id, like), like.icon)
         p.types += made; p.typeNames += id
+    }
+    /** The actions of a new thing, after those it has like the original one. Returns their numbers. */
+    private fun actions(thing: Fields, of: String, like: ObjectType): IntArray {
+        val seen = HashSet<String>()
+        return thing.list("actions").mapIndexed { i, v ->
+            val m = v as? Map<*, *> ?: thing.fail("\"actions\" must have { ... }")
+            val e = Fields(m, "action ${m["id"] ?: "number ${i + 1}"} of $of")
+            val id = e.text("id"); if (!ID.matches(id)) e.fail("\"id\" must be small latin letters, digits and _")
+            if (!seen.add(id)) e.fail("there is another one with this id")
+            var flags = if (like.has(ObjectType.BREAKS)) NOT_BROKEN else 0
+            val state = e.choice("when", WHEN, 0)
+            if (state != 0 && like.states.isEmpty()) e.fail("\"when\": \"like\" cannot be switched on")
+            flags = flags or state
+            val needs = e.any("needs")?.let { n ->
+                val q = Fields(n as? Map<*, *> ?: e.fail("\"needs\" must be { \"fun\": 30 }"), "needs of action $id of $of")
+                NEEDS.indices.filter { q.has(NEEDS[it]) }.map { Change(it, q.number(NEEDS[it], -100..100) shl 16) }.also { q.done() }
+            }.orEmpty()
+            val skill = e.choice("skill", SKILLS, -1)
+            val does = AddedAction(e.number("seconds", 1..60, 5) * 1000, needs, e.number("price", 0..30000, 0), e.number("earn", 0..1000, 0), skill, e.flag("fast"))
+            p.actions += Action(text(e, "name"), Ui.EMPTY, flags, e.choice("pose", POSES, POSES.getValue("work")), emptyList(), intArrayOf(Walker.WALK, FACE, Deeds.ACT), does)
+            e.done()
+            p.actions.size - 1
+        }.toIntArray()
     }
     private fun addItem(e: Fields, id: String) {
         val like = p.items[item(e, "like")]
@@ -240,6 +263,13 @@ private class AddonReader(private val p: Parts, private val source: AddonSource,
         val SHOPS = mapOf("home" to 0, "art" to 0x8000000, "fashion" to 0x10000000, "festival" to 0x20000000, "sport" to 0x40000000)
         val ITEM_SHOPS = mapOf("food" to 0x2000, "art" to 0x4000, "fashion" to 0x8000, "festival" to 0x10000, "sport" to 0x20000)
         val LIKES = mapOf<Any?, Int>("art" to 8, "fashion" to 16, "music" to 32, "sport" to 64)
+        /** The step that turns a person to the thing; flags of actions: only while it is on, off, not broken. */
+        const val FACE = 2; val WHEN = mapOf("always" to 0, "on" to 32, "off" to 64); const val NOT_BROKEN = 512
+        /** In the order of the needs and skills of the game. */
+        val NEEDS = listOf("hunger", "sleep", "toilet", "hygiene", "company", "fun")
+        val SKILLS = mapOf("painting" to 0, "music" to 1, "fashion" to 2, "sport" to 3)
+        /** Numbers of poses of the body. */
+        val POSES = mapOf("work" to 4, "cheer" to 28, "dance" to 54, "kneel" to 38, "kick" to 21, "knock" to 43, "point" to 32)
         val DEEDS = mapOf("buy_object" to Deed.BUY_OBJECT, "buy_item" to Deed.BUY_ITEM, "sell_item" to Deed.SELL_ITEM, "cook" to Deed.COOK, "befriend" to Deed.BEFRIEND)
     }
 }

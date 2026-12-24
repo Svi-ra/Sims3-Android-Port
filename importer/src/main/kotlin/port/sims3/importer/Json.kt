@@ -61,6 +61,7 @@ internal class Fields(private val of: Map<*, *>, private val where: String) {
         return v
     }
     fun text(name: String, or: String? = null): String = when (val v = any(name)) { null -> or ?: fail("no \"$name\""); is String -> v; else -> fail("\"$name\" must be a text") }
+    fun flag(name: String): Boolean = when (val v = any(name)) { null -> false; is Boolean -> v; else -> fail("\"$name\" must be true or false") }
     fun list(name: String): List<Any?> = when (val v = any(name)) { null -> emptyList(); is List<*> -> v; else -> fail("\"$name\" must be a list") }
     fun numbers(name: String, count: IntRange, range: IntRange): List<Int> = list(name).map { if (it !is Int || it !in range) fail("\"$name\" must have numbers from ${range.first} to ${range.last}"); it }
         .also { if (it.size !in count) fail("\"$name\" must have ${if (count.first == count.last) "${count.first}" else "$count"} numbers") }

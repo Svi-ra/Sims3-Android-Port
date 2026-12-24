@@ -213,11 +213,29 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
             BREW -> { at!!.change(1); who.beBusy(0, 60000); seen(who, task.action) }
             DRINK -> { push(who, Game.TOILET, -15 * ONE); push(who, Game.SLEEP, 15 * ONE); long(who); who.beBusy(4, 2000) }
             USE -> use(who, at!!)
+            ACT -> act(who, data.actions[task.action].added!!)
             in 51..54 -> minigame(who, step - 51, task.action)
             POSTER -> if (me) { errands.poster(); who.next() }
             MEMORY -> if (at!!.type in 33..36) { errands.memory(at.type - 32); who.finish() }
             10 -> { (at as? Walker)?.takeIf { !it.gone }?.interrupt(); who.next() }
         }
+    }
+
+    private fun act(who: Walker, of: AddedAction) {
+        if (who.isHero() && of.price > 0) {
+            if (game.money < of.price) { news.message(texts[133], 139); return who.fail(true) }
+            game.pay(-of.price)
+            scene.showAmount(who.x, who.y, of.price)
+        }
+        long(who, of.fast)
+        who.beBusy(-1, of.ms)
+    }
+    /** What an action of an add-on brings, when it has run to its end. */
+    private fun brought(who: Walker, of: AddedAction) {
+        if (!who.isHero()) return
+        for (n in of.needs) game.changeNeed(n.of, n.by)
+        if (of.earn > 0) game.pay(of.earn)
+        if (of.skill != -1) learnt(MINIGAMES.first { it.skill == of.skill })
     }
 
     private fun use(who: Walker, at: SceneObject) {
@@ -332,6 +350,8 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
                 when (kind) { BATH -> { at!!.wearOut(15); at.change(0) }; SINK -> at!!.change(0); SHOWER -> { at!!.endSteam(); at.dismiss(who) } }
             }
             USE -> WISHES_OF_THINGS[at!!.type]?.let { game.wishDone(it) }
+            // told once without [cut], when the time has run out
+            ACT -> { if (!cut) brought(who, data.actions[task.action].added!!); long(who, false) }
             RELIEVE -> over(Game.TOILET)
             Walker.SAY, Walker.SAY_MORE, Walker.SAY_ONCE -> when (task.action) { TIDY -> push(who, Game.HYGIENE, 0); 15, 16, 17 -> push(who, Game.FUN, 0) }
             BREW -> at?.change(0)
@@ -481,6 +501,8 @@ class Deeds(val game: Game, val scene: Scene, val house: Int, private val list: 
         const val SWITCH_ON = 20; const val SWITCH_OFF = 21; const val SIT_NEAR = 22; const val FIND_SEAT = 23; const val READ = 24; const val LEAVE = 25; const val PHONE = 26; const val FIND_WORK = 27
         const val PAY = 38; const val LET_IN = 39; const val BE_IN_MOOD = 40; const val SHOP = 41; const val CATALOGUE = 42; const val PLANT = 43; const val WATER = 44; const val GATHER = 45; const val UPROOT = 46
         const val BREW = 47; const val DRINK = 48; const val USE = 50; const val POSTER = 55; const val MEMORY = 56
+        /** The step of actions of add-ons; the original has no such number. */
+        const val ACT = 57
         /** Actions. */
         const val GO = 111; const val ON_TOILET = 126; const val AT_TOILET = 127; const val SNACK = 132; const val DINE = 133; const val SIT = 149; const val READ_BOOK = 151; const val KICK = 152
         const val TIDY = 153; const val WIPE = 154; const val KNOCK = 157; const val ENTER = 158; const val DINE_OUT = 174

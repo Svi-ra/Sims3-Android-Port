@@ -10,6 +10,12 @@
 | Android SDK | `D:\Android\Sdk`, эмулятор `sims3` в `D:\Android\avd` |
 | scrcpy | установлен через winget (`Genymobile.scrcpy`) |
 
+## PixelLab (MCP, пиксель-арт)
+
+Сервер описан в `.mcp.json` в корне проекта. Токен в файле не хранится: он берётся из переменной окружения
+`PIXELLAB_API_TOKEN`. После её установки приложение Claude нужно закрыть полностью (из трея) и открыть снова,
+в новой сессии одобрить сервер `pixellab`. Документация: https://api.pixellab.ai/mcp/docs.
+
 ## Сверка ядра с оригиналом
 
 ```bash

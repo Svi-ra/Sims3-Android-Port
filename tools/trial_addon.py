@@ -1,34 +1,52 @@
-"""Draws the pictures of addons/trial. All of them are our own, nothing is taken from the game."""
-from PIL import Image, ImageDraw
+"""Builds the sheets of addons/trial out of the pictures in addons/trial/art (made with PixelLab, see art/README.md)."""
+from PIL import Image
 import os
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'addons', 'trial')
-COLORS = [(255, 0, 255), (40, 24, 32), (150, 30, 40), (205, 50, 50), (240, 110, 90), (250, 240, 220), (214, 196, 168), (160, 136, 112), (96, 78, 70), (255, 236, 130), (255, 250, 200), (120, 84, 50), (170, 128, 80)]
-NONE, LINE, DARK, RED, LIGHT, WHITE, CREAM, SHADE, DEEP, GLOW, BRIGHT, WOOD, WOOD_LIGHT = range(13)
+NONE = 255
 
-def new(w, h):
-    im = Image.new('P', (w, h), NONE); im.putpalette([c for rgb in COLORS for c in rgb]); return im
-def save(im, name): im.save(os.path.join(OUT, name), transparency=NONE, bits=4)
+def art(name):
+    im = Image.open(os.path.join(OUT, 'art', name + '.png')).convert('RGBA')
+    im.putalpha(im.getchannel('A').point(lambda a: 255 if a > 127 else 0))
+    return im
 
-def cap(d, x, y, w, h, lit):
-    d.pieslice((x, y, x + w, y + 2 * h), 180, 360, fill=LIGHT if lit else RED, outline=LINE)
-    d.pieslice((x + 2, y + 2, x + w - 6, y + 2 * h - 6), 180, 270, fill=GLOW if lit else LIGHT)
-    d.line((x, y + h, x + w, y + h), fill=LINE); d.line((x + 1, y + h - 1, x + w - 1, y + h - 1), fill=RED if lit else DARK)
-    for (dx, dy, s) in ((w // 4, h // 2, 2), (w // 2, h // 4, 3), (w * 3 // 4 - 1, h // 2 + 1, 2)): d.ellipse((x + dx, y + dy, x + dx + s, y + dy + s), fill=BRIGHT if lit else WHITE)
+def lit(im, part):
+    """The lamp switched on, as the lamps of the game show it: the same colours nearer to white, the dark outline less."""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = im.getpixel((x, y))
+            k = part if r + g + b > 240 else part / 3
+            out.putpixel((x, y), (round(r + (255 - r) * k), round(g + (255 - g) * k), round(b + (255 - b) * k), a))
+    return out
 
-def lamp(d, x, lit, wide=False):
-    d.ellipse((x + 5, 38, x + 18, 45), fill=WOOD, outline=LINE); d.ellipse((x + 7, 38, x + 16, 42), fill=WOOD_LIGHT)
-    d.polygon([(x + 9, 16), (x + 14, 16), (x + 15, 41), (x + 8, 41)], fill=GLOW if lit else CREAM, outline=LINE)
-    d.line((x + 13, 18, x + 14, 40), fill=CREAM if lit else SHADE)
-    cap(d, x + 1, 2 if not wide else 1, 21, 14 if not wide else 15, lit)
+def spots(im):
+    """A few cream spots on the cap, so that it is seen to be a mushroom. Only over the red of the cap."""
+    for x, y, w, h in ((6, 6, 2, 2), (12, 5, 2, 1), (11, 10, 3, 2), (4, 12, 2, 1), (15, 12, 1, 1)):
+        for i in range(x, x + w):
+            for j in range(y, y + h):
+                r, g, b, a = im.getpixel((i, j))
+                if a and r > g + 40: im.putpixel((i, j), (236, 214, 190, a) if j == y else (222, 190, 166, a))
+    return im
+
+def save(pictures, name):
+    """Side by side, with a palette; the game reads no other PNGs."""
+    w, h = pictures[0].size
+    sheet = Image.new('RGBA', (w * len(pictures), h))
+    for i, p in enumerate(pictures): sheet.paste(p, (i * w, 0))
+    pixels = list(sheet.getdata())
+    colors = sorted({p[:3] for p in pixels if p[3]})
+    if len(colors) > NONE: raise SystemExit(name + ': too many colours')
+    number = {c: i for i, c in enumerate(colors)}
+    out = Image.new('P', sheet.size, NONE)
+    out.putpalette([v for c in colors + [(255, 0, 255)] * (256 - len(colors)) for v in c])
+    out.putdata([number[p[:3]] if p[3] else NONE for p in pixels])
+    out.save(os.path.join(OUT, name), transparency=NONE)
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    im = new(72, 48); d = ImageDraw.Draw(im)
-    lamp(d, 0, False); lamp(d, 24, True); lamp(d, 48, True, True)
-    save(im, 'lamp.png')
-    im = new(36, 18); d = ImageDraw.Draw(im)
-    d.polygon([(6, 8), (11, 8), (12, 16), (5, 16)], fill=CREAM, outline=LINE); cap(d, 1, 1, 15, 8, False)
-    d.pieslice((19, 1, 34, 16), 0, 180, fill=WOOD, outline=LINE); d.ellipse((19, 5, 34, 11), fill=CREAM, outline=LINE)
-    d.ellipse((23, 6, 26, 9), fill=RED); d.ellipse((28, 7, 31, 9), fill=LIGHT)
-    save(im, 'icons.png')
+    lamp = art('lamp')
+    lamp = spots(lamp.crop(lamp.getchannel('A').getbbox()))
+    save([lamp, lit(lamp, 0.22), lit(lamp, 0.28)], 'lamp.png')
+    save([art('mushroom'), art('soup')], 'icons.png')
+    print('lamp', lamp.size)
+
 if __name__ == '__main__': main()

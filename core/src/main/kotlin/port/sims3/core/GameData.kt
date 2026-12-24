@@ -48,13 +48,20 @@ class Outcome(val talkMood: Int, val trait: Int, /** bits of relations from the 
     companion object { /** Something is agreed upon: marriage, a job and so on. */ const val DEED = 8; const val REFUSED = 0x800
         /** The other one may ask for a favour now. */ const val FAVOURS = 0x1000 }
 }
-class Action(val name: Int, val label: Int, val flags: Int, /** of the body, for steps that have none of their own */ val pose: Int, val outcomes: List<Outcome>, val steps: IntArray) {
+class Action(val name: Int, val label: Int, val flags: Int, /** of the body, for steps that have none of their own */ val pose: Int, val outcomes: List<Outcome>, val steps: IntArray,
+    /** what an action of an add-on brings; those of the original have it in the code */ val added: AddedAction? = null) {
     companion object { const val OF_TWO = 1; /** Is forgotten, so that people greet each other again. */ const val FAREWELL = 16
         /** The other one goes on with what he or she does. */ const val UNNOTICED = 0x80000; /** Strangers stay strangers. */ const val NO_MEETING = 0x200000
         /** Another action can begin at any time. */ const val CAN_BE_LEFT = 2
         /** Others may mind when it is done before them. */ const val PRIVATE = 0x100000
         /** The steps are those of action 26. */ const val COMMON_STEPS = 0x10000000; const val COMMON = 26 }
 }
+
+/**
+ * An action described by an add-on: the player stands at the thing for [ms] and then gets [needs] (16.16), [earn] money and a lesson of [skill] (-1 none).
+ * [price] is taken at the beginning. [fast]: the time goes faster meanwhile.
+ */
+class AddedAction(val ms: Int, val needs: List<Change>, val price: Int, val earn: Int, val skill: Int, val fast: Boolean)
 
 class Ending(val effect: Int, val text: Int)
 /** A question at work. After "yes" the first or the second ending comes, after "no" the third or the fourth; chances are for the first of each pair. */
