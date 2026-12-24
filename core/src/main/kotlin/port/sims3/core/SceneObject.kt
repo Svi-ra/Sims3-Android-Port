@@ -94,8 +94,7 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
         if (has(ObjectType.PLACEMARK)) { if (type == 9) depth(2); return }
         val turned = direction and 1 == 1
         val w = if (turned) of.depth else of.width; val d = if (turned) of.width else of.depth
-        val door = of.kind == DOOR
-        scene.grid.mark(Grid.cell(x) - w + 1, Grid.cell(y) - d + 1, w, d, if (taken) Grid.ALL else (Grid.BLOCKED or Grid.WAY).inv(), if (!taken) 0 else if (door) Grid.WAY else Grid.BLOCKED)
+        cover(scene.grid, taken)
         cellsX = w; cellsY = d
         when {
             has(ObjectType.BEHIND) -> depth(-16)
@@ -104,6 +103,13 @@ open class SceneObject(type: Int, x: Int, y: Int, direction: Int, val scene: Sce
             type == 52 -> depth(-4)
             w != 0 && d != 0 -> depth(w * -8 + 4, d * -8 + 4)
         }
+    }
+    /** Marks its cells on a [grid], or frees them. */
+    internal fun cover(grid: Grid, taken: Boolean = true) {
+        if (has(ObjectType.SMALL or ObjectType.PLACEMARK)) return
+        val turned = direction and 1 == 1
+        val w = if (turned) of.depth else of.width; val d = if (turned) of.width else of.depth
+        grid.mark(Grid.cell(x) - w + 1, Grid.cell(y) - d + 1, w, d, if (taken) Grid.ALL else (Grid.BLOCKED or Grid.WAY).inv(), if (!taken) 0 else if (of.kind == DOOR) Grid.WAY else Grid.BLOCKED)
     }
     fun remove() { if (!gone) { gone = true; settle(false); scene.forget(this) } }
 

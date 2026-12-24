@@ -110,6 +110,24 @@ class Frame(val width: Int, val height: Int) {
             }
         }
     }
+    /** Another picture with its corner at the point; its pixels that nobody has painted are not drawn. */
+    fun draw(picture: Frame, x: Int, y: Int) {
+        val left = maxOf(x, x0); val right = minOf(x + picture.width, x1); val source = picture.pixels
+        for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) {
+            var s = (j - y) * picture.width + left - x
+            for (o in j * width + left until j * width + right) { val c = source[s++]; if (c != 0) pixels[o] = c }
+        }
+    }
+    /** The same for a picture without holes. */
+    fun lay(picture: Frame, x: Int, y: Int) {
+        val left = maxOf(x, x0); val right = minOf(x + picture.width, x1)
+        if (left < right) for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) ((j - y) * picture.width + left - x).let { picture.pixels.copyInto(pixels, j * width + left, it, it + right - left) }
+    }
+    /** A part of a picture without holes. */
+    fun lay(from: IntArray, across: Int, sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int) {
+        val left = maxOf(x, x0); val right = minOf(x + w, x1)
+        if (left < right) for (j in maxOf(y, y0) until minOf(y + h, y1)) { val s = (sy + j - y) * across + sx + left - x; from.copyInto(pixels, j * width + left, s, s + right - left) }
+    }
     private fun blend(c: Int, d: Int, alpha: Int): Int {
         val rest = 255 - alpha
         return 0xFF000000.toInt() or

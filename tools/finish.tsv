@@ -1,0 +1,112 @@
+# kind, number (kept in saved lives: never change or use again, add at the end), price, picture in SimsResearch/catalog/img, Russian, Polish
+floor	1	8	builtin_532	Паркет ёлочкой	Parkiet w jodełkę
+floor	2	7	38147	Сосновые доски	Sosnowe deski
+floor	3	6	31957	Светлые доски	Jasne deski
+floor	4	9	23141	Тёмные доски	Ciemne deski
+floor	5	14	23159	Наборный паркет	Parkiet ozdobny
+floor	6	6	builtin_537	Чёрно-белая плитка	Płytki czarno-białe
+floor	7	9	33597	Красные шашки	Czerwona szachownica
+floor	8	9	33598	Синие шашки	Niebieska szachownica
+floor	9	6	30047	Голубая клетка	Błękitna kratka
+floor	10	6	30048	Розовая клетка	Różowa kratka
+floor	11	8	18552	Белая плитка	Białe płytki
+floor	12	7	18551	Бежевая плитка	Beżowe płytki
+floor	13	7	23172	Терракота	Terakota
+floor	14	11	builtin_540	Глазурь	Płytki glazurowane
+floor	15	10	builtin_520	Бирюзовая мозаика	Turkusowa mozaika
+floor	16	10	builtin_535	Зелёная мозаика	Zielona mozaika
+floor	17	17	15520	Розовый мрамор	Różowy marmur
+floor	18	16	18554	Чёрный мрамор	Czarny marmur
+floor	19	20	38587	Синяя мозаика	Niebieska mozaika
+floor	20	4	builtin_513	Бежевый ковёр	Beżowy dywan
+floor	21	5	builtin_519	Бордовый ковёр	Bordowy dywan
+floor	22	5	builtin_515	Синий ковёр	Niebieski dywan
+floor	23	5	builtin_514	Зелёный ковёр	Zielony dywan
+floor	24	4	builtin_530	Розовый ковёр	Różowy dywan
+floor	25	6	33624	Лиловый ковёр	Fioletowy dywan
+floor	26	10	31958	Серый камень	Szary kamień
+floor	27	10	33602	Песчаник	Piaskowiec
+floor	28	8	38149	Кирпич	Cegła
+floor	29	7	30073	Цирк	Cyrk
+wall	1	8	builtin_2056	Рыжий кирпич	Ruda cegła
+wall	2	9	23138	Жёлтый кирпич	Żółta cegła
+wall	3	8	38150	Старый кирпич	Stara cegła
+wall	4	10	18586	Светлые блоки	Jasne bloki
+wall	5	14	18595	Песчаник	Piaskowiec
+wall	6	12	30063	Серый камень	Szary kamień
+wall	7	14	31974	Дикий камень	Dziki kamień
+wall	8	6	23144	Белый сайдинг	Biały siding
+wall	9	6	23145	Синий сайдинг	Niebieski siding
+wall	10	7	31973	Сосновые доски	Sosnowe deski
+wall	11	9	31969	Брёвна	Bale
+wall	12	12	30070	Белый фахверк	Biały mur pruski
+wall	13	12	31978	Фахверк	Mur pruski
+wall	14	3	18600	Кремовая краска	Kremowa farba
+wall	15	3	23142	Мятная краска	Miętowa farba
+wall	16	3	31963	Голубая краска	Błękitna farba
+wall	17	3	builtin_2062	Сиреневая краска	Liliowa farba
+wall	18	3	23140	Бордовая краска	Bordowa farba
+wall	19	12	builtin_2049	Белые панели	Białe panele
+wall	20	14	builtin_2060	Дубовые панели	Dębowe panele
+wall	21	14	23168	Зелёные панели	Zielone panele
+wall	22	10	33633	Крем и дуб	Krem i dąb
+wall	23	6	builtin_2051	Голубые с бордюром	Błękitna z listwą
+wall	24	8	18609	Белый кафель	Białe kafelki
+wall	25	10	18599	Кафель и краска	Kafelki i farba
+wall	26	10	builtin_2064	Зелёный кафель	Zielone kafelki
+wall	27	11	builtin_2053	Ванная	Łazienka
+wall	28	11	33622	Синий кафель	Niebieskie kafelki
+wall	29	7	23163	Бежевая полоска	Beżowe paski
+wall	30	7	33636	Красная полоска	Czerwone paski
+wall	31	8	31972	Жёлтая полоска	Żółte paski
+wall	32	9	31965	Садовые цветы	Kwiaty ogrodowe
+wall	33	11	33621	Цветы и дуб	Kwiaty i dąb
+wall	34	9	34992	Деревенские	Wiejska
+wall	35	10	builtin_2073	Синий узор	Niebieski wzór
+wall	36	16	34976	Театр	Teatr
+wall	37	18	38599	Античный зал	Antyczna sala
+wall	38	12	44179	Сёдзи	Shoji
+wall	39	8	builtin_2057	Воздушные шары	Balony
+wall	40	8	builtin_2059	Луна и звёзды	Księżyc i gwiazdy
+wall	41	6	33640	Горошек	Grochy
+wall	42	10	15552	Ночное небо	Nocne niebo
+roof	1	300	50833	Терракота	Terakota
+roof	2	400	50807	Черепица	Dachówka
+roof	3	450	50821	Сланец	Łupek
+roof	4	250	50825	Серая дранка	Szary gont
+roof	6	300	50832	Зелёная дранка	Zielony gont
+roof	7	400	50840	Зелёная чешуя	Zielona łuska
+roof	8	350	50836	Чёрная черепица	Czarna dachówka
+roof	9	500	50827	Голубая черепица	Błękitna dachówka
+roof	10	150	50806	Гравий	Żwir
+roof	11	900	50828	Золото	Złoto
+roof	5	200	50823	Доски	Deski
+door	1	90	2ACA7211	Проём с рамой	Przejście z ramą
+door	2	160	66025E42	Каменная арка	Kamienny łuk
+door	3	100	9A0D8249	Ореховая дверь	Drzwi orzechowe
+door	4	140	000001CA	Белая дверь с окном	Białe drzwi z oknem
+door	5	220	23941850	Дверь с витражом	Drzwi z witrażem
+door	6	260	C3927FA3	Белая арочная дверь	Białe drzwi łukowe
+door	7	130	E636AA91	Дверь с жалюзи	Drzwi z żaluzją
+door	8	150	F8C07E5D	Двойная белая дверь	Podwójne białe drzwi
+door	9	150	E6E7F18B	Стеклянная дверь	Szklane drzwi
+door	10	240	60909779	Резная дверь	Rzeźbione drzwi
+door	11	120	63A3D7D4	Дверь со звездой	Drzwi z gwiazdą
+door	12	130	F2E97A59	Железная дверь	Żelazne drzwi
+door	13	80	0D2DDE73	Бамбуковая дверь	Bambusowe drzwi
+door	14	60	21332B58	Занавес из бусин	Zasłona z koralików
+window	1	55	2256BA70	Белое окно	Białe okno
+window	2	50	44E8992A	Простое окно	Proste okno
+window	3	60	A67AC823	Узкое окно	Wąskie okno
+window	4	80	D735A326	Круглое окно	Okrągłe okno
+window	5	65	F538D3C7	Окно до пола	Okno do podłogi
+window	6	90	51A767E2	Жёлтое окно	Żółte okno
+window	7	120	8942BDC7	Окно с решёткой	Okno z kratką
+window	8	110	5199E127	Арочное окно	Okno łukowe
+window	9	200	C5D8A768	Высокое арочное окно	Wysokie okno łukowe
+window	10	115	95A59FD2	Сосновое окно	Sosnowe okno
+window	11	85	EE72ED45	Окно с жалюзи	Okno z żaluzją
+window	12	75	BCC81AFF	Серые жалюзи	Szare żaluzje
+window	13	65	7D9B1A47	Зелёное окно	Zielone okno
+window	14	135	6065AC2D	Резное окошко	Rzeźbione okienko
+window	15	225	0C04CA02	Каменный витраж	Kamienny witraż

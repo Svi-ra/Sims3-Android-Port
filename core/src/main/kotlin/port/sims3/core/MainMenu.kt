@@ -28,6 +28,12 @@ class Slot {
 class Settings {
     val switches = hashMapOf(SOUND to true, VIBRATION to true, 937 to true, 142 to true, 780 to true)
     var language = -1
+    /** How houses are shown, see [HouseView.mode]. */
+    var view = HouseView.ORIGINAL
+    /** Off for the comparison with the original, which has no such lines in its menus. */
+    var extras = true
+    /** New lives begin in the [SmallHouse], not in the house of the original. */
+    var small = true
     /** Wishes that came and that came true in any game, by bits. */
     var wishesGiven = 0L; var wishesDone = 0L
     /** The same for wishes of add-ons, by their names. */

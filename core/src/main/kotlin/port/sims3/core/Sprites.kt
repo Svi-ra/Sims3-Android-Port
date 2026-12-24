@@ -14,6 +14,9 @@ class Sheet(val id: String, val width: Int, val height: Int, val pixels: ByteArr
         }
         return Sheet(id, width, height, pixels, p)
     }
+    /** The whole picture in colours, for what is drawn very often. */
+    val colors by lazy(LazyThreadSafetyMode.PUBLICATION) { IntArray(width * height) { palette[pixels[it].toInt() and 255] } }
+    fun color(x: Int, y: Int) = palette[pixels[x + y * width].toInt() and 255]
     private companion object { const val UNUSED = 0xFF00FF }
 }
 

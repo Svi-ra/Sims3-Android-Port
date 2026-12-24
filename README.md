@@ -8,14 +8,17 @@
 - [docs/ARCHITECTURE-ORIGINAL.md](docs/ARCHITECTURE-ORIGINAL.md) — как устроена оригинальная игра
 - [docs/FORMATS.md](docs/FORMATS.md) — форматы ресурсов
 - [docs/ADDONS.md](docs/ADDONS.md) — как сделать дополнение
+- [docs/BUILDING.md](docs/BUILDING.md) — стройка: комнаты, отделка, двери и окна, начальный дом, место для вещей хобби
+- [docs/HALLOWEEN.md](docs/HALLOWEEN.md) — план хэллоуинского ивента
 
 | Папка | Что внутри |
 |---|---|
 | `original/` | исходный jar, не изменять |
 | `tools/` | скрипты разбора и эталонный запуск |
 | `work/` | всё, что получено из jar, можно пересоздать |
+| `art/` | отделка дома, её делает `tools/finish.py` из каталога The Sims |
 
-`original/` и `work/` содержат материалы EA и исключены из git.
+`original/`, `work/` и `art/` содержат материалы EA и исключены из git. Без `art/` игра собирается и работает, но без выбора отделки, дверей и окон.
 
 ## Пересоздать `work/`
 
@@ -41,6 +44,8 @@ python tools/anim_render.py
 ./gradlew :app:assembleRelease      # app/build/outputs/apk/{original,own}/release/app-{original,own}-release.apk
 ```
 
+Для сборки `own` с отделкой сначала `python -X utf8 tools/finish.py` (нужен `D:/SimsResearch`).
+
 APK содержит материалы EA и подписан отладочным ключом: он только для личного использования.
 
 Проверка, что Android рисует то же, что ПК (нужен подключённый телефон или эмулятор и отладочная сборка):
@@ -63,7 +68,8 @@ bash tools/android-check.sh town new-game-to-town
 Сравнить своё ядро с оригиналом по частям:
 
 ```bash
-bash tools/core-check.sh
+bash tools/core-check.sh   # вместе с новым эталоном
+bash tools/check.sh        # с готовым эталоном, ещё сценарии и случайные жизни, около 4 минут
 ```
 
 Как сделать свой корпус: [docs/SKINS.md](docs/SKINS.md).

@@ -47,7 +47,7 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
             when (p[0]) {
                 "life" -> {
                     first = true; heard.clear(); random.restore(p[1].toLong())
-                    val taught = p[3].toBoolean(); val settings = Settings().also { it.switches[780] = p[5].toBoolean() }
+                    val taught = p[3].toBoolean(); val settings = Settings().also { it.switches[780] = p[5].toBoolean(); it.extras = false }
                     val slot = Slot().apply { name = "Zed"; character = n(2); look = Look(p[4].split(',').map { it.toInt() }.toIntArray()); used = true }
                     play = Play(content.copy(Ui(content.ui.graphics, content.ui.fonts, content.ui.texts)), slot, settings, random, sounds = Sounds(settings, speaker)) { heard.append("save;") }
                     if (!taught) play.knowAll()

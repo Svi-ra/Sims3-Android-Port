@@ -125,9 +125,12 @@ internal fun checkStored(content: Content, session: Session, slot: Int) {
     // compared before anything happens: coming home changes some of it at once
     val again = Saved(); Game(content.data, content.types, content.items, content.ui.texts, Random(0), object : News {}).run { load(saved); save(again) }
     again["home"] = FurnitureList(emptyList()).run { load(saved["home"]!!, content.types); save() }
-    for (n in saved.names - setOf("look", "lessons")) check(again[n] contentEquals saved[n]) { "$n is ${again[n]?.toList()}, was ${saved[n]?.toList()}" }
+    for (n in saved.names - setOf("look", "lessons", SmallHouse.NAME, Play.TOOLS_AT) - HouseShape.NAMES.toSet()) check(again[n] contentEquals saved[n]) { "$n is ${again[n]?.toList()}, was ${saved[n]?.toList()}" }
     val play = Play(content, Slot(), Settings(), Random(1), stored)
     val kept = play.save()
-    for (n in listOf("money", "home", "skills", "lessons") + stored.names.filter { "@" in it }) check(kept[n] contentEquals stored[n]) { "at home $n is ${kept[n]?.toList()}, was ${stored[n]?.toList()}" }
+    for (n in listOf("money", "home", "skills", "lessons", SmallHouse.NAME, Play.TOOLS_AT) + stored.names.filter { "@" in it } + HouseShape.NAMES.filter { stored[it] != null }) check(kept[n] contentEquals stored[n]) { "at home $n is ${kept[n]?.toList()}, was ${stored[n]?.toList()}" }
     repeat(200) { play.step(Keys(0, 0), 25) }
+    // what the house itself has made of it
+    val shown = play.scene.view!!.shape.changes()
+    for (n in HouseShape.NAMES) check(shown[n] contentEquals stored[n]) { "the house has $n ${shown[n]?.toList()}, was ${stored[n]?.toList()}" }
 }

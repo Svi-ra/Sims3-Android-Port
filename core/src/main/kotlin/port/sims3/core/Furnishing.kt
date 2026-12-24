@@ -8,6 +8,12 @@ class FurnitureList(things: List<Furniture> = emptyList(), private val capacity:
     private val places = arrayOfNulls<Furniture>(maxOf(capacity, things.size)).also { for (i in things.indices) it[i] = things[i] }
     val size get() = places.size
     operator fun get(number: Int) = places.getOrNull(number)
+    /** By the places of [TOOLS]: the largest of the three for which the player has chosen the place. Without it the thing stands where the plan has room for all of them. */
+    val chosen = HashMap<Int, Int>()
+    /** By the places of [TOOLS]: the best of the three about which the player has been asked, or that was there from the beginning. */
+    val known = HashMap<Int, Int>()
+    /** The things for which the place of a tool is kept. */
+    fun sizes(tool: Int) = tool + 1..(chosen[tool] ?: (tool + 3))
     val full get() = places.none { it == null }
     /** Returns the number, or -1 if there is no more room. */
     fun add(thing: Furniture): Int { val i = places.indexOf(null); if (i != -1) places[i] = thing; return i }
@@ -35,6 +41,11 @@ class FurnitureList(things: List<Furniture> = emptyList(), private val capacity:
         changed(i, if (number != -1) number else i)
     }
     inline fun each(action: (Int, Furniture) -> Unit) { for (i in 0 until size) get(i)?.let { action(i, it) } }
+
+    companion object {
+        /** Where the tools of the four careers stand at home, each is followed by the three of them. */
+        val TOOLS = intArrayOf(17, 21, 25, 29)
+    }
 }
 
 /** What the shop with the flag [shop] sells, in the order of its list; 0 is the catalogue at home, which has all but the things of shops. */
@@ -59,6 +70,7 @@ class Furnishing(private val scene: Scene, val list: FurnitureList) {
             if (!of.has(ObjectType.FACES shl d)) continue
             val w = if (d and 1 == 1) of.depth else of.width; val h = if (d and 1 == 1) of.width else of.depth
             if (!of.has(ObjectType.SMALL) && !(0 until w).all { i -> (0 until h).all { j -> grid.free(x - i, y - j) } }) continue
+            if (!of.has(ObjectType.SMALL) && kept(x, y, w, h)) continue
             // somebody has to be able to come to it
             if (of.spotCount > 0 && (0 until of.spotCount).none { grid.free(x + of.spotX(it, d), y + of.spotY(it, d)) }) continue
             val wall = of.has(ObjectType.AT_WALL or ObjectType.NOT_AT_WALL) && wallBehind(x, y, of.width, of.depth, d)
@@ -67,18 +79,42 @@ class Furnishing(private val scene: Scene, val list: FurnitureList) {
         }
         return found
     }
+    /** The player has chosen this place for a tool, that may be used up now. */
+    private fun kept(x: Int, y: Int, w: Int, h: Int): Boolean {
+        if (!scene.home || list.chosen.isEmpty()) return false
+        list.each { _, f ->
+            if (f.type !in list.chosen) return@each
+            val turned = f.direction and 1 == 1; val all = list.sizes(f.type).map { types[it] }
+            val wide = all.maxOf { if (turned) it.depth else it.width }; val deep = all.maxOf { if (turned) it.width else it.depth }
+            if (x > f.x - wide && f.x > x - w && y > f.y - deep && f.y > y - h) return true
+        }
+        return false
+    }
     private fun wallBehind(x: Int, y: Int, width: Int, depth: Int, direction: Int): Boolean {
-        val by = if (direction < 2) 1 else -1
-        return (0 until depth).all { (if (direction and 1 == 0) grid[x - width * by, y - it * by] else grid[x - it * by, y - width * by]) and Grid.SOLID != 0 }
+        return Construction.backing(x, y, width, depth, direction).all { (bx, by) -> grid[bx, by] and Grid.SOLID != 0 }
     }
     private fun first(directions: Int) = if (directions == 0) -1 else Integer.numberOfTrailingZeros(directions)
 
     private fun smallThingAt(x: Int, y: Int): Boolean { list.each { _, f -> if (f.x == x && f.y == y && types[f.type].has(ObjectType.SMALL)) return true }; return false }
 
+    /** Only in a house built anew and in the small one: there big things may stand wherever they are in nobody's way. */
+    private fun rules() = if (scene.home && scene.view?.shape?.let { it.built || it.free } == true) Construction(scene, list) else null
+    private fun allowed(rules: Construction?, type: Int, x: Int, y: Int): Int { val can = directions(type, x, y); return if (rules == null) can else can and (0..3).filter { can and (1 shl it) != 0 && rules.allows(types[type], x, y, it) }.sumOf { 1 shl it } }
+
     /** Shows where such a thing can be put. Returns how many places there are. */
     fun offer(type: Int): Int {
         val of = types[type]
         var count = 0
+        val rules = if (of.has(ObjectType.SMALL)) null else rules()
+        if (rules != null) {
+            val shape = scene.view!!.shape
+            for (i in shape.kind.indices) {
+                if (shape.kind[i] != HouseShape.ROOM) continue
+                val x = HouseShape.x(i); val y = HouseShape.y(i); val d = first(allowed(rules, type, x, y))
+                if (d != -1) { scene.putInCell(MARK, x, y, d)?.depth(-18); count++ }
+            }
+            return count
+        }
         list.each { _, f ->
             val place = types[f.type]
             if (of.has(ObjectType.SMALL)) {
@@ -137,12 +173,12 @@ class Furnishing(private val scene: Scene, val list: FurnitureList) {
     /** The next direction it can have here, or the one it has. */
     private fun nextDirection(o: SceneObject): Int {
         if (!o.has(ObjectType.SMALL)) o.settle(false)
-        val can = directions(o.type, Grid.cell(o.x), Grid.cell(o.y))
+        val can = if (o.has(ObjectType.SMALL)) directions(o.type, Grid.cell(o.x), Grid.cell(o.y)) else { val m = o.marks; o.marks = m or SceneObject.LIFTED; allowed(rules(), o.type, Grid.cell(o.x), Grid.cell(o.y)).also { o.marks = m } }
         if (!o.has(ObjectType.SMALL)) o.settle()
         return (1..4).map { (o.direction + it) % 4 }.firstOrNull { can and (1 shl it) != 0 } ?: o.direction
     }
     fun canTurn(o: SceneObject) = nextDirection(o) != o.direction
-    fun canMove(o: SceneObject): Boolean { o.settle(false); val places = offer(o.type); endOffer(); o.settle(); return places > 0 }
+    fun canMove(o: SceneObject): Boolean { val m = o.marks; o.settle(false); o.marks = m or SceneObject.LIFTED; val places = offer(o.type); endOffer(); o.marks = m; o.settle(); return places > 0 }
     fun canSell(o: SceneObject) = o.of.resale > 0
 
     fun turn(o: SceneObject) {

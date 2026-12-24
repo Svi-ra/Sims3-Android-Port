@@ -95,6 +95,9 @@ class Game(val data: GameData, private val types: ObjectTypes, private val items
         if (purpose != null) sums[purpose.ordinal] += if (purpose == Purpose.FOOD || purpose == Purpose.FURNITURE) -amount else amount
     }
 
+    /** Takes back something that was paid for, as if it had never been. */
+    fun payBack(amount: Int) { money += amount; spent -= amount }
+
     // the bag
 
     val bag = ByteArray(items.size)

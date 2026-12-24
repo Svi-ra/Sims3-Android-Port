@@ -3,6 +3,10 @@ package port.sims3.core
 /** The ground of a place: tiles of 16x8 pixels taken from a sheet with 8 tiles in a row. */
 class TileMap(val columns: Int, val rows: Int, val tiles: ByteArray, val tileset: Sheet) {
     init { require(tiles.size == columns * rows) }
+    /** Tiles without holes: their lines are only copied. */
+    private val whole = BooleanArray(tileset.width / TILE_WIDTH * (tileset.height / TILE_HEIGHT)).also { w ->
+        if (tileset.width == PER_ROW * TILE_WIDTH) for (t in w.indices) w[t] = (0 until TILE_WIDTH * TILE_HEIGHT).all { tileset.color(t % PER_ROW * TILE_WIDTH + it % TILE_WIDTH, t / PER_ROW * TILE_HEIGHT + it / TILE_WIDTH) ushr 24 == 255 }
+    }
     val width get() = columns * TILE_WIDTH
     val height get() = rows * TILE_HEIGHT
 
@@ -21,7 +25,8 @@ class TileMap(val columns: Int, val rows: Int, val tiles: ByteArray, val tileset
                 if (start + i >= tiles.size) return
                 val tile = tiles[start + i].toInt() and 255
                 if (tile == EMPTY) continue
-                out.draw(tileset, tile % PER_ROW * TILE_WIDTH, tile / PER_ROW * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT,
+                if (tile < whole.size && whole[tile]) out.lay(tileset.colors, tileset.width, tile % PER_ROW * TILE_WIDTH, tile / PER_ROW * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT, x + (firstColumn + i) * TILE_WIDTH - mapX, y + row * TILE_HEIGHT - mapY)
+                else out.draw(tileset, tile % PER_ROW * TILE_WIDTH, tile / PER_ROW * TILE_HEIGHT, TILE_WIDTH, TILE_HEIGHT,
                     x + (firstColumn + i) * TILE_WIDTH - mapX, y + row * TILE_HEIGHT - mapY)
             }
         }

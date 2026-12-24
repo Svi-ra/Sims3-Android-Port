@@ -102,6 +102,18 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     var keeper: Keeper? = null
     /** In a house: hidden things (types 2 inside and 3 in the street) that show where people stand when they appear. */
     val entrances = ArrayList<Furniture>()
+    /** Only in houses: the look with whole walls or a roof. */
+    var view: HouseView? = null; internal set
+    /** Cells closed by the street. */
+    internal var fences = IntArray(0)
+    /** The walls of the house are others now: so are the ways, and whoever is going somewhere looks for a new one. */
+    fun rebuilt() {
+        val view = view!!
+        view.shape.lay(grid)
+        for (i in fences) grid.cells[i] = (grid.cells[i].toInt() or Grid.BLOCKED).toByte()
+        for (o in objects) if (!o.marked(SceneObject.LIFTED)) o.cover(grid)
+        view.repaint()
+    }
     internal fun keep(o: SceneObject) { keeper?.save(o) }
     /** Something has just broken or got dirty. */
     var troubled: (SceneObject) -> Unit = {}
@@ -169,7 +181,7 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     fun forget(o: SceneObject) { objects -= o; changed = true; if (o is Walker) crowdChanged = true }
     fun puff(x: Int, y: Int, animation: Int, height: Int) = put(5, x, y, 3)?.puff(animation, height)
     fun showAmount(x: Int, y: Int, money: Int) = put(6, x, y, 3)?.showAmount(money)
-    fun advance(ms: Int, real: Int = ms) { for (o in arranged()) if (!o.gone) o.advance(ms, real) }
+    fun advance(ms: Int, real: Int = ms) { for (o in arranged()) if (!o.gone) o.advance(ms, real); view?.move(real, objects) }
 
     /**
      * Neighbours are swapped until nothing changes. The rule is not a strict order, so the result depends on where the sorting starts:
@@ -197,7 +209,8 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
     /** [cameraX] and [cameraY] are 16.16 pixels of the map. */
     fun draw(out: Frame, cameraX: Int, cameraY: Int, x: Int, y: Int, w: Int, h: Int) {
         val left = (cameraX - (w shr 1 shl 16)) shr 16; val top = (cameraY - (h shr 1 shl 16)) shr 16
-        for (layer in layers) layer.draw(out, left, top, x, y, w, h)
+        val view = view?.takeIf { it.drawn }
+        if (view != null) view.begin(out, left, top, x, y, w, h) else for (layer in layers) layer.draw(out, left, top, x, y, w, h)
         out.clip(x, y, w, h)
         if (came) people // who has come is looked for before anything is painted, to load the pictures; not in the town, where all look the same
         sort()
@@ -207,24 +220,35 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
             val ox = dx + o.screenX; val oy = dy + o.screenY
             if (!o.has(ObjectType.ALWAYS_DRAWN) && (ox < x - 50 || ox > x + w + 50 || oy < y - 20 || oy > y + h + 60)) { o.seen = false; continue }
             o.seen = true
+            if (view != null) {
+                val cx = Grid.cell(o.x); val cy = Grid.cell(o.y)
+                if (view.covers(cx, cy)) continue
+                // a door is wider than its cell and stands before the wall it is in
+                val by = if (o.of.kind == ObjectType.KIND_DOOR) 1 else 0
+                view.before(out, cx + by, cy + by)
+                if (view.replaces(o)) continue
+            }
             o.draw(out, ox, oy)
         }
+        view?.end(out)
         out.noClip()
     }
 }
 
 /** Puts places together out of the content. */
-class SceneBuilder(private val graphics: Graphics, private val types: ObjectTypes, private val styles: WallStyles, private val random: Random) {
+class SceneBuilder(private val graphics: Graphics, private val types: ObjectTypes, private val styles: WallStyles, private val random: Random, private val surfaces: Surfaces = Surfaces.NONE) {
     /**
      * [furniture] is what stands in the house now, at first that of the plan.
      * [resolve] tells which type is shown for one of the list, or -1: some are bought step by step.
      */
-    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, furniture: FurnitureList = FurnitureList(plan.furniture), keeper: Keeper? = null, home: Boolean = false, resolve: (Int) -> Int = { it }): Scene {
+    fun house(plan: HousePlan, groundTiles: Sheet, wallTiles: Sheet, furniture: FurnitureList = FurnitureList(plan.furniture), keeper: Keeper? = null, home: Boolean = false, /** see [HouseShape.changes] */ changes: Map<String, IntArray> = emptyMap(), resolve: (Int) -> Int = { it }): Scene {
         val builder = HouseBuilder(styles, random)
         builder.build(plan)
+        val shape = HouseShape(plan, builder.grid); if (changes.isNotEmpty()) { shape.change(changes, styles); if (shape.built) shape.lay(builder.grid) }
         val scene = Scene(graphics, types, random, builder.grid,
             listOf(TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.ground, groundTiles), TileMap(HouseBuilder.SIZE, HouseBuilder.SIZE, builder.walls, wallTiles)), false)
         scene.keeper = keeper; scene.home = home
+        scene.view = HouseView(shape, builder.ground, groundTiles, wallTiles, styles, surfaces, surfaces.roofs.let { if (it.isEmpty()) null else it[(plan.id + 3) % minOf(it.size, 6)] })
         var garden: Furniture? = null
         furniture.each { i, f ->
             val type = resolve(f.type)
@@ -235,6 +259,8 @@ class SceneBuilder(private val graphics: Graphics, private val types: ObjectType
         garden?.let { builder.garden(it.x, it.y) }
         val door = scene.any(ObjectType.KIND_DOOR)!!
         for ((x, y) in builder.street(Grid.cell(door.x), Grid.cell(door.y))) scene.putInCell(55, x, y, 0)
+        scene.fences = builder.fences.toIntArray()
+        shape.plot = BooleanArray(shape.kind.size) { HouseShape.fits(HouseShape.x(it), HouseShape.y(it)) && builder.isGrass(HouseShape.x(it), HouseShape.y(it)) }
         return scene
     }
 

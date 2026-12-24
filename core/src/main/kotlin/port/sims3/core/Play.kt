@@ -5,7 +5,8 @@ class Content(val ui: Ui, val forms: Forms, val data: GameData, val wardrobe: Wa
     val houses: List<HousePlan>, /** by names of the original */ val places: Map<String, Place>, val streetTiles: Sheet, val wallTiles: Sheet,
     /** files, see [Sounds.NAMES] */ val sounds: List<ByteArray> = emptyList(),
     /** How entries are called in saved lives. */
-    val names: Names = Names(Named(types.types.size), Named(items.size), Named(data.people.size), Named(data.wishes.size), types))
+    val names: Names = Names(Named(types.types.size), Named(items.size), Named(data.people.size), Named(data.wishes.size), types),
+    val surfaces: Surfaces = Surfaces.NONE)
 
 /**
  * A life while it is played: the place on the screen, the cursor, what the player is going to do, the panel and the menus over the place.
@@ -30,7 +31,18 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         val s = g.sheets[i]
         if (s.id == SIGNS || OF_PEOPLE.matches(s.id)) content.wardrobe.dress(look, s) else if (s.id in OF_TOWN) content.wardrobe.paint(data.people[0].color, s) else s
     }.also { g.common = it }
-    val home = FurnitureList(content.houses[0].furniture).also { list -> life?.get("home")?.let { list.load(it, types) } }
+    /** The life began in the [SmallHouse]. */
+    private val small = if (life != null) life[SmallHouse.NAME]?.firstOrNull() == 1 else settings.small && settings.extras
+    private val own = content.houses[0].let { if (small) SmallHouse.of(it) else it }
+    val home = FurnitureList(own.furniture).also { list ->
+        life?.get("home")?.let { list.load(it, types) }
+        val chosen = life?.get(TOOLS_AT)
+        if (chosen != null) for (k in 0 until chosen.size - 2 step 3) if (chosen[k] in FurnitureList.TOOLS) {
+            val sizes = chosen[k] + 1..chosen[k] + 3
+            if (chosen[k + 1] in sizes) list.chosen[chosen[k]] = chosen[k + 1]
+            if (chosen[k + 2] in sizes) list.known[chosen[k]] = chosen[k + 2]
+        }
+    }
     /** Clothes of others, made when they are seen for the first time. */
     private val wardrobes = HashMap<Int, Array<Sheet?>>()
     private val painted = HashMap<Int, Array<Sheet?>>()
@@ -54,7 +66,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     /** The player is dead, and this life is not to be saved. */
     var died = false; private set
     fun save() = content.names.leave(numbers()).also { for ((k, v) in absent) it[k] = v }
-    private fun numbers() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save() }
+    private fun numbers() = Saved().also { game.save(it); it["look"] = look.values.copyOf(); it["lessons"] = lessons.sorted().toIntArray(); it["home"] = home.save(); if (small) it[SmallHouse.NAME] = intArrayOf(1); if (settings.extras) it[TOOLS_AT] = home.known.toSortedMap().flatMap { (t, n) -> listOf(t, home.chosen[t] ?: 0, n) }.toIntArray(); for ((k, v) in paint) it[k] = v }
+    /** The colours of the house of the player, see [HouseShape.changes]. */
+    private var paint: Map<String, IntArray> = HouseShape.NAMES.mapNotNull { n -> life?.get(n)?.let { n to it } }.toMap()
 
     // the place
 
@@ -95,7 +109,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     /** The new place comes on the screen, if there is one to come. */
     fun arrive() { val open = arriving ?: return; arriving = null; open(); curtain.open(); setClock() }
 
-    private fun builder() = SceneBuilder(g, types, content.styles, random)
+    private fun builder() = SceneBuilder(g, types, content.styles, random, content.surfaces)
     private fun show(scene: Scene, x: Int, y: Int, direction: Int, list: FurnitureList = home) {
         this.scene = scene
         scene.drawAmount = { out, money, ax, ay -> ui.text(out, texts.money(money), Ui.BOLD, ax, ay, Align.CENTER) }
@@ -116,15 +130,55 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     private fun openHouse(number: Int, fromHouse: Boolean) {
         game.place = Game.Place.HOUSE; house = number
-        val plan = content.houses[number]; val list = if (number == 0) home else FurnitureList(plan.furniture)
+        val plan = if (number == 0) own else content.houses[number]; val list = if (number == 0) home else FurnitureList(plan.furniture)
         // puddles made there on the last visit are gone
         if (number != 0) for (i in plan.furniture.size until list.size) game.forgetThing(number, i)
-        val built = builder().house(plan, content.streetTiles, content.wallTiles, list, KeptThings(game, number, this), number == 0) { game.bought(it) }
+        val built = builder().house(plan, content.streetTiles, content.wallTiles, list, KeptThings(game, number, this), number == 0, if (number == 0) paint else emptyMap()) { if (number == 0) shownTool(it) else game.bought(it) }
         // hidden things show where people come in: at home inside, else from the street
         val from = plan.furniture.first { it.type == if (number == 0 || fromHouse) INSIDE else STREET }
         show(built, Grid.middle(from.x), Grid.middle(from.y), from.direction, list)
         company.fillHouse(number == 0 || fromHouse)
         if (number == 0) lesson(0, 923, 925)
+        // what a new life begins with, or what one from before the question has, stands where it always stood; its menu moves it
+        if (number == 0 && unasked) { unasked = false; for (t in FurnitureList.TOOLS) game.bought(t).let { if (it != -1) home.known[t] = it } }
+        delivered.clear(); if (number == 0 && settings.extras && scene.view != null) FurnitureList.TOOLS.filterTo(delivered) { game.bought(it) > (home.known[it] ?: 0) }
+    }
+
+    // things for hobbies: the player says where they are to stand
+
+    /** Places of tools that have got something larger than what they were chosen for. */
+    private val delivered = ArrayList<Int>()
+    private var unasked = life?.get(TOOLS_AT) == null
+    /** What stands there: nothing that is larger than the place. */
+    private fun shownTool(type: Int): Int { val now = game.bought(type); val room = home.chosen[type]; return if (now == -1 || room == null || type !in FurnitureList.TOOLS) now else minOf(now, room) }
+    private fun toolAt(o: SceneObject) = if (house == 0 && game.place == Game.Place.HOUSE) FurnitureList.TOOLS.firstOrNull { o.type in it + 1..it + 3 } ?: -1 else -1
+    /** The next thing that has come is put somewhere. Returns false if there is none. */
+    private fun unpack(): Boolean {
+        if (house != 0 || game.place != Game.Place.HOUSE) delivered.clear()
+        val tool = delivered.removeFirstOrNull() ?: return false
+        val now = game.bought(tool); val o = scene.objects.firstOrNull { toolAt(it) == tool } ?: return false
+        if (now == -1 || o.isTaken) return false
+        putTool(tool, o, now); return true
+    }
+    private fun putTool(tool: Int, was: SceneObject, type: Int) {
+        val number = was.number; val x = was.x; val y = was.y; val before = was.type
+        fun other(o: SceneObject, to: Int): SceneObject { if (o.type == to) return o; val d = o.direction; o.remove(); return scene.put(to, o.x, o.y, d, number = number)!! }
+        was.settle(false)
+        val o = other(was, type); o.settle(false); o.marks = o.marks or SceneObject.LIFTED
+        val rules = Construction(scene, home, tool); val stays = type == before && home.chosen[tool] == null || rules.stands(o.of, Grid.cell(x), Grid.cell(y), o.direction) == HouseShape.FINE
+        open(Placing(desk, o, rules, cursor, scene) { at ->
+            o.marks = o.marks and SceneObject.LIFTED.inv()
+            // it is asked again next time only if the new thing has found no place
+            if (at != null || stays || home.chosen[tool] == null) home.known[tool] = maxOf(home.known[tool] ?: 0, type)
+            if (at != null) { o.move(Grid.middle(at.first), Grid.middle(at.second)); home.put(number, at.first, at.second, o.direction); home.chosen[tool] = type; o.settle() }
+            else {
+                o.move(x, y)
+                // the place of the plan has room for all three; one that was chosen may be too small, then the old thing stays until the next time
+                if (home.chosen[tool] != null && stays) home.chosen[tool] = maxOf(home.chosen.getValue(tool), type)
+                (if (stays) o else other(o, before)).settle()
+            }
+            scene.people.forEach { it.seekAgain() }
+        })
     }
     private val company get() = deeds!!.company
     /** The street, where the player is with somebody met in the town: the places of both there, x and y, and who it is. */
@@ -250,8 +304,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
 
     // what can be done with a thing
 
-    private class Choice(val name: Int, val action: () -> Unit)
-    private class Choices(val title: Int, val list: List<Choice>, val look: Int, val wide: Int = 192) { val menu = Menu(title, IntArray(list.size) { list[it].name }) }
+    /** [label] is a ready text that the original does not have among its phrases. */
+    private class Choice(val name: Int, val label: String? = null, val action: () -> Unit)
+    private class Choices(val title: Int, val list: List<Choice>, val look: Int, val wide: Int = 192) { val menu = Menu(title, IntArray(list.size) { list[it].name }, if (list[0].label == null) null else list.map { it.label!! }) }
     /** Menus one over another: "back" closes the last. */
     private val menus = ArrayList<Choices>()
     private var pressedRow = -1
@@ -295,6 +350,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (o.has(ObjectType.GETS_DIRTY) && o.marked(SceneObject.DIRTY)) add(117)
         if (!o.timed) for (a in o.of.actions) if (allowed(o, a)) add(a)
         if (o.has(GO_TO) && (hero.reserved !== o || game.place == Game.Place.TOWN)) add(Deeds.GO)
+        if (settings.extras && scene.view != null && !o.isTaken) toolAt(o).let { if (it != -1) list += Choice(86) { closeMenus(); putTool(it, o, maxOf(o.type, game.bought(it))) } }
         if (list.isEmpty()) list += Choice(NOTHING) { closeMenus() }
         return Choices(title, list, Menu.RIGHT)
     }
@@ -344,7 +400,39 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             Game.Place.TOWN -> { if (game.canGoToWork()) add(53) { goToWork() }; list += Choice(50) { goHome() }; add(802) { openGuide() } }
         }
         for (page in Pages.Page.entries.take(7).sortedBy { ORDER.indexOf(it.title) }) add(page.title) { open(Pages(desk, content.items, content.recipes, content.wardrobe, look, page)) }
+        if (settings.extras && house == 0 && scene.view != null && !content.surfaces.empty) { ui.written[BUILD] = built(Building.TITLE); list += Choice(-BUILD) { scrolled = 0; openMenu(buildMenu()) } }
+        if (settings.extras && scene.view != null) { ui.written[VIEW] = word(0); list += Choice(-VIEW) { scrolled = 0; openMenu(viewMenu()) } }
         return Choices(458, list, Menu.FRAMED)
+    }
+
+    // the house of the player in other colours
+
+    private fun built(n: Int) = (if (texts.languages[texts.language] == "pl") Building.PL else Building.RU)[n]
+    private fun buildMenu() = Choices(-BUILD, Building.Tool.entries.map { t -> Choice(-BUILD, built(t.named)) { closeMenus(); open(Building(desk, t, scene.view!!, content.surfaces, content.styles, scene, home, cursor) { if (t <= Building.Tool.DEMOLISH) wallsMoved = true; paint = scene.view!!.shape.changes() }) } }, Menu.FRAMED)
+    /** People who are on their way have to look for another one. */
+    private var wallsMoved = false
+    /** Where to put the sample, with the prices. */
+    private fun placesMenu(b: Building): Choices {
+        ui.written[BUILD] = built(b.tool.named)
+        val list = b.places().map { p -> Choice(-BUILD, if (p.price > 0) "${built(p.name)} ${texts.money(p.price)}" else if (p.price < 0) "${built(p.name)} +${texts.money(-p.price)}" else built(p.name)) { closeMenus(); p.action() } }
+        return Choices(-BUILD, list.ifEmpty { listOf(Choice(-BUILD, built(Building.NOTHING)) { closeMenus() }) }, Menu.FRAMED)
+    }
+
+    // how the house is shown
+
+    private fun word(n: Int) = (if (texts.languages[texts.language] == "pl") VIEWS_PL else VIEWS_RU)[n]
+    private fun viewMenu() = Choices(-VIEW, (HouseView.ORIGINAL until HouseView.MODES).map { mode -> Choice(-VIEW, word(mode + 2)) { closeMenus(); show(mode) } }, Menu.FRAMED).also { it.menu.selected = settings.view + 1 }
+    /** The name of the look is seen for a while after it was changed. */
+    private var viewNamed = 0
+    private fun show(mode: Int) { settings.view = mode; viewNamed = 1500 }
+    /** The next look; furniture is not arranged under a roof. */
+    private fun turnView() = show((viewed() + 1) % if (screen is Catalogue || screen is Placing) HouseView.ROOF else HouseView.MODES)
+    private fun viewed() = if (screen is Building) (screen as Building).look else if ((screen is Catalogue || screen is Placing) && settings.view == HouseView.ROOF) HouseView.FLOOR else settings.view
+    private fun setView() {
+        val view = scene.view ?: return
+        view.mode = viewed()
+        val at = cursor.target
+        view.look(Grid.cell(hero.x), Grid.cell(hero.y), Grid.cell(at?.x ?: Ground.x(cursor.x, cursor.y)), Grid.cell(at?.y ?: Ground.y(cursor.x, cursor.y)))
     }
     private fun pauseMenu(): Choices {
         sounds.silence()
@@ -507,6 +595,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             m != null -> stepMessage(m, keys, ms)
             menus.isNotEmpty() -> stepMenu(keys)
             guide != null -> stepGuide(guide, keys)
+            keys.pressed(Keys.STAR) && scene.view != null -> turnView()
             desk.back(keys) -> openMenu(pauseMenu().also { cursor.stop() })
             desk.left(keys) -> openMenu(gameMenu().also { cursor.stop() })
             !deeds!!.absorbed -> {
@@ -517,7 +606,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         }
     }
     private fun update(keys: Keys, ms: Int) {
-        clock.advance(ms)
+        clock.advance(ms); viewNamed -= minOf(ms, viewNamed)
         if (!busy) { good.advance(ms); bad.advance(ms); crystal.advance(ms) } else (screen as? Memory)?.let { if (!it.coming) crystal.advance(ms) } // behind the picture
         val s = screen
         if (s == null && !stopped && messages.all { it.lesson != -1 } && menus.lastOrNull()?.look != Menu.FRAMED)
@@ -548,10 +637,13 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         else if (m.menu.moveDown(k)) ui.marquee.restart()
     }
     private fun inputScreen(s: Screen, keys: Keys, ms: Int) {
-        if (menus.isNotEmpty()) { stepMenu(keys); if (menus.isEmpty() && (s !is Catalogue || s.page == Catalogue.Page.LOOK)) desk.keys(4, 16) } // the other pages have chosen their keys
+        if (menus.isNotEmpty()) { stepMenu(keys); if (menus.isEmpty() && s !is Building && (s !is Catalogue || s.page == Catalogue.Page.LOOK)) desk.keys(4, 16); if (menus.isEmpty() && s is Building) s.goOn() } // the other pages have chosen their keys
+        else if ((s is Catalogue && s.page in ON_MAP || s is Placing) && keys.pressed(Keys.STAR) && scene.view != null) turnView()
         else {
             val arranging = s is Catalogue && s.page == Catalogue.Page.LOOK
+            val placing = s is Building && s.page == Building.Page.PLACE
             s.input(keys, ms)
+            if (placing && (s as Building).page == Building.Page.PLACE && desk.yes(keys)) { cursor.stop(); if (!s.begins()) { scrolled = 0; openMenu(placesMenu(s)) } }
             if (s is Shop && s.rare) rareGoods = true
             if (arranging && !s.closed && desk.yes(keys) && cursor.arrived) cursor.target?.let { game.talkTo(-1); openMenu(furnitureMenu(s as Catalogue, it)); cursor.stop(); asked = it }
         }
@@ -563,13 +655,14 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         if (s is WishCame) { screen = null; ui.marquee.clear(); cursor.choose(ANYTHING); menus += aside; aside = emptyList(); return }
         if (s is Shop && aside.isNotEmpty()) { screen = null; menus += aside; aside = emptyList(); cursor.stop(); ui.marquee.clear(); return }
         screen = null; closeMenus(); desk.keys(1, 1024); ui.marquee.clear(); cursor.stop(); cursor.choose(ANYTHING)
+        if (s is Building && wallsMoved) { wallsMoved = false; scene.people.forEach { it.seekAgain() } }
         if (s is Memory) after(s)
         // from a page the player comes back to its line of the menu
         if (s is Pages) gameMenu().let { m -> openMenu(m); m.menu.selected = m.list.indexOfFirst { it.name == s.page.title } }
     }
     private fun updateScreen(s: Screen, ms: Int) {
         if (s is Minigame) return
-        val moves = s is Catalogue && s.page in ON_MAP + Catalogue.Page.DONE
+        val moves = s is Catalogue && s.page in ON_MAP + Catalogue.Page.DONE || s is Building && s.page == Building.Page.PLACE || s is Placing
         s.advance(ms)
         if (moves) { roll(ms); follow(ms) }
         if (s.closed) leave(s)
@@ -628,6 +721,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             game.dreamCameTrue && !game.wentOn -> { game.wentOn = true; remember(Memory.DREAM, -1, texts[data.characters[game.character].name], texts[643]) }
             game.allReached && !game.rewarded -> { game.allReached = false; game.rewarded = true; guide = null; keep(); messages += Message(texts[502], 251) { remember(Memory.SUMMARY) } }
             wishCame -> { wishCame = false; if (game.wish == -1) return false; guide = null; aside = menus.toList(); menus.clear(); shake(600); screen = WishCame(desk) }
+            delivered.isNotEmpty() && menus.isEmpty() && guide == null && !deeds!!.absorbed -> return unpack()
             else -> return false
         }
         cursor.stop()
@@ -674,6 +768,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
 
     /** For checks: all that a step shows and changes besides the life itself and the things. */
     val title get() = (messages.firstOrNull()?.title ?: menus.lastOrNull()?.title) ?: -1
+    val building get() = screen as? Building
+    val furniture get() = home
+    fun pointAt(x: Int, y: Int) = cursor.place(x, y)
     val arranging get() = (screen as? Catalogue)?.page; val leap get() = deeds!!.leap; val others get() = company.print()
     fun zone(x: Int, y: Int) = ui.zones.find(x, y)
     fun print(name: (SceneObject?) -> String): String {
@@ -705,7 +802,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     }
     /** A finger moves the cursor over the place. Near the edges of the screen the camera goes on by [leanX], [leanY] in every step. */
     private var leanX = 0; private var leanY = 0
-    private fun onMap() = ::scene.isInitialized && menus.isEmpty() && messages.isEmpty() && (screen.let { it is Catalogue && it.page in ON_MAP } || screen == null && fading == LIGHT)
+    private fun onMap() = ::scene.isInitialized && menus.isEmpty() && messages.isEmpty() && (screen.let { it is Catalogue && it.page in ON_MAP || it is Building && it.page == Building.Page.PLACE || it is Placing } || screen == null && fading == LIGHT)
     /** The cursor is above the finger, so it can be seen. */
     private fun hold(x: Int, y: Int) = cursor.hold(scene, camera.x + (x - WIDTH / 2 shl 16), camera.y + (y - ABOVE - WIDTH / 2 shl 16))
     private fun lean(x: Int, y: Int) {
@@ -773,7 +870,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             return
         }
         if (s != null) {
-            s.draw(out) { place(out, s is Catalogue, s !is Memory) }
+            s.draw(out) { place(out, s is Catalogue || s is Building || s is Placing, s !is Memory) }
             if (menus.isNotEmpty()) menu(out, menus.last())
             return
         }
@@ -794,7 +891,10 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         scrolled = m.menu.first
     }
     private fun place(out: Frame, arranging: Boolean, pointed: Boolean = true) {
+        setView()
         scene.draw(out, camera.x, camera.y, 0, 0, WIDTH, HEIGHT)
+        (screen as? Placing)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
+        (screen as? Building)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
         val guide = guide
         if (guide == null) { if (arranging) ui.tab(out, 3, WIDTH - g.width(716) - 9, texts[BUILDING], g.height(716) + 2) else plans(out); time(out) }
         if (fading != LIGHT && camera.arrived) { val h = (minOf(dark, 1000) * HEIGHT / 1000 shr 1) + 1; out.color(0); out.fillRect(0, 0, WIDTH, h); out.fillRect(0, HEIGHT - h, WIDTH, h) }
@@ -805,6 +905,7 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             out.noClip()
         }
         panel(out, arranging)
+        if (viewNamed > 0 && scene.view != null) { val name = word(settings.view + 2); val w = ui.width(name, Ui.BOLD) + 24; ui.frame(out, WIDTH - w shr 1, 44, w, 22, 699, 52); ui.text(out, name, Ui.BOLD, WIDTH / 2, 55, Align.CENTER or Align.MIDDLE) }
     }
     private fun nameOf(o: SceneObject): CharSequence? = when {
         o === hero -> game.playerName
@@ -998,6 +1099,9 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
     companion object {
         /** Where the name of a house for the title of its menu is written. */
         private const val HOUSE_NAME = 10
+        /** The same for the line about the look of the house. */
+        private const val VIEW = 11; private const val BUILD = 12
+        private val VIEWS_RU = listOf("ВИД ДОМА", "КАК В ОРИГИНАЛЕ", "ПОЛ", "СТЕНЫ", "КРЫША"); private val VIEWS_PL = listOf("WIDOK DOMU", "JAK W ORYGINALE", "PODŁOGA", "ŚCIANY", "DACH")
         const val WIDTH = 240; const val HEIGHT = 266
         private const val LONG_TEXT = 2; private const val SHORT = 11
         /** The small face on the sign of a talk has the skin of the player. */
@@ -1030,6 +1134,8 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
         private const val CLOCK_GOES = 757; private const val CLOCK_RUNS = 756; private const val CLOCK_STANDS = 758
         private const val WISH = 709; private const val WISH_KEPT = 710; private const val WISH_DONE = 711
         private const val ABOVE = 40
+        /** The name of [FurnitureList.chosen] in a saved life. */
+        const val TOOLS_AT = "home.tools"
         private val ON_MAP = setOf(Catalogue.Page.LOOK, Catalogue.Page.PLACE, Catalogue.Page.MOVE)
     }
 }

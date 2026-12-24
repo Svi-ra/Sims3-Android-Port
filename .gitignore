@@ -8,3 +8,4 @@ build/
 local.properties
 dist/
 .kotlin/
+/art/

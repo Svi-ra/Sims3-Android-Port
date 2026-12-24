@@ -40,7 +40,8 @@ class Room(val x: Int, val y: Int, val w: Int, val h: Int, val floor: Int, val w
 /** An opening between two rooms or to the outside; it runs along x or along y, depending on the wall it is in. */
 class Doorway(val x: Int, val y: Int, val length: Int)
 class Furniture(val type: Int, val x: Int, val y: Int, val direction: Int)
-class HousePlan(val id: Int, val rooms: List<Room>, val doorways: List<Doorway>, val furniture: List<Furniture>)
+class HousePlan(val id: Int, val rooms: List<Room>, val doorways: List<Doorway>, val furniture: List<Furniture>, /** furniture may stand on any free floor, there are no places for it */ val free: Boolean = false,
+    /** Doors and windows by x, y and their number, see [HouseShape.fit]. */ val fits: List<Triple<Int, Int, Int>> = emptyList())
 
 /** Tile numbers of floors and of every kind of wall piece, one column per style. */
 class WallStyles(val tables: Array<IntArray>) {
@@ -244,6 +245,14 @@ class HouseBuilder(private val styles: WallStyles, private val random: Random) {
         lay(column + 1, top - 2, 5); lay(column + 1, top - 1, 20)
     }
 
+    /** Nothing but grass is on a cell, or a floor of the plan. */
+    fun isGrass(x: Int, y: Int): Boolean {
+        val column = x - y + CENTER; val row = x + y + CENTER
+        for (c in column - 1..column) for (r in row..row + 1) { if (c !in 0 until SIZE || r !in 0 until SIZE) return false; val t = ground[c + r * SIZE].toInt(); if (!styles.has(3, t) && !styles.has(4, t)) return false }
+        return true
+    }
+    /** Cells closed by [street]. */
+    val fences = ArrayList<Int>()
     /** The path from the front door, whose cell is given, and the street. Returns the cells where the fence along the street stands. */
     fun street(doorX: Int, doorY: Int): List<Pair<Int, Int>> {
         var column = doorX + CENTER - doorY
@@ -263,7 +272,7 @@ class HouseBuilder(private val styles: WallStyles, private val random: Random) {
             column++; row--
         }
         val fence = ArrayList<Pair<Int, Int>>()
-        fun block(x: Int, y: Int) = grid.mark(x, y, Grid.ALL, Grid.BLOCKED)
+        fun block(x: Int, y: Int) { grid.mark(x, y, Grid.ALL, Grid.BLOCKED); if (x in -32..31 && y in -32..31) fences += x + 32 + (y + 32) * SIZE }
         block(21, doorY)
         var y = doorY + 2
         while (y < 15) { block(21, y); block(21, y + 1); fence += 21 to y + 2; block(20, y + 3); block(21, y + 3); y += 4 }

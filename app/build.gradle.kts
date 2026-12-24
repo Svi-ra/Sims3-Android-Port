@@ -36,8 +36,8 @@ android {
         applicationId = "port.sims3"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 8
+        versionName = "0.8"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -51,6 +51,8 @@ android {
         create("original") { dimension = "engine" }
         create("own") { dimension = "engine"; applicationIdSuffix = ".core"; versionNameSuffix = "-core" }
     }
+    // floors, wallpapers and roofs of tools/finish.py; the game goes without them too
+    sourceSets.maybeCreate("own").assets.directories.add("../art")
     // Frame-by-frame comparison with the PC, debug builds only.
     sourceSets.maybeCreate("originalDebug").java.directories.add("../j2me/src/scripted/java")
 }

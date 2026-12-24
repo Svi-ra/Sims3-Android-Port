@@ -1,10 +1,10 @@
 #!/bin/bash
 # Compares the new Kotlin core with the original code, part by part. Needs original/game.jar.
-cd "$(dirname "$0")/.."; O=work/oracle
+cd "$(dirname "$0")/.."; . tools/half.sh; O=work/oracle
 bash tools/oracle/run.sh _build w1 >/dev/null || exit 1
 java -cp $O/classes oracle.News $O/game.jar $O/life-classes && java -cp "$O/classes;$O/game.jar" oracle.News $O/game.jar $O/deeds-classes deeds && java -cp "$O/classes;$O/game.jar" oracle.News $O/game.jar $O/screens-classes screens && java -cp "$O/classes;$O/game.jar" oracle.News $O/game.jar $O/minigames-classes minigames && java -cp "$O/classes;$O/game.jar" oracle.News $O/game.jar $O/play-classes play || exit 1 # classes of the original that write down what they tell
 dump() { CORE_PART=$1 java -Djava.awt.headless=true -cp "$3$O/classes;$O/game.jar" oracle.CoreDump $O/res "$2"; }
-# nine processes at once, each with its own directory
+# nine processes, each with its own directory
 mkdir -p $O/core-menu $O/core-people $O/core-life $O/core-deeds $O/core-talks $O/core-screens $O/core-pages $O/core-minigames $O/core-play0 $O/core-play1 $O/core-play2 $O/core-play3
 dump menu $O/core-menu & MENU=$!
 dump people $O/core-people & PEOPLE=$!

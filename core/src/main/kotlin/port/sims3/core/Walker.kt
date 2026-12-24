@@ -372,6 +372,27 @@ class Walker(val id: Int, var look: Look, type: Int, x: Int, y: Int, direction: 
         }
     }
 
+    /** Whether the next two cells of the way have this one. */
+    fun comesTo(cellX: Int, cellY: Int): Boolean {
+        var cx = Grid.cell(x); var cy = Grid.cell(y)
+        if (cx == cellX && cy == cellY) return true
+        if (activity != WALKING) return false
+        var node = passed; var gx = Grid.cell(goalX); var gy = Grid.cell(goalY)
+        repeat(2) {
+            if (cx == gx && cy == gy) { node++; if (node * 2 + 1 >= way.size) return false; gx = Grid.cell(way[node * 2]); gy = Grid.cell(way[node * 2 + 1]) }
+            if (cx != gx) cx += Integer.signum(gx - cx) else cy += Integer.signum(gy - cy)
+            if (cx == cellX && cy == cellY) return true
+        }
+        return false
+    }
+
+    /** Walls have changed while everything stood still: another way to the same end. */
+    fun seekAgain() {
+        if (activity != WALKING) return
+        val end = way.size - 2
+        walk(target, if (end < 0) goalX else way[end], if (end < 0) goalY else way[end + 1])
+    }
+
     private fun goOn(ms: Int) {
         val grid = scene.grid
         val before = grid[Grid.cell(x), Grid.cell(y)]

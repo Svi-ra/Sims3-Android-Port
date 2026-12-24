@@ -13,8 +13,8 @@ import port.sims3.core.*
 private const val STORED = "sims3-port people 1\n1 0 0 142=true 780=true 847=true 937=true 938=true\n" +
     "true ZED 0 0,2,1,3,0,6,0,1,2,5 0,1,2,3,4\ntrue ANN 2 1,1,2,2,0,3,1,2,1,2 5,6,7,8,9\ntrue BOB 3 0,0,0,0,0,0,0,0,0,0 1,3,5,7,9"
 
-internal class Player(private val content: Content, seed: Long, stored: String? = STORED) {
-    val session = Session(content, Random(seed), "1", stored)
+internal class Player(private val content: Content, seed: Long, stored: String? = STORED, /** new lives begin in the small house */ small: Boolean = true) {
+    val session = Session(content, Random(seed), "1", stored).also { it.settings.small = small }
     fun wait(ms: Int) { repeat(ms / 25) { session.step(25) } }
     fun tap(key: Int, ms: Int = 100) { session.key(key, true); session.step(25); session.key(key, false); wait(ms) }
     /** What comes by itself and is closed with OK. */
@@ -139,7 +139,8 @@ private fun people(content: Content, save: (String, Session) -> Unit): Boolean {
         }
         check("menus $menus, closed $closed, talks $talks, felt $answered, dressed $dressed", menus > 6 && closed > 0 && talks > 3 && answered > 0 && dressed == setOf(true))
         // somebody met in the town
-        town(); var i = 0; while (others().isEmpty() && i++ < 200) { full(); wait(1000); clear() }
+        // who is spoken to on the way out stays, and has to be told again
+        var asked = 0; do town() while (game.place != Game.Place.TOWN && ++asked < 5); println("     out of the house after ${asked + 1}"); var i = 0; while (others().isEmpty() && i++ < 200) { full(); wait(1000); clear() }
         val one = others().firstOrNull(); val met = one != null && touch(one)
         save("townperson", session); tap(Keys.OK, 100); i = 0
         while (game.place == Game.Place.TOWN && i++ < 300) { full(); wait(200); messages(); if (play.shown == "menu" && game.place == Game.Place.TOWN) tap(Keys.OK, 100) } // a wish may come over the menu
@@ -176,8 +177,8 @@ private fun minigames(content: () -> Content, save: (String, Session) -> Unit): 
     fun check(name: String, ok: Boolean) { println("${if (ok) "PASS" else "FAIL"} minigames: $name"); if (!ok) good.set(0) }
     val names = listOf("Painting", "Dressing", "Strings", "Hoops")
     /** One life with what the checks need. */
-    class Life(seed: Long, val all: Content = content()) {
-        val p = Player(all, seed).also { it.enter() }
+    class Life(seed: Long, small: Boolean = true, val all: Content = content()) {
+        val p = Player(all, seed, small = small).also { it.enter() }
         val play = p.session.play!!; val game = play.game
         fun full() { for (i in game.needs.indices) game.changeNeed(i, 100 shl 16) }
         fun clear() { var i = 0; while (play.shown != "" && play.minigame == null && i++ < 90) p.tap(if (play.shown == "message") Keys.OK else Keys.BACK, 200) }
@@ -270,7 +271,7 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         }
     }
     /** Furniture is bought, moved and sold with the finger alone. */
-    fun furnishing() = Life(51).run {
+    fun furnishing(small: Boolean) = Life(51, small).run {
         val s = p.session; val goods = all.types.forSale(0)
         fun finger(px: Int, py: Int, ms: Int = 300) { s.press(px, py); s.step(25); s.release(px, py); p.wait(ms) }
         fun right() { finger(225, 312) }
@@ -284,8 +285,8 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
             s.press(120, if (low) 190 else 70); s.step(25); s.drag(x.coerceIn(5, 235), (y + 28).coerceIn(5, 262)); s.step(25); s.release(x.coerceIn(5, 235), (y + 28).coerceIn(5, 262)); p.wait(300)
         }; return false }
         full(); free(); game.pay(20000)
-        for (type in goods.filter { !all.types[it].has(ObjectType.SMALL) }.take(4)) {
-            val label = "furniture ${all.ui.texts[all.types[type].nameText]}"; full(); free()
+        for (type in if (small) listOf(50, 59) else goods.filter { !all.types[it].has(ObjectType.SMALL) }.take(4)) {
+            val label = "${if (small) "small house: " else ""}furniture ${all.ui.texts[all.types[type].nameText]}"; full(); free()
             val money = game.money; play.furnish(); p.wait(200); repeat(goods.indexOf(type)) { p.tap(Keys.DOWN, 50) }; left()
             val place = play.arranging; val known = play.scene.objects.toSet(); val marks = play.scene.objects.filter { it.of.has(ObjectType.PLACEMARK) }
             val put = at(marks[marks.size / 2]); val asks = play.arranging; left(); p.wait(1900); val list = play.arranging; right()
@@ -317,7 +318,7 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         }
         check("one with somebody was played", false)
     }
-    val each = listOf({ atThing(0, 111, 121) }, { atThing(1, 113, 144) }, { atThing(2, 112, 132) }, { atThing(3, 114, 157) }, { withSomebody() }, { atHome(0) }, { atHome(1) }, { atHome(2) }, { atHome(3) }, { furnishing() })
+    val each = listOf({ atThing(0, 111, 121) }, { atThing(1, 113, 144) }, { atThing(2, 112, 132) }, { atThing(3, 114, 157) }, { withSomebody() }, { atHome(0) }, { atHome(1) }, { atHome(2) }, { atHome(3) }, { furnishing(false) }, { furnishing(true) })
     each.map { java.util.concurrent.CompletableFuture.runAsync(it) }.forEach { it.join() }
     return good.get() == 1
 }
@@ -327,11 +328,15 @@ fun main(args: Array<String>) {
     val out = File(args[1]).apply { mkdirs() }
     // ADDONS=1: the random lives are played with the add-ons of the project
     val added = File(args[0]).resolve("../../../addons")
-    fun plain() = readContent { File(args[0], it).readBytes() }
+    fun plain() = readContent(::finishFile) { File(args[0], it).readBytes() }
     fun content() = plain().let { if (System.getenv("ADDONS") == null) it else it.with(addonsIn(added)) }
     fun shot(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (System.getenv("PLAY_ONLY") == "addons") exitProcess(if (addons(plain(), added, ::shot)) 0 else 1)
+    if (System.getenv("PLAY_ONLY") == "people") exitProcess(if (people(content(), ::shot)) 0 else 1)
+    if (System.getenv("PLAY_ONLY") == "views") exitProcess(if (views(content(), ::shot)) 0 else 1)
+    if (System.getenv("PLAY_ONLY") == "building") exitProcess(if (building(content(), ::shot)) 0 else 1)
     val original = File(args[0]).resolveSibling("save-load/sdk.rms")
+    if (System.getenv("PLAY_ONLY") == "random") return random(args, ::content)
     if (System.getenv("PLAY_ONLY") == "lives") exitProcess(if (lives(content(), original) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "pages") exitProcess(if (memories(content()) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
     if (System.getenv("PLAY_ONLY") == "minigames") exitProcess(if (minigames(::content) { name, s -> ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }) 0 else 1)
@@ -358,21 +363,28 @@ fun main(args: Array<String>) {
 
     fun picture(name: String, s: Session) { ImageIO.write(BufferedImage(240, 320, BufferedImage.TYPE_INT_RGB).apply { setRGB(0, 0, 240, 320, s.frame.pixels, 0, 240) }, "png", File(out, "$name.png")) }
     if (!firstStart(content(), ::picture)) exitProcess(1)
-    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }, { addons(plain(), added, ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
+    val checks = listOf({ lives(content(), original, ::picture) }, { visits(content()) }, { people(content(), ::picture) }, { minigames(::content, ::picture) }, { memories(content(), ::picture) }, { addons(plain(), added, ::picture) }, { views(content(), ::picture) }, { building(content(), ::picture) }).map { f -> java.util.concurrent.CompletableFuture.supplyAsync { f() } }
     if (!checks.map { it.join() }.all { it }) exitProcess(1)
 
-    val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
+    if (System.getenv("PLAY_ONLY") != "fixed") random(args, ::content)
+}
+
+/** Lives of random keys and touches; PLAY_FROM is the first one, for several processes at once. */
+private fun random(args: Array<String>, content: () -> Content) {
+    val from = System.getenv("PLAY_FROM")?.toInt() ?: 0; val seeds = args[2].toInt(); val steps = args[3].toInt(); val failed = AtomicInteger(); val left = AtomicInteger(seeds)
     val seen = ConcurrentHashMap<String, AtomicInteger>()
     val started = System.nanoTime()
-    List(minOf(seeds, 6)) { thread {
+    List(minOf(seeds, System.getenv("PLAY_THREADS")?.toInt() ?: 6)) { thread {
         val content = content()
         while (true) {
-            val seed = left.decrementAndGet(); if (seed < 0) break
+            val seed = left.decrementAndGet() + from; if (seed < from) break
             val r = java.util.Random(seed.toLong()); var i = 0; var last = ""
             try {
-                val p = Player(content, seed.toLong()); val s = p.session
-                p.enter(seed % 3)
-                val keys = intArrayOf(1, 1, 1, 1, 4, 8, 16, 32, 64, 8, 16, 32, 64, 128, 1024, 2048, 2048, 4096)
+                // every second one lives in the small house, every fourth in that of the original and every fourth in that one built anew
+                var p = Player(content, seed.toLong(), small = seed % 2 == 0); p.enter(seed % 3)
+                if (seed % 4 == 1 && !content.surfaces.empty) { p = Player(content, seed.toLong(), rebuilt(content, p.session.store())); p.enter(seed % 3); check(p.session.play!!.scene.view!!.shape.built) { "the house is not built anew" } }
+                val s = p.session
+                val keys = intArrayOf(1, 1, 1, 1, 4, 8, 16, 32, 64, 8, 16, 32, 64, 128, 1024, 2048, 2048, 4096, 8192)
                 while (i < steps && !s.quit) {
                     when (r.nextInt(8)) {
                         0, 1, 2 -> { val k = keys[r.nextInt(keys.size)]; last = "key $k"; s.key(k, true); val n = 1 + r.nextInt(if (k in 8..1024) 25 else 3); repeat(n) { s.step(25) }; s.key(k, false); i += n }
@@ -390,6 +402,9 @@ fun main(args: Array<String>) {
                         if (r.nextInt(100) == 0) q.game.changeNeed(r.nextInt(5), 100 shl 16)
                         if (r.nextInt(300) == 0 && q.shown == "") q.game.takeJob(r.nextInt(4), 0)
                         if (q.game.canGoToWork() && q.shown == "" && r.nextInt(3) == 0) { p.tap(Keys.LEFT_SOFT); p.tap(Keys.OK, 100) }
+                        // the line "build" is the last but one
+                        if (r.nextInt(300) == 0 && q.shown == "" && q.house == 0 && q.game.place == Game.Place.HOUSE) { p.tap(Keys.LEFT_SOFT, 200); repeat(q.lines.size - 2) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200); repeat(r.nextInt(Building.Tool.entries.size)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 200) }
+                        if (q.house == 0 && q.game.place == Game.Place.HOUSE && q.scene.view?.shape?.built == true) { seen.getOrPut("screen rebuilt") { AtomicInteger() }.incrementAndGet(); q.scene.view!!.let { v -> if (v.shape.fit.indices.any { v.isOpen(it) }) seen.getOrPut("screen open door") { AtomicInteger() }.incrementAndGet() } }
                         for (name in listOf("${q.game.place} ${if (q.game.place == Game.Place.BUILDING) q.game.map else ""}", "screen ${q.shown}", "action ${q.hero.task.action}")) seen.getOrPut(name) { AtomicInteger() }.incrementAndGet()
                     } ?: seen.getOrPut("menu") { AtomicInteger() }.incrementAndGet()
                 }
@@ -403,7 +418,7 @@ fun main(args: Array<String>) {
     println("$seeds lives of $steps steps in ${(System.nanoTime() - started) / 1000000000} s, failed: $failed")
     for ((k, v) in TreeMap(seen)) print("$k: $v; ")
     println()
-    val missing = listOf("Pages", "Memory", "WishCame", "guide").filter { !seen.containsKey("screen $it") }
+    val missing = (listOf("Pages", "Memory", "WishCame", "guide") + if (content().surfaces.empty) emptyList() else listOf("Building", "rebuilt")).filter { !seen.containsKey("screen $it") }
     if (seeds >= 48 && missing.isNotEmpty()) println("FAIL never seen: $missing")
     if (failed.get() > 0 || seeds >= 48 && missing.isNotEmpty()) exitProcess(1)
 }

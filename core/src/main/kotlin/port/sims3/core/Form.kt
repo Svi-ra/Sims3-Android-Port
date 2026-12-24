@@ -53,8 +53,9 @@ class Forms(private val ui: Ui, val forms: List<Form>) {
     private val textLine get() = ui.lineHeight + 1
 
     /** Fills the place from y to bottom, or stands in its middle when nothing in the form stretches. */
-    fun draw(out: Frame, id: Int, y: Int = 0, bottom: Int = 295) {
-        val form = forms[id]; val height = bottom - y
+    fun draw(out: Frame, id: Int, y: Int = 0, bottom: Int = 295) = draw(out, forms[id], y, bottom)
+    fun draw(out: Frame, form: Form, y: Int = 0, bottom: Int = 295) {
+        val height = bottom - y
         val b = Box(0, y, 240, 0)
         lay(null, form, b)
         val own = b.h

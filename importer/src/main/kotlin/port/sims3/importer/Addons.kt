@@ -73,7 +73,7 @@ private class Parts(val base: Content) {
         val all = base.types.with(types.toTypedArray(), pictures)
         fun named(count: Int, added: List<String>) = Named(count - added.size, added)
         return Content(ui, Forms(ui, base.forms.forms), data, base.wardrobe, all, base.styles, items, recipes, base.houses, base.places, base.streetTiles, base.wallTiles, base.sounds,
-            Names(named(types.size, typeNames), named(items.size, itemNames), named(people.size, peopleNames), named(wishes.size, wishes.mapNotNull { it.id }), all))
+            Names(named(types.size, typeNames), named(items.size, itemNames), named(people.size, peopleNames), named(wishes.size, wishes.mapNotNull { it.id }), all), base.surfaces)
     }
 }
 

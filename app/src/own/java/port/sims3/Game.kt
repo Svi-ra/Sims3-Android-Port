@@ -40,7 +40,7 @@ class Game private constructor(private val app: Context) {
         try {
             var stored = try { people.readFully().toString(Charsets.UTF_8) } catch (e: FileNotFoundException) { null }
             val started = SystemClock.elapsedRealtime()
-            val content = withAddons(readContent { name -> app.assets.open("game/$name").use { it.readBytes() } })
+            val content = withAddons(readContent(::finish) { name -> app.assets.open("game/$name").use { it.readBytes() } })
             this.content = content
             val sound = Audio(app, content.sounds, vibration)
             synchronized(lock) { audio = sound; if (paused) sound.pause() }
@@ -77,6 +77,7 @@ class Game private constructor(private val app: Context) {
             onFrame?.invoke()
         }
     }
+    private fun finish(name: String): ByteArray? = try { app.assets.open("finish/$name").use { it.readBytes() } } catch (e: IOException) { null }
     /** Add-ons are folders in Android/data/port.sims3.core/files/addons; what became of each is written beside them. */
     private fun withAddons(content: Content): Content {
         val dir = app.getExternalFilesDir("addons") ?: return content

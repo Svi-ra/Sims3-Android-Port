@@ -28,6 +28,10 @@ PLAY_ONLY=pages ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # только 
 ./gradlew -q :importer:uiPreview              # образцы меню и форм в work/preview
 SHOTS=601,973 CORE_ONLY=menu ./gradlew -q :importer:coreCheck  # картинки строк 601 и 973 сверки menu; с той же переменной их пишет и эталон
 COPIES=4 python -X utf8 tools/core_breaks.py work/s4.py  # намеренные поломки ядра в копиях проекта (work/brkN); печатает только незамеченные
+bash tools/check.sh                           # всё своё ядро разом: сверка с готовым эталоном, сценарии, 48 случайных жизней; около 3,5 минуты на половине процессора (tools/half.sh), журналы в work/check. После правок в tools/oracle нужен core-check.sh
+python -X utf8 tools/finish.py                # отделка дома из D:/SimsResearch в art/finish; нужна перед сборкой, см. BUILDING.md
+PLAY_ONLY=building ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # стройка, двери и окна: клавишами и 10 000 случайных работ, меньше минуты; картинки build_*, дома целиком (built_*) рисует :importer:scenePreview
+PLAY_ONLY=views ./gradlew -q :importer:play -Pseeds=1 -Psteps=1  # режимы просмотра и отделка дома, 5 секунд; картинки view_* в work/preview, дома целиком (view0walls и т. д.) рисует :importer:scenePreview
 PLAY_ONLY=addons ./gradlew -q :importer:play  # пробное дополнение, сохранения с ним и без него, ошибки в описаниях
 ADDONS=1 ./gradlew -q :importer:play -Pseeds=48  # все сценарии и случайные жизни с дополнениями из папки addons
 ./gradlew -q :importer:tables                 # таблицы игры с номерами и названиями в work/tables.txt
