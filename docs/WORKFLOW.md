@@ -63,7 +63,7 @@ ANDROID_HOME=D:/Android/Sdk ANDROID_AVD_HOME=D:/Android/avd D:/Android/Sdk/emula
 
 - Телефон пользователя может быть подключён одновременно: всегда указывать устройство (`adb -s`, `ADB_SERIAL`).
 - Свет: `adb shell setprop log.tag.GameLight DEBUG` до запуска игры сверяет каждый кадр шейдера с ядром (`adb logcat -s GameLight`), `log.tag.GameNoGL DEBUG` включает вывод без OpenGL. Вернуть: `INFO`.
-- Картинки мест по часам на ПК: класс `LightPreviewKt` (`work/oracle/res work/preview 12,19.5,23 macromap,walls0`), проверки света: `LightCheckKt work/oracle/res`. Запускать классами тестов `importer`, как в `tools/check.sh`.
+- Картинки мест по часам на ПК: класс `LightPreviewKt` (`work/oracle/res work/preview 12,19.5,23 macromap,walls0`), проверки света: `LightCheckKt work/oracle/res`. Все окна: `WindowsPreviewKt work/oracle/res work/preview`; все вещи с тенями до и после: `ShadowsPreviewKt work/oracle/res`. Запускать классами тестов `importer`, как в `tools/check.sh`.
 - Если выключить эмулятор сразу после установки, установка может пропасть.
 - Пути вида `/data/...` в Git Bash портятся: нужен `MSYS_NO_PATHCONV=1`.
 

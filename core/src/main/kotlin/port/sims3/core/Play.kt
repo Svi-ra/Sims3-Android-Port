@@ -928,10 +928,11 @@ class Play(private val content: Content, slot: Slot, private val settings: Setti
             val light = scene.light ?: Light(scene).also { scene.light = it }
             light.move(sinceDrawn, game.exactMinute, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2, WIDTH, HEIGHT)
         }
-        sinceDrawn = 0
+        sinceDrawn = 0; out.soft = settings.extras
         scene.draw(out, camera.x, camera.y, 0, 0, WIDTH, HEIGHT)
         (screen as? Placing)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
         (screen as? Building)?.let { out.clip(0, 0, WIDTH, HEIGHT); it.mark(out, (camera.x shr 16) - WIDTH / 2, (camera.y shr 16) - HEIGHT / 2); out.noClip() }
+        out.soft = false
         val guide = guide
         if (guide == null) { if (arranging) ui.tab(out, 3, WIDTH - g.width(716) - 9, texts[BUILDING], g.height(716) + 2) else plans(out); time(out) }
         if (fading != LIGHT && camera.arrived) { val h = (minOf(dark, 1000) * HEIGHT / 1000 shr 1) + 1; out.color(0); out.fillRect(0, 0, WIDTH, h); out.fillRect(0, HEIGHT - h, WIDTH, h) }

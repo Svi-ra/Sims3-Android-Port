@@ -11,7 +11,7 @@ fun main(args: Array<String>) {
     val out = File(args[1]); val builder = SceneBuilder(c.ui.graphics, c.types, c.styles, Random(1), c.surfaces)
     fun save(name: String, scene: Scene, w: Int, h: Int) {
         if (only != null && name !in only) return
-        val light = Light(scene); scene.light = light; val frame = Frame(w, h); frame.planes = Planes(w * h); val shown = IntArray(w * h)
+        val light = Light(scene); scene.light = light; val frame = Frame(w, h); frame.planes = Planes(w * h); frame.soft = true; val shown = IntArray(w * h)
         for (hour in hours) {
             repeat(2) { light.move(1000, hour * 60, 0, 0, w, h) }
             frame.isPlain(); scene.draw(frame, w shl 15, h shl 15, 0, 0, w, h); light.shade(frame, shown)

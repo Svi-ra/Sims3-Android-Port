@@ -175,7 +175,7 @@ class Light(private val scene: Scene) {
             val was = lit[n] ?: if (n in wanted && n !in lamps) 1f else 0f; val step = real / 350f
             lit[n] = if (n in wanted && n !in lamps) min(1f, was + step) else max(0f, was - step)
         }
-        shining = lamps + lit.filterValues { it > .5f }.keys
+        shining = if (night > .3f) lamps + lit.filterValues { it > .5f }.keys else emptySet()
         val dark = night * DIM + (1 - night)
         for (i in rooms.indices) {
             val room = rooms[i]; val k = i * 3
@@ -257,7 +257,8 @@ class Light(private val scene: Scene) {
         if (view != null) house(view, real) else outdoors()
         for (i in sum.indices) ground[i] = min(255, (sum[i] * 128 + .5f).toInt()).toByte()
     }
-    /** Whether the room behind an outer window is lit; windows of a house shine with it. */
+
+    /** Whether there is light in a room and darkness outside. */
     fun isLit(room: Int) = room in shining
     private var shining: Set<Int> = emptySet()
 

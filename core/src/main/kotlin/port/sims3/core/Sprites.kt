@@ -65,6 +65,10 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
     /** The number may have the MIRRORED bit. */
     operator fun get(animation: Int) = animations[animation and Animation.MIRRORED.inv()]
 
+    private val shades = java.util.concurrent.ConcurrentHashMap<Int, java.util.Optional<Shade>>()
+    /** The soft shadows of a frame, or null when none is painted there. */
+    fun shade(animation: Int, frame: Int): Shade? { val n = animation and Animation.MIRRORED.inv(); return shades.getOrPut(n shl 16 or frame) { java.util.Optional.ofNullable(Shade.of(this, animations[n], frame)) }.orElse(null) }
+
     fun width(animation: Int, frame: Int = 0) = extent(animation, frame, 0)
     fun height(animation: Int, frame: Int = 0) = extent(animation, frame, 1)
     /** Where the frame begins, seen from its own zero point. */
@@ -112,10 +116,11 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
     fun draw(out: Frame, animation: Int, frame: Int, x: Int, y: Int, mirrored: Boolean = false, use: Array<out Sheet?> = common) {
         val a = this[animation]
         if (animation and Animation.MIRRORED != 0) return draw(out, animation and Animation.MIRRORED.inv(), frame, x, y, !mirrored, use)
-        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) drawCommand(out, a.commands, i, x, y, if (mirrored) -1 else 1, use)
+        val shade = if (out.soft) shade(animation, frame) else null
+        for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) { shade?.draw(out, i, x, y, mirrored); drawCommand(out, a.commands, i, x, y, if (mirrored) -1 else 1, use, shade?.painted(i)) }
     }
-    /** [side] is -1 for a mirrored picture. */
-    internal fun drawCommand(out: Frame, c: ShortArray, i: Int, x: Int, y: Int, side: Int, use: Array<out Sheet?> = common) {
+    /** [side] is -1 for a mirrored picture, [without] are points of the sprite that are not drawn. */
+    internal fun drawCommand(out: Frame, c: ShortArray, i: Int, x: Int, y: Int, side: Int, use: Array<out Sheet?> = common, without: BooleanArray? = null) {
         val code = c[i].toInt(); val mirrored = side < 0
         val ax = x + side * c[i + 1]; val ay = y + c[i + 2]
         val p = c[i + 3].toInt(); val q = c[i + 4].toInt()
@@ -123,7 +128,7 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
             Animation.SPRITE, Animation.SPRITE_MIRRORED -> {
                 val s = sprites[p]
                 val sheet = use[s.sheet] ?: return
-                out.draw(sheet, s.x, s.y, s.width, s.height, if (mirrored) ax - s.width else ax, ay, mirrored != (code == Animation.SPRITE_MIRRORED))
+                out.draw(sheet, s.x, s.y, s.width, s.height, if (mirrored) ax - s.width else ax, ay, mirrored != (code == Animation.SPRITE_MIRRORED), without)
             }
             Animation.RECT -> out.drawRect(if (mirrored) ax - p else ax, ay, p, q)
             Animation.RECT_FILLED -> out.fillRect(if (mirrored) ax - p else ax, ay, p, q)
@@ -142,14 +147,15 @@ class Graphics(val sheets: Array<Sheet>, val sprites: Array<Sprite>, val animati
 fun Graphics.drawPerson(out: Frame, animation: Int, frame: Int, x: Int, y: Int, heads: Int, hair: Int, use: Array<out Sheet?>): IntArray? {
     val a = this[animation]; val h = this[heads]; val c = a.commands; val d = h.commands
     val side = if (animation and Animation.MIRRORED != 0) -1 else 1
-    var top: IntArray? = null
+    var top: IntArray? = null; val shade = if (out.soft) shade(animation, frame) else null
     for (i in a.start(frame) until a.end(frame) step Animation.STRIDE) {
+        shade?.draw(out, i, x, y, side < 0)
         val code = c[i].toInt(); val mirrored = (side < 0) != (code == Animation.SPRITE_MIRRORED)
         if (code != Animation.SPRITE && code != Animation.SPRITE_MIRRORED) { drawCommand(out, c, i, x, y, side); continue }
         val s = sprites[c[i + 3].toInt()]
         val px = x + side * c[i + 1] - if (side < 0) s.width else 0; val py = y + c[i + 2]
         val sheet = use[s.sheet]
-        if (sheet != null) out.draw(sheet, s.x, s.y, s.width, s.height, px, py, mirrored)
+        if (sheet != null) out.draw(sheet, s.x, s.y, s.width, s.height, px, py, mirrored, shade?.painted(i))
         val at = (0 until h.frames).firstOrNull { d[h.start(it) + 3] == c[i + 3] } ?: continue
         val start = h.start(at); val end = h.end(at); val last = end - Animation.STRIDE
         top = intArrayOf(px + d[last + 1] - d[start + 1], py + d[last + 2] - d[start + 2])

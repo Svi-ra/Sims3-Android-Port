@@ -12,8 +12,8 @@ fun main(args: Array<String>) {
         listOf(HouseView.ORIGINAL, HouseView.FLOOR, HouseView.WALLS, HouseView.ROOF).map { m -> "house mode $m" to builder.house(c.houses[1], c.streetTiles, c.wallTiles, home = true) { if (it in setOf(17, 21, 25, 29)) -1 else it }.also { it.view!!.mode = m } }
     for ((name, s) in scenes) {
         val cx = s.layers[0].width / 2 shl 16; val cy = s.layers[0].height / 2 shl 16; val left = (cx shr 16) - w / 2; val top = (cy shr 16) - h / 2
-        val plain = Frame(w, h); s.draw(plain, cx, cy, 0, 0, w, h)
-        val light = Light(s); s.light = light; val frame = Frame(w, h); frame.planes = Planes(w * h); val out = IntArray(w * h)
+        val plain = Frame(w, h); plain.soft = true; s.draw(plain, cx, cy, 0, 0, w, h)
+        val light = Light(s); s.light = light; val frame = Frame(w, h); frame.planes = Planes(w * h); frame.soft = true; val out = IntArray(w * h)
         fun at(hour: Float) { repeat(3) { light.move(1000, hour * 60, left, top, w, h) }; frame.isPlain(); s.draw(frame, cx, cy, 0, 0, w, h); light.shade(frame, out) }
         at(12f)
         // with the light a house is always drawn by HouseView, whose walls are a bit higher than those of the original

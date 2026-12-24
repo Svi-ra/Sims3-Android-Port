@@ -7,6 +7,10 @@ import kotlin.math.sqrt
 /** Picture memory, 0xAARRGGBB. The game draws into one of 240x320; the platform shows it. Drawing allocates nothing. */
 class Frame(val width: Int, val height: Int) {
     val pixels = IntArray(width * height)
+    /** Has points that one sees through; for other pictures only 0 is empty. */
+    internal var clear = false
+    /** Painted shadows are drawn as soft ones, see [Shade]. */
+    var soft = false
     /** For the light, see [Light]: absent when nobody asks for it. */
     var planes: Planes? = null
     /** What is drawn from now on touches the ground at this row; is ground itself; is lit by the sky only; or always stays as it is painted. */
@@ -105,7 +109,7 @@ class Frame(val width: Int, val height: Int) {
         return (w / 2.0 * (1 - sqrt(1 - t * t))).roundToInt().coerceIn(0, (w - 1) / 2)
     }
 
-    fun draw(sheet: Sheet, sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int, mirrored: Boolean = false) {
+    fun draw(sheet: Sheet, sx: Int, sy: Int, w: Int, h: Int, x: Int, y: Int, mirrored: Boolean = false, without: BooleanArray? = null) {
         require(sx >= 0 && sy >= 0 && sx + w <= sheet.width && sy + h <= sheet.height) { "outside of ${sheet.id}: $sx,$sy ${w}x$h" }
         val left = maxOf(x, x0); val right = minOf(x + w, x1)
         val step = if (mirrored) -1 else 1
@@ -114,6 +118,7 @@ class Frame(val width: Int, val height: Int) {
         for (j in maxOf(y, y0) until minOf(y + h, y1)) {
             var s = (sy + j - y) * sheet.width + first; val foot = p?.value(j) ?: 0
             for (o in j * width + left until j * width + right) {
+                if (without != null && without[s % sheet.width - sx + (s / sheet.width - sy) * w]) { s += step; continue }
                 val n = source[s].toInt() and 255; val c = palette[n]
                 val alpha = c ushr 24
                 if (alpha == 255) out[o] = c else if (alpha != 0) out[o] = blend(c, out[o], alpha)
@@ -123,14 +128,24 @@ class Frame(val width: Int, val height: Int) {
             }
         }
     }
+    /** Makes what is there darker, by 0..255 for every point. */
+    internal fun darken(dark: ByteArray, w: Int, h: Int, x: Int, y: Int, mirrored: Boolean) {
+        for (j in maxOf(y, y0) until minOf(y + h, y1)) for (i in maxOf(x, x0) until minOf(x + w, x1)) {
+            val alpha = dark[(if (mirrored) w - 1 - (i - x) else i - x) + (j - y) * w].toInt() and 255
+            if (alpha != 0) pixels[i + j * width] = blend(0xFF000000.toInt(), pixels[i + j * width], alpha)
+        }
+    }
     /** Another picture with its corner at the point; its pixels that nobody has painted are not drawn. */
     fun draw(picture: Frame, x: Int, y: Int) {
+        val clear = picture.clear
         val left = maxOf(x, x0); val right = minOf(x + picture.width, x1); val source = picture.pixels
         for (j in maxOf(y, y0) until minOf(y + picture.height, y1)) {
             var s = (j - y) * picture.width + left - x
             for (o in j * width + left until j * width + right) {
                 val c = source[s]
-                if (c != 0) { pixels[o] = c; val p = planes; if (p != null) { val own = picture.planes; if (own != null) { p.foot[o] = own.foot[s]; p.glass[o] = own.glass[s] } else p.set(o, j) } }
+                // what is behind glass keeps the light that it has there
+                if (clear && c ushr 24 != 255) { if (c != 0) pixels[o] = blend(c, pixels[o], c ushr 24) }
+                else if (c != 0) { pixels[o] = c; val p = planes; if (p != null) { val own = picture.planes; if (own != null) { p.foot[o] = own.foot[s]; p.glass[o] = own.glass[s] } else p.set(o, j) } }
                 s++
             }
         }

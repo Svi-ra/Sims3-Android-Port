@@ -238,10 +238,12 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
             if (o.marked(SceneObject.LIFTED)) continue
             val ox = dx + o.screenX; val oy = dy + o.screenY
             if (!o.has(ObjectType.ALWAYS_DRAWN) && (ox < x - 50 || ox > x + w + 50 || oy < y - 20 || oy > y + h + 60)) { o.seen = false; continue }
-            o.seen = true
+            o.seen = true; var covered = false
             if (view != null) {
                 val cx = Grid.cell(o.x); val cy = Grid.cell(o.y)
-                if (view.covers(cx, cy)) continue
+                // under the roof things are seen through the windows only; what is over their heads would stick out of it
+                covered = view.covers(cx, cy)
+                if (covered && (o.type == AMOUNT || o.type == SIGN)) continue
                 // a door is wider than its cell and stands before the wall it is in
                 val by = if (o.of.kind == ObjectType.KIND_DOOR) 1 else 0
                 view.before(out, cx + by, cy + by)
@@ -250,7 +252,9 @@ class Scene(internal val graphics: Graphics, internal val types: ObjectTypes, in
             }
             if (o.type == AMOUNT || o.type == SIGN || light?.shines(o) == true) out.isPlain() else out.standsAt(if (o.of.kind == ObjectType.KIND_DOOR) oy + 12 else oy)
             val light = light; out.planes?.building = light != null && light.isBuilding(o)
+            if (covered) { val from = maxOf(y, oy - HouseView.UNDER_ROOF); out.clip(x, from, w, y + h - from) }
             o.draw(out, ox, oy)
+            if (covered) out.clip(x, y, w, h)
             out.planes?.building = false
         }
         view?.end(out)

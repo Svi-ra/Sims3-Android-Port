@@ -136,7 +136,7 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
         if (sx - 8 >= out.clipX + out.clipWidth || sx + 40 <= out.clipX || sy + 16 <= out.clipY || sy - TALL - highest * rise - 8 >= out.clipY + out.clipHeight) return
         val i = HouseShape.at(x, y)
         val over = overDoor(x, y)
-        if ((stands(i) || over && i == shape.front) && (mode != ROOF || outer(x, y))) {
+        if (stands(i) || over && i == shape.front) {
             val low = mode != ROOF && isLow(x, y)
             if (low && i == shape.front) flat(shape.fit[i], true, shape.across(shape.kind, i), stage(i)).let { out.standsAt(sy + 16); out.draw(it, sx - 8, sy - TALL) } // the front door is seen always, as in the original
             else {
@@ -150,6 +150,14 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
     }
     /** A window of a room with light in it, here or in the next cell of the wall. */
     private fun glows(i: Int): Boolean { for (k in intArrayOf(i, i - 1, i + 1, i - SIZE, i + SIZE)) if (k in shape.fit.indices && shape.fit[k] != 0 && shape.kind[k] == HouseShape.WALL) { val by = shape.across(shape.kind, k); if (by != 0) for (o in intArrayOf(k - by, k + by)) if (shape.kind[o] == HouseShape.ROOM && light!!.isLit(shape.room[o])) return true }; return false }
+    /** Whether what is seen [n] points from the edge of a cell belongs to a door: its panes are painted. */
+    private fun door(i: Int, n: Int, light: Boolean): Boolean {
+        fun at(k: Int) = k in shape.fit.indices && shape.kind[k] == HouseShape.OPENING && shape.fit[k] != 0
+        val step = if (light) SIZE else 1
+        return at(i) || n < OVERHANG && at(i + step) || n >= 16 - OVERHANG && at(i - step)
+    }
+    /** How much of the glass itself is seen, of 255: its bright stripes more than the rest. */
+    private fun paneAt(c: Int) = if (maxOf(c shr 16 and 255, c shr 8 and 255) > 190) STRIPE else PANE
     /** The front door of the original is lower than the walls: there is a piece of the wall over it, that this cell has a part of. */
     private fun overDoor(x: Int, y: Int): Boolean {
         val f = shape.front; if (f == -1 || shape.fit[f] != 0) return false
@@ -288,7 +296,7 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
         val i = HouseShape.at(x, y); val fit = shape.fit[i]; val door = shape.kind[i] == HouseShape.OPENING; val own = if (fit == 0) 0 else shape.across(shape.kind, i)
         val out = Frame(32, height + 16); val p = out.pixels; val planes = if (light != null) Planes(p.size).also { out.planes = it } else null
         // a side of a wall is as bright as the floor before it
-        fun set(px: Int, py: Int, c: Int, up: Int = height - 2, pane: Boolean = false) { if (px in 0..31 && py in 0 until out.height) { p[px + py * 32] = c; if (planes != null) { planes.foot[px + py * 32] = (up + 3).toByte(); planes.glass[px + py * 32] = if (pane) 1 else 0 } } }
+        fun set(px: Int, py: Int, c: Int, up: Int = height - 2) { if (px in 0..31 && py in 0 until out.height) { p[px + py * 32] = c; if (planes != null) { planes.foot[px + py * 32] = (up + 3).toByte(); } } }
         fun draw(from: Int) { for (sum in 0..6) for (a in maxOf(0, sum - 3)..minOf(3, sum)) {
             val b = sum - a
             if (!solid(x, y, a, b)) continue
@@ -296,6 +304,11 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
             for (light in arrayOf(false, true)) {
                 val na = if (light) a + 1 else a; val nb = if (light) b else b + 1
                 if (na < 4 && nb < 4 && solid(x, y, na, nb)) continue
+                // the end of the piece goes on in the next cell; behind a wall nobody sees it, but through a window
+                if ((na == 4 || nb == 4) && height > LOW) {
+                    val next = if (light) i + 1 else i + SIZE; val along = if (light) SIZE else 1
+                    if (!door && own == along || shape.kind[next] == HouseShape.WALL && (states shr (if (light) 8 else 4) and 3) != NONE) continue
+                }
                 val o = owner(x, y, na, nb); val style = if (o == -1) HouseShape.OUTER else shape.finish[if (light) 0 else 1][o]
                 for (k in 0..3) {
                     val column = if (light) px + k else px - 4 + k
@@ -309,7 +322,14 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
                             else if (n >= 16 - OVERHANG && (states shr (if (light) 2 else 6) and 3) != NONE) c = colorOf(i - step, states shr (if (light) 2 else 6) and 3, n - 16 + OVERHANG, up)
                             // at its far end one sees the thickness of the wall
                             if (c == Surfaces.IS_HOLE) { if (far) set(column, base - up, wallColor(style, !light, column, up, height), up); continue }
-                            if (c != Surfaces.IS_WALL) { set(column, base - up, lit(c, if (light) 256 else FIT_DARK), up, states and GLOWS != 0 && (o == -1 || shape.kind[o] == HouseShape.OUTSIDE) && Planes.isGlass(c or (255 shl 24))); continue }
+                            if (c != Surfaces.IS_WALL) {
+                                val whole = lit(c, if (light) 256 else FIT_DARK)
+                                if (!door(i, n, light) && Planes.isGlass(c or (255 shl 24))) {
+                                    out.clear = true; val warm = states and GLOWS != 0 && (o == -1 || shape.kind[o] == HouseShape.OUTSIDE)
+                                    set(column, base - up, if (warm) WARM else whole and 0xFFFFFF or (paneAt(c) shl 24), up)
+                                } else set(column, base - up, whole, up)
+                                continue
+                            }
                         }
                         set(column, base - up, wallColor(style, light, column, up, height).let { c -> if (height == UNDER_ROOF && up > height - SHADOW) lit(c, 150) else c }, up)
                     }
@@ -411,13 +431,16 @@ class HouseView(val shape: HouseShape, private val ground: ByteArray, private va
         /** What is over the front door begins here; the bit of it in the state of a cell. */
         /** The picture of the open front door, and where its point is in it. */
         private const val DOOR_WIDTH = 96; private const val DOOR_HEIGHT = 160; private const val DOOR_FOOT = 120
+        private const val PANE = 72; private const val STRIPE = 130
+        /** In the evening, from outside, when there is light in the room. */
+        private const val WARM = 0x78FFD070
         private const val LINTEL = 54; private const val OVER_DOOR = 1 shl 20; private const val GLOWS = 1 shl 21
         /** How far doors and windows reach into the cells beside theirs; there is none, or it is low. */
         private const val OVERHANG = (Surfaces.FIT_WIDTH - 16) / 2; private const val NONE = 3
         /** Time in which a door opens. */
         private const val OPENS = 160; private const val FIT_DARK = 214
         /** The eaves hang a little over the walls. */
-        private const val UNDER_ROOF = TALL - 2; private const val SHADOW = 10
+        internal const val UNDER_ROOF = TALL - 2; private const val SHADOW = 10
         private const val REACH = 10; private const val SPREAD = 2
         private const val PER_ROW = 8
         /** Columns of the table of floors that are ground. */
