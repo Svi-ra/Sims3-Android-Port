@@ -35,6 +35,8 @@ class Camera(private val viewWidth: Int, private val viewHeight: Int) {
         horizontal.jump(inside(toX, viewWidth, map.width)); vertical.jump(inside(toY, viewHeight, map.height))
         arrived = true
     }
+    /** Moves without a goal, not beyond the edges. */
+    fun push(map: TileMap, dx: Int, dy: Int) { horizontal.at = inside(x + dx, viewWidth, map.width); vertical.at = inside(y + dy, viewHeight, map.height) }
     /** [fast] is three times faster. */
     fun follow(map: TileMap, toX: Int, toY: Int, ms: Int, fast: Boolean = false) {
         val limit = if (fast) LIMIT * 3 else LIMIT; val gain = if (fast) GAIN * 3 else GAIN

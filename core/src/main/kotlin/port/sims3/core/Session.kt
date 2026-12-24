@@ -31,8 +31,8 @@ class Session(private val content: Content, private val random: Random, private 
 
     fun key(mask: Int, down: Boolean) { if (down) { held = held or mask; once = once or mask } else { held = held and mask.inv(); used = used and mask.inv() } }
     fun press(x: Int, y: Int) = touch(play?.press(x, y) ?: menu!!.press(x, y))
-    fun drag(y: Int) { val t = play?.drag(y) ?: menu!!.drag(y); once = once or t.once }
-    fun release(x: Int, y: Int) = touch(play?.release() ?: menu!!.release(x, y), true)
+    fun drag(x: Int, y: Int) { val t = play?.drag(x, y) ?: menu!!.drag(y); once = once or t.once }
+    fun release(x: Int, y: Int) = touch(play?.release(x, y) ?: menu!!.release(x, y), true)
     private fun touch(t: Touch, up: Boolean = false) { touched = if (up) 0 else t.held and t.once.inv(); once = once or t.once }
 
     fun step(ms: Int) {

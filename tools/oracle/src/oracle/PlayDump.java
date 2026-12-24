@@ -42,7 +42,7 @@ class PlayDump {
         Constructor<?> anim = z.getDeclaredConstructor(); anim.setAccessible(true);
         GameState.method(s.x, "v", V).invoke(null); GameState.method(s.x, "t", V).invoke(null);
         GameState.field(s.x, "d", z).set(null, anim.newInstance());
-        Field came = GameState.field(s.p, "c", byte.class); Method first = GameState.method(s.p, "v", V), one = GameState.method(s.p, "w", V), step = GameState.method(s.p, "u", V), clock = GameState.method(s.x, "a", long.class), open = GameState.method(s.p, "a", V, I), press = GameState.method(s.x, "b", V, I, I), release = GameState.method(s.x, "c", V, I, I),
+        Field came = GameState.field(s.p, "c", byte.class); Method first = GameState.method(s.p, "v", V), one = GameState.method(s.p, "w", V), step = GameState.method(s.p, "u", V), clock = GameState.method(s.x, "a", long.class), open = GameState.method(s.p, "a", V, I), press = GameState.method(s.x, "b", V, I, I), release = GameState.method(s.x, "c", V, I, I), drag = GameState.method(s.x, "d", V, I, I),
             at = GameState.method(s.x, "i", I, I, I), attach = GameState.method(s.x, "a", V, s.a);
         Field last = GameState.field(s.p, "a", long.class), random = GameState.field(s.x, "f", long.class), type = GameState.field(s.a, "b", I), id = GameState.field(s.a, "c", I), cursor = GameState.field(s.x, "a", s.a), kind = GameState.field(s.p, "a", byte.class), changed = GameState.field(s.p, "n", B),
             heroField = GameState.field(s.p, "a", rc), queueOf = GameState.field(s.p, "b", As), ticker = GameState.field(s.p, "c", short.class), hurry = GameState.field(s.j, "c", B), visitor = GameState.field(s.y, "g", I), target = GameState.field(rc, "b", s.a);
@@ -60,15 +60,15 @@ class PlayDump {
             LifeDump life = new LifeDump(s, w);
             int[] places = {0, -2, 0, -6, 3, -3, 0, 6, -4, 0, -5, 9, -6, 0, 1, -2, 0, -4, 7, 0};
             int[] maps = {84, 79, 80, 81, 82, 0};
-            for (int n = part; n < 56; n += parts) {
+            for (int n = part; n < 80; n += parts) {
                 Random r = new Random(5501 + n * 31L);
-                int where = places[n % places.length];
+                int where = n < 56 ? places[n % places.length] : n < 76 ? 0 : -6; // then the house is furnished, and the last lives begin at work
                 News.hero = null; all.clear();
                 long seed = 900 + n * 77L; int character = r.nextInt(4); life.fresh(seed); life.f("h", I).set(player, character); life.call("f", V);
                 GameState.method(s.y, "a", V).invoke(world);
                 set(s.x, "en", 0); set(s.x, "M", 0); for (Field q : switches) q.set(null, true); boolean asks = n % 3 != 0; set(s.x, "w", asks); // the question before a trip
                 for (String q : new String[] {"d", "e", "f"}) GameState.field(s.p, q, int[].class).set(null, new int[] {-1, -1, -1});
-                queueOf.set(null, Array.newInstance(s.a, 3)); set(s.p, "aq", 0); set(s.p, "ao", 0); set(s.p, "I", 0); set(s.p, "K", 0); set(s.x, "R", false); set(s.p, "n", 0); set(s.x, "D", -1); set(s.u, "g", -1); set(s.u, "f", 79); set(s.u, "d", 0); set(s.u, "e", -1); set(s.p, "j", false); set(s.x, "b", false);
+                queueOf.set(null, Array.newInstance(s.a, 3)); set(s.p, "aq", 0); set(s.p, "ao", 0); set(s.p, "I", 0); set(s.p, "K", 0); set(s.x, "R", false); set(s.p, "n", 0); set(s.x, "D", -1); set(s.u, "g", -1); set(s.u, "f", 79); set(s.u, "d", 0); set(s.u, "e", -1); set(s.p, "j", false); set(s.p, "k", 0); set(s.x, "b", false);
                 // nobody of the life before is waiting for a picture
                 Arrays.fill((byte[]) GameState.get(GameState.field(s.p, "a", byte[].class), null), (byte) -1); came.setByte(null, (byte) 0); set(s.p, "A", 0); set(s.p, "B", -1);
                 for (String q : new String[] {"Q", "R", "S", "T"}) set(s.p, q, 0); // the camera stands
@@ -77,10 +77,11 @@ class PlayDump {
                 set(s.x, "a", true); GameState.field(s.y, "c", I).setInt(world, 0); // the last house
                 boolean taught = n % 4 == 0 && n < 48; // the first lessons are only in some lives, else nothing but them would be seen; one that comes in the dark can not be closed
                 set(s.x, "aC", taught ? 0 : -1);
-                kind.set(null, (byte) (where == -6 ? 1 : where < 0 ? 2 : n % 2 == 0 ? 1 : 0));
+                kind.set(null, (byte) (n >= 56 && n < 76 ? 0 : where == -6 ? 1 : where < 0 ? 2 : n % 2 == 0 ? 1 : 0));
                 StringBuilder looks = new StringBuilder(); for (byte q : ((byte[][]) life.v("h", byte[][].class))[0]) looks.append(looks.length() == 0 ? "" : ",").append(q);
                 News.told.setLength(0); w.println("life " + seed + " " + character + " " + taught + " " + looks + " " + asks);
                 int code = where >= 0 ? -1 : where == -6 ? 98 : 100; if (where >= 0) GameState.method(s.u, "e", V, I).invoke(null, where); else if (where != -6) GameState.method(s.u, "f", V, I).invoke(null, maps[-where - 1]); else set(s.u, "e", 79);
+                if (n >= 76) { code = 99; life.call("b", V, n - 76, 1); set(s.p, "m", n - 76); w.println("job " + (n - 76) + " 1"); }
                 boolean dead = false; String before = ""; List<Object> known = new ArrayList<>();
                 for (int trip = 0; trip < 4 && !dead; trip++) {
                     seed = 6000 + n * 313L + trip * 17; boolean inside = kind.getByte(null) == 0;
@@ -92,6 +93,8 @@ class PlayDump {
                     short[] ids = (short[]) GameState.get(GameState.field(Class.forName("t"), "a", Ss), null); int[] sheets = (int[]) GameState.get(GameState.field(s.u, "b", int[].class), null);
                     for (int q = 0; q < ids.length; q++) { boolean his = ids[q] >= 52 && ids[q] <= 65 || ids[q] == 9 || ids[q] == 10 || ids[q] == 31 || ids[q] == 34; for (int z2 = 0; z2 < sheets.length; z2 += 2) his |= sheets[z2] == ids[q] && (sheets[z2 + 1] & 384) != 0; if (his) for (Object[] set : sets) set[q] = null; }
                     set(s.x, "V", 0); // else the cursor may rest at nothing, for ever
+                    GameState.field(s.x, "d", z).set(null, anim.newInstance()); // the ornament of a shop would go on from life to life
+                    set(s.p, "h", false); // no finger is left from the place before
                     open.invoke(null, code); random.set(null, seed);
                     int guard = 0; int x = 0, y = 0;
                     while (i(s.p, "c") == 1 && guard++ < 400) { last.set(null, (Long) clock.invoke(null) - 1); set(s.x, "ew", 0); set(s.x, "ex", 0); try { step.invoke(null); } catch (InvocationTargetException e) { throw new IllegalStateException("life " + n + " trip " + trip + " code " + code + " house " + i(s.u, "d") + " map " + i(s.u, "e") + " at " + i(s.p, "z"), e.getCause()); }
@@ -128,7 +131,7 @@ class PlayDump {
                             }
                             if (e != null) w.println(e);
                         }
-                        if (sh.equals("place") && !moving && plan.isEmpty() && hold == 0 && r.nextInt(12) == 0 && !b(s.x, "b")) {
+                        if (sh.equals("place") && !moving && plan.isEmpty() && hold == 0 && !touching && r.nextInt(12) == 0 && !b(s.x, "b")) {
                             List<Object> can = new ArrayList<>(); boolean people = r.nextInt(3) == 0;
                             for (Object o : all) { int f = typeFlags[type.getInt(o)]; if ((f & 1) != 0 && rc.isInstance(o) == people && (people || known.contains(o))) can.add(o); }
                             if (!can.isEmpty()) {
@@ -136,13 +139,21 @@ class PlayDump {
                                 for (int q = 0; q < 12; q++) plan.add(0); plan.add(1); plan.add(0);
                             }
                         }
+                        if (n >= 56 && n < 76 && kind.getByte(null) == 0 && i(s.u, "d") == 0 && sh.equals("place") && !moving && r.nextInt(20) == 0) {
+                            if (i(s.p, "F") < 5000) { life.call("a", V, 9000, -1); w.println("pay 9000"); }
+                            if (r.nextInt(3) == 0) { set(s.x, "w", -1); /* a held arrow would go on from the list before */ GameState.method(s.p, "t", V).invoke(null); w.println("furnish"); sh = shown(); }
+                        }
+                        boolean onMap = (sh.equals("place") || sh.equals("catalogue1") || sh.equals("catalogue4") || sh.equals("catalogue10")) && !moving;
                         was = now; String touch = "-"; boolean touchable = sh.equals("menu") || sh.equals("game") || sh.equals("pause") || sh.equals("options") || sh.equals("help") || sh.equals("helptext") || sh.equals("remind") || sh.startsWith("save") || sh.equals("message") || sh.equals("guide") || sh.startsWith("screen");
-                        if (touching || touchable && !moving && hold == 0 && r.nextInt(9) == 0) {
-                            Method m = touching ? release : press;
-                            if (m == press) { now = 0; x = r.nextInt(240); y = r.nextInt(320); for (int t = 0; t < 12 && (Integer) at.invoke(null, x, y) < 0; t++) { x = r.nextInt(240); y = r.nextInt(320); } if (sh.equals("guide") && (Integer) at.invoke(null, x, y) < 0) { x = 5; y = 310; } }
+                        if (touching || touchable && !moving && hold == 0 && r.nextInt(9) == 0 || onMap && hold == 0 && plan.isEmpty() && r.nextInt(sh.equals("place") ? 30 : 8) == 0) {
+                            boolean pulled = touching && onMap && r.nextInt(3) > 0; Method m = pulled ? drag : touching ? release : press;
+                            if (m == drag) { x = Math.max(0, Math.min(239, x - 30 + r.nextInt(61))); y = Math.max(0, Math.min(319, y - 30 + r.nextInt(61))); }
+                            if (m == press && onMap) { now = 0; if (r.nextInt(3) == 0) { x = Math.max(0, i(s.x, "W") - 6 + r.nextInt(42)); y = Math.max(0, i(s.x, "X") - 6 + r.nextInt(42)); } else { x = r.nextInt(240); y = r.nextInt(5) == 0 ? r.nextInt(320) : r.nextInt(265); } }
+                            else if (m == press) { now = 0; x = r.nextInt(240); y = r.nextInt(320); for (int t = 0; t < 12 && (Integer) at.invoke(null, x, y) < 0; t++) { x = r.nextInt(240); y = r.nextInt(320); } if (sh.equals("guide") && (Integer) at.invoke(null, x, y) < 0) { x = 5; y = 310; } }
                             set(s.x, "O", 0); set(s.x, "P", 0); m.invoke(null, x, y);
-                            touch = (m == press ? "press " : "release ") + x + " " + y + " " + i(s.x, "O") + " " + i(s.x, "P");
-                            touching = m != release; now = touching ? now & ~i(s.x, "P") | i(s.x, "O") : i(s.x, "O"); // a line is chosen when the finger leaves it
+                            if (m == release) set(s.p, "h", false); // with a menu or a message in between the original goes on as if the finger was still there
+                            touch = (m == press ? "press " : m == drag ? "drag " : "release ") + x + " " + y + " " + i(s.x, "O") + " " + i(s.x, "P");
+                            touching = m != release; now = m == drag ? now | i(s.x, "O") : touching ? now & ~i(s.x, "P") | i(s.x, "O") : i(s.x, "O"); // a line is chosen when the finger leaves it
                         } else if (hold > 0) { hold--; now = key; }
                         else if (!plan.isEmpty()) now = sh.equals("place") ? plan.remove() : 0 * plan.remove();
                         else {
@@ -157,12 +168,14 @@ class PlayDump {
                                 case "savequit" -> d < 25 ? 1 : d < 40 ? 4096 : 0;
                                 case "leave", "savemenu" -> d < 40 ? 4096 : d < 80 ? 4 : d < 85 ? 1 : 0;
                                 case "message" -> d < 20 ? 1 : d < 40 ? 2048 : d < 50 ? 64 : d < 55 ? 32 : d == 60 && !sh.equals("message") ? 4096 : 0;
+                                case "catalogue1", "catalogue4", "catalogue10" -> d < 12 ? 1 : d < 55 ? 8 << r.nextInt(8) : d < 58 ? 4096 : d < 61 ? 2048 : 0;
+                                case "catalogue2" -> d < 12 ? 1 : d < 45 ? 64 : d < 60 ? 32 : d < 63 ? 4096 : 0;
                                 case "guide" -> d < 25 ? 16 : d < 50 ? 8 : d < 60 ? 1 : d < 64 ? 2048 : d < 66 ? 4096 : 0;
                                 case "dark1", "dark2", "dark3" -> d < 2 ? 4 : d < 10 ? 1 << r.nextInt(12) : 0;
                                 default -> d < 10 ? 1 : d < 16 ? 2048 : d < 30 ? 4096 : d < 45 ? 64 : d < 55 ? 16 : d < 60 ? 8 : 0;
                             };
                             if (sh.startsWith("memory")) key = d < 10 ? 1 : d < 14 ? 2048 : 0; // the key 4 ends a picture twice
-                            hold = sh.equals("place") && key >= 8 && key < 2048 ? r.nextInt(9) : 0;
+                            hold = (sh.equals("place") || sh.startsWith("catalogue")) && key >= 8 && key < 2048 ? r.nextInt(9) : 0;
                             now = now != 0 && hold == 0 ? 0 : key;
                         }
                         set(s.x, "ew", now); set(s.x, "ex", was);

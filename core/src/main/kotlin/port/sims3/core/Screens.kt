@@ -264,6 +264,7 @@ class Catalogue(desk: Desk, private val furnishing: Furnishing, private val scen
         go(Page.LOOK)
     }
     override fun advance(ms: Int) {
+        if (page == Page.LIST) return cursor.advance(ms, scene, true) // on its way behind the list
         if (page != Page.LOOK && page != Page.PLACE && page != Page.DONE && page != Page.MOVE) return
         cursor.advance(ms, scene)
         for (o in scene.arranged()) if (o.type == AMOUNT) o.advance(ms)

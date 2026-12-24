@@ -53,7 +53,7 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
                     if (!taught) play.knowAll()
                 }
                 "place" -> {
-                    if (first) play.visit(if (n(1) == -1) n(2) else -1, if (n(1) == 100) n(2) else -1, p[4].toBoolean())
+                    if (first) if (n(1) == 99) play.visitWork() else play.visit(if (n(1) == -1) n(2) else -1, if (n(1) == 100) n(2) else -1, p[4].toBoolean())
                     first = false; random.restore(p[3].toLong()); known.clear(); before = ""
                     play.arrive(); know()
                     val core = "place ${p[1]} ${p[2]} ${p[3]} ${p[4]} ${random.state} ${play.leap}"
@@ -66,6 +66,7 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
                 "job" -> game!!.takeJob(n(1), n(2))
                 "later" -> game!!.sleepUntil(game.minutes + n(1))
                 "pay" -> game!!.pay(n(1))
+                "furnish" -> play.furnish()
                 "wish" -> game!!.keptWishes[n(1)] = n(2)
                 "trait" -> game!!.chooseTrait(n(1))
                 "waited" -> Game::class.java.getDeclaredField("wishTime").run { isAccessible = true; setInt(game, n(1)) }
@@ -74,7 +75,7 @@ internal fun comparePlay(dir: File, content: Content, frame: Frame) = compare(di
                 "tired" -> { game!!.moods[n(1)] = 5; Game::class.java.getDeclaredField("moodTime").run { isAccessible = true; (get(game) as IntArray)[n(1)] = 1000000000 } }
                 "cursor" -> play.point(if (p[1][0] == 'p') play.scene.objects.filterIsInstance<Walker>().first { it.id == p[1].drop(1).toInt() } else known[n(1)])
                 "step" -> {
-                    val touch = if (p[4] == "-") "-" else { val t = if (p[4] == "press") play.press(n(5), n(6)) else play.release(); "${p[4]} ${p[5]} ${p[6]} ${t.held} ${t.once}" }
+                    val touch = if (p[4] == "-") "-" else { val t = when (p[4]) { "press" -> play.press(n(5), n(6)); "drag" -> play.drag(n(5), n(6)); else -> play.release(n(5), n(6)) }; "${p[4]} ${p[5]} ${p[6]} ${t.held} ${t.once}" }
                     frame.noClip(); frame.pixels.fill(0xFF405060.toInt())
                     play.step(Keys(n(2), n(3)), n(1)); know()
                     val theirs = line.substringAfter(" = "); val shown = theirs.substringBefore(' '); val g = play.game

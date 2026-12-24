@@ -87,7 +87,7 @@ class Game private constructor(private val app: Context) {
     fun keyRepeat(code: Int) {}
     fun pointer(action: Int, x: Int, y: Int) {
         val px = x.coerceIn(0, W - 1); val py = y.coerceIn(0, H - 1)
-        events += { when (action) { DOWN -> it.press(px, py); MOVE -> it.drag(py); else -> it.release(px, py) } }
+        events += { when (action) { DOWN -> it.press(px, py); MOVE -> it.drag(px, py); else -> it.release(px, py) } }
     }
     /** Runs [action] on the game thread, when all is loaded. */
     fun ask(action: (Session, Content) -> Unit) { events += { action(it, content!!) } }

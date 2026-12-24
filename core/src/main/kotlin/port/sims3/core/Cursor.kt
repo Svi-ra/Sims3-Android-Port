@@ -64,15 +64,14 @@ class Cursor(private val graphics: Graphics) {
             if (sx != 0 && ms != 0 || sy != 0 && ms != 0) {
                 target = null; rest = 0
                 x += ms * WALK * sx; y += ms * WALK * sy
-                val ground = scene.layers[0]
-                x = Fixed.clamp(x, EDGE, (ground.width shl 16) - EDGE); y = Fixed.clamp(y, EDGE_TOP, (ground.height shl 16) - EDGE)
+                stay(scene)
                 goalX = x; goalY = y
                 arrived = true; timeOver = 0
             } else target?.let { if (arrived) { aim(it); x = goalX; y = goalY } }
         }
         timeOver = if (arrived) timeOver + ms else 0
         if (target != null && rest > 0) rest -= ms
-        player.play(if (arrived && target != null || active) OVER else FREE, true)
+        player.play(if (arrived && target != null || active || held && nearest(scene, null) != null) OVER else FREE, true)
         player.advance(ms)
     }
 
@@ -103,17 +102,24 @@ class Cursor(private val graphics: Graphics) {
         if (found != null) { attach(found); rest = REST }
     }
 
-    /** A finger touches the map: the cursor goes there. True when it was there already, then the touch means "choose". */
-    fun touch(scene: Scene, toX: Int, toY: Int): Boolean {
-        fun far(ox: Int, oy: Int) = maxOf(abs(ox - toX), abs(oy - toY)) shr 16
-        val found = scene.arranged().filter { it.has(mask) && !it.marked(SceneObject.LIFTED) && far(it.pointX(), it.pointY()) <= FINGER }.minByOrNull { far(it.pointX(), it.pointY()) }
-        if (arrived && (if (found != null) found === target else target == null && far(x, y) <= FINGER / 2)) return true
-        if (found != null) attach(found) else glideTo(toX, toY)
-        return false
+    // Where the picture was drawn last, on the screen.
+    private var shownX = 0; private var shownY = 0
+    /** A finger holds it; then its picture tells whether there is something to take. */
+    var held = false
+    /** Whether a finger at this point of the screen touches the picture of the cursor. */
+    fun under(px: Int, py: Int) = px - shownX in -4..32 && py - shownY in -4..32
+    /** A finger holds the cursor at this point of the map. */
+    fun hold(scene: Scene, toX: Int, toY: Int) { x = toX; y = toY; stay(scene) }
+    /** The finger lets it go: it takes the nearest object. */
+    fun letGo(scene: Scene) { attach(null); arrived = true; nearest(scene, null)?.let { attach(it); rest = REST } }
+    private fun stay(scene: Scene) {
+        val ground = scene.layers[0]
+        x = Fixed.clamp(x, EDGE, (ground.width shl 16) - EDGE); y = Fixed.clamp(y, EDGE_TOP, (ground.height shl 16) - EDGE)
     }
     /** left and top: where the map begins on the screen. [name] is the text for the target, null when it has none. */
     fun draw(ui: Ui, out: Frame, left: Int, top: Int, name: CharSequence?) {
         val px = (x shr 16) + left; val py = (y shr 16) + top
+        shownX = px; shownY = py
         player.draw(out, px, py)
         if (!arrived || target == null || timeOver >= NAME_TIME || name == null) return
         val text = ui.width(name, Ui.PLAIN)
@@ -129,7 +135,7 @@ class Cursor(private val graphics: Graphics) {
         const val LEFT = 8 or 128 or 512; const val RIGHT = 16 or 256 or 1024; const val UP = 32 or 128 or 256; const val DOWN = 64 or 512 or 1024
         const val GLIDE = 19660; const val WALK = 13107
         const val REST = 200; const val NAME_TIME = 1000
-        const val CONE = 51472; const val FINGER = 18
+        const val CONE = 51472
         const val EDGE = 983040; const val EDGE_TOP = 982980
         const val VIEW_WIDTH = 240 shl 16; const val VIEW_HEIGHT = 265 shl 16
         const val FREE = 683; const val OVER = 684

@@ -32,8 +32,10 @@ internal class Player(private val content: Content, seed: Long, stored: String? 
         repeat(60) {
             messages()
             if (play.shown != "") return play.shown == "menu"
-            val (x, y) = play.onScreen(o); val px = x.coerceIn(5, 235); val py = y.coerceIn(5, 255)
-            session.press(px, py); session.step(25); session.release(px, py); wait(400)
+            val (x, y) = play.onScreen(o); val px = x.coerceIn(5, 235); val py = (y + 28).coerceIn(5, 262) // the cursor is above the finger
+            // beside the cursor the finger would touch the cursor itself, so it comes down elsewhere and is drawn there
+            if (play.cursorAt !== o) { session.press(px, if (it % 2 == 0) 230 else 40); session.step(25); session.drag(px, py); session.step(25) } else session.press(px, py)
+            session.step(25); session.release(px, py); wait(400)
         }
         return false
     }
@@ -244,6 +246,61 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         if (begin(number, o)) { p.pause(760); save("mini${number}ask", s); p.tap(Keys.OK, 1500) }
         check("$name to the main menu ${play.over}", play.over && s.play == null)
     }
+    /** The best thing that was bought for the minigame stands at home: all three are used there. */
+    fun atHome(number: Int) = Life(41L + number).run {
+        val name = names[number]; val s = p.session; val skill = intArrayOf(0, 2, 1, 3)[number]
+        val place = intArrayOf(17, 25, 21, 29)[number]; val item = intArrayOf(0, 7, 14, 21)[number]
+        full(); free(); for (q in 0..2) if (game.bag[item + q] > 0) game.carry(item + q, -game.bag[item + q])
+        play.visit(0, -1, true); p.wait(3000); clear()
+        check("$name at home: nothing without a thing", play.scene.objects.none { it.type in place..place + 3 })
+        for (q in 0..2) {
+            full(); free(); game.carry(item + q, 1); play.visit(0, -1, true); p.wait(3000); clear()
+            val o = play.scene.objects.firstOrNull { it.type == place + 1 + q } ?: return@run check("$name at home: thing $q", false)
+            val label = "$name at home with ${all.ui.texts[o.of.nameText]}"
+            if (!begin(number, o)) { check("$label can be begun", false); continue }
+            val help = play.said == all.ui.texts[Minigame.LESSONS[number].second]; p.messages(); p.wait(500)
+            p.tap(Keys.RIGHT_SOFT, 300); val paused = play.shown == "menu"; val left = play.minigame!!.left; p.wait(3000); val stands = play.minigame!!.left == left; p.tap(Keys.BACK, 200)
+            val minute = game.minutes; p.tap(Keys.LEFT_SOFT, 200); val told = play.shown; p.messages(); p.wait(300)
+            check("$label: help $help, pause $paused, stands $stands, left with $told, minutes ${game.minutes - minute}, cursor ${play.cursorAt === o}", help == (q == 0) && paused && stands && told == "message" && play.minigame == null && game.minutes - minute in 60..63 && play.cursorAt === o)
+            val again = begin(number, o); val had = game.skills[skill]; val won = game.gamesWon; val from = game.minutes
+            toEnd(number * 10L + q) { save("home$number$q", s) }
+            val after = play.shown; p.messages(); p.wait(300)
+            check("$label to the end: begun $again, then $after, minutes ${game.minutes - from}, won ${game.gamesWon - won}, skill $had to ${game.skills[skill]}",
+                again && after == "message" && game.minutes - from in 60..75 && (game.skills[skill] > had) == (game.gamesWon > won) && !o.gone && game.place == Game.Place.HOUSE)
+        }
+    }
+    /** Furniture is bought, moved and sold with the finger alone. */
+    fun furnishing() = Life(51).run {
+        val s = p.session; val goods = all.types.forSale(0)
+        fun finger(px: Int, py: Int, ms: Int = 300) { s.press(px, py); s.step(25); s.release(px, py); p.wait(ms) }
+        fun right() { finger(225, 312) }
+        fun left() { finger(15, 312) }
+        /** The cursor is brought to a thing or a place and touched there. */
+        fun at(o: SceneObject): Boolean { repeat(80) {
+            val (x, y) = play.onScreen(o)
+            if (play.cursorAt === o && x in 10..230 && y in 10..250) { p.wait(300); val (cx, cy) = play.onScreen(o); finger(cx + 8, cy + 8); return true }
+            // away from the cursor, which would be a choice, and then drawn there
+            val now = play.cursorAt?.let { play.onScreen(it) }; val low = now == null || now.second < 130
+            s.press(120, if (low) 190 else 70); s.step(25); s.drag(x.coerceIn(5, 235), (y + 28).coerceIn(5, 262)); s.step(25); s.release(x.coerceIn(5, 235), (y + 28).coerceIn(5, 262)); p.wait(300)
+        }; return false }
+        full(); free(); game.pay(20000)
+        for (type in goods.filter { !all.types[it].has(ObjectType.SMALL) }.take(4)) {
+            val label = "furniture ${all.ui.texts[all.types[type].nameText]}"; full(); free()
+            val money = game.money; play.furnish(); p.wait(200); repeat(goods.indexOf(type)) { p.tap(Keys.DOWN, 50) }; left()
+            val place = play.arranging; val known = play.scene.objects.toSet(); val marks = play.scene.objects.filter { it.of.has(ObjectType.PLACEMARK) }
+            val put = at(marks[marks.size / 2]); val asks = play.arranging; left(); p.wait(1900); val list = play.arranging; right()
+            val o = play.scene.objects.firstOrNull { it.type == type && it !in known }
+            check("$label bought: $place, $put, $asks, $list, paid ${money - game.money}", o != null && place == Catalogue.Page.PLACE && put && asks == Catalogue.Page.BUY && list == Catalogue.Page.LIST && money - game.money == all.types[type].price && play.shown == "")
+            if (o == null) continue
+            fun look() { p.tap(Keys.LEFT_SOFT, 200); repeat(play.lines.indexOf(794)) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 300) }
+            fun line(n: Int): Boolean { val k = play.lines.indexOf(n); if (k == -1) return false; repeat(k) { p.tap(Keys.DOWN, 50) }; p.tap(Keys.OK, 300); return true }
+            look(); val from = o.x to o.y; val opened = at(o); val may = line(86); val moving = play.arranging; val others = play.scene.objects.filter { it.of.has(ObjectType.PLACEMARK) && it.x to it.y != from }
+            val there = others.first(); val to = there.x to there.y; val dropped = at(there); val moved = o.x to o.y; val seen = play.arranging
+            check("$label moved: $opened, $may, $moving, $dropped, $seen, $from to $moved", opened && may && moving == Catalogue.Page.MOVE && dropped && moved == to && seen == Catalogue.Page.LOOK)
+            val rich = game.money; at(o); val sells = line(101); val page = play.arranging; left(); val back = play.arranging; right()
+            check("$label sold: $sells, $page, $back, for ${game.money - rich}", sells && page == Catalogue.Page.SELL && back == Catalogue.Page.LOOK && o.gone && game.money - rich == all.types[type].resale && play.shown == "")
+        }
+    }
     fun withSomebody() = Life(31).run {
         for (house in all.houses.drop(1)) {
             if (!go(house.id)) continue
@@ -260,7 +317,7 @@ val open = game.isFree(skill); val answer = all.ui.texts[intArrayOf(460, 462, 46
         }
         check("one with somebody was played", false)
     }
-    val each = listOf({ atThing(0, 111, 121) }, { atThing(1, 113, 144) }, { atThing(2, 112, 132) }, { atThing(3, 114, 157) }, { withSomebody() })
+    val each = listOf({ atThing(0, 111, 121) }, { atThing(1, 113, 144) }, { atThing(2, 112, 132) }, { atThing(3, 114, 157) }, { withSomebody() }, { atHome(0) }, { atHome(1) }, { atHome(2) }, { atHome(3) }, { furnishing() })
     each.map { java.util.concurrent.CompletableFuture.runAsync(it) }.forEach { it.join() }
     return good.get() == 1
 }
@@ -314,7 +371,7 @@ fun main(args: Array<String>) {
                 while (i < steps && !s.quit) {
                     when (r.nextInt(8)) {
                         0, 1, 2 -> { val k = keys[r.nextInt(keys.size)]; last = "key $k"; s.key(k, true); val n = 1 + r.nextInt(if (k in 8..1024) 25 else 3); repeat(n) { s.step(25) }; s.key(k, false); i += n }
-                        3 -> { val x = r.nextInt(240); val y = r.nextInt(320); last = "touch $x $y"; repeat(1 + r.nextInt(2)) { s.press(x, y); s.step(25); if (r.nextInt(4) == 0) { s.drag(y - 60 + r.nextInt(120)); s.step(25) }; s.release(x, y); s.step(25) } }
+                        3 -> { val x = r.nextInt(240); val y = r.nextInt(320); last = "touch $x $y"; repeat(1 + r.nextInt(2)) { s.press(x, y); s.step(25); if (r.nextInt(4) == 0) { s.drag(x - 40 + r.nextInt(80), y - 60 + r.nextInt(120)); s.step(25) }; s.release(x, y); s.step(25) } }
                         4 -> { val n = r.nextInt(60); last = "wait"; repeat(n) { s.step(15 + r.nextInt(30)) }; i += n }
                         5, 6 -> s.play?.let { q ->
                             val things = q.scene.objects.filter { it.of.actions.isNotEmpty() }
